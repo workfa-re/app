@@ -1561,8 +1561,9 @@ export type Database = {
         Returns: { ok: boolean; message?: Database["public"]["Tables"]["messages"]["Row"] } }
       chat_read_photo: { Args: { p_message_id: string }; Returns: string | null }
       chat_direct_read_photo: { Args: { p_message_id: string }; Returns: string | null }
-      chat_voip_dispatch_targets: { Args: { p_call: string }; Returns: { owner_id: string; device: string; token: string; environment: string; name: string; kind: string }[] }
-      chat_voip_drop_token: { Args: { p_owner: string; p_device: string; p_token: string }; Returns: undefined }
+      chat_voip_ring_claim: { Args: { p_environments: string[] }; Returns: { call_id: string; device: string; lease: string }[] }
+      chat_voip_ring_target: { Args: { p_call: string; p_device: string; p_lease: string }; Returns: { owner_id: string; device: string; token: string; environment: string; name: string; kind: string }[] }
+      chat_voip_ring_finish: { Args: { p_call: string; p_device: string; p_lease: string; p_outcome: string; p_expired_digest?: string }; Returns: undefined }
       set_provider_portrait: { Args: { p_expected_url: string | null; p_jpeg: string | null }; Returns: string | null }
       read_provider_portrait: { Args: { p_photo_id: string }; Returns: string | null }
       chat_rtc_presence: { Args: { p_device: string; p_platform: string; p_available: boolean }; Returns: undefined }
