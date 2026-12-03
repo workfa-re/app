@@ -58,7 +58,7 @@ function tags(value: string | null | undefined) {
     return [...new Set((value ?? "").split(",").map((tag) => tag.trim()).filter(Boolean))];
 }
 
-function ageInYears(profile: VisibleProfile, now: Date) {
+export function profileAgeYears(profile: VisibleProfile, now: Date = new Date()) {
     if (typeof profile.age_years === "number" && Number.isFinite(profile.age_years)
         && Number.isInteger(profile.age_years) && profile.age_years >= 0) return profile.age_years;
     const parts = profile.birthdate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -91,16 +91,16 @@ export function toPublicProfile(profile: VisibleProfile, isStaff = false, now = 
 
     return {
         id: profile.id,
-        displayName: companyName || fullName || (isProvider ? "Jobanbieter" : "Workfare-Mitglied"),
+        displayName: companyName || fullName || (isProvider ? "Jobanbieter" : "JobBridge-Mitglied"),
         personName: companyName && fullName && companyName !== fullName ? fullName : null,
         role,
-        roleLabel: isProvider ? "Jobanbieter" : role === "job_seeker" ? "Jobsuchend" : "Workfare-Profil",
+        roleLabel: isProvider ? "Jobanbieter" : role === "job_seeker" ? "Jobsuchend" : "JobBridge-Profil",
         avatarUrl: clean(profile.avatar_url),
         bio: clean(profile.bio),
         location: [clean(profile.city), countryName(profile.country)].filter(Boolean).join(", ") || null,
         memberSince: createdAt && !Number.isNaN(createdAt.getTime())
             ? new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(createdAt) : null,
-        ageYears: isProvider ? null : ageInYears(profile, now),
+        ageYears: isProvider ? null : profileAgeYears(profile, now),
         skills: isProvider ? [] : tags(profile.skills),
         interests: isProvider ? [] : tags(profile.interests),
         isStaff: isStaff || profile.is_staff === true,

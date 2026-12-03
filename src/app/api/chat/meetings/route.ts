@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/supabase";
 import { supabaseServer } from "@/lib/supabaseServer";
-import { meetingConfig, meetingToken, sweepMeetings, type MeetingInfo } from "@/lib/calls/meeting-server";
+import { FinishedCall, meetingConfig, meetingToken, sweepMeetings, type MeetingInfo } from "@/lib/calls/meeting-server";
 
 export const runtime = "nodejs";
 const identifier = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
@@ -15,9 +15,9 @@ export async function POST(request: Request) {
     }
     const input = await request.json().catch(() => null);
     const action = input?.action;
-    if (!["create","resolve","join","invite","revoke","close","find"].includes(action) ||
-        (["create","find"].includes(action) ? !isID(input?.callId) : !isID(input?.meetingId)) ||
-        (action === "join" && !isID(input.deviceId)) ||
+    if (!["create","resolve","join","invite","revoke","close","find","transport"].includes(action) ||
+        (["create","find","transport"].includes(action) ? !isID(input?.callId) : !isID(input?.meetingId)) ||
+        (["join","transport"].includes(action) && !isID(input.deviceId)) ||
         (["invite","revoke"].includes(action) && !isID(input.contactId))) return respond({ error: "Ungültige Anfrage." }, 400);
     const authorization = request.headers.get("authorization");
     const bearer = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
@@ -26,6 +26,14 @@ export async function POST(request: Request) {
     }) : await supabaseServer();
     const { data: { user } } = await db.auth.getUser(bearer);
     if (!user) return respond({ error: "Bitte melde dich an." }, 401);
+    if (action === "transport") {
+        const { data, error } = await db.rpc("chat_rtc_transport", { p_call: input.callId, p_device: input.deviceId });
+        if (error || !data) return respond({ error: "Dieser Anruf ist nicht verfügbar." }, 404);
+        const info = data as unknown as MeetingInfo & { transport: "room" | "peer" };
+        if (info.transport === "peer") return respond({ transport: "peer" });
+        return respond({ transport: "room", meetingId: info.meetingId, path: "/app-home/meeting/" + info.meetingId,
+            canInvite: info.canInvite, canManage: info.canManage, members: info.members, expiresAt: info.expiresAt });
+    }
     const config = meetingConfig();
     if (!config) return respond({ error: "Meetings sind derzeit nicht verfügbar." }, 503);
     const args = { p_action: action as string, ...(isID(input.meetingId) && { p_meeting: input.meetingId }),
@@ -46,9 +54,12 @@ export async function POST(request: Request) {
                 return respond({ error: "Der Zugang zum Meeting hat sich geändert." }, 409);
             }
             return respond(credentials);
-        } catch { return respond({ error: "Der Konferenzdienst ist gerade nicht erreichbar." }, 503); }
+        } catch (reason) {
+            if (reason instanceof FinishedCall) return respond({ error: "Dieser Anruf ist beendet." }, 410);
+            return respond({ error: "Der Anrufdienst ist gerade nicht erreichbar." }, 503);
+        }
     }
     if (action === "close" || action === "revoke") await sweepMeetings().catch(() => {});
     return respond({ meetingId: info.meetingId, path: "/app-home/meeting/" + info.meetingId, canManage: info.canManage,
-        members: info.members, expiresAt: info.expiresAt });
+        canInvite: info.canInvite, members: info.members, expiresAt: info.expiresAt });
 }

@@ -42,7 +42,7 @@ describe("public profile presentation boundary", () => {
 
     it("does not invent missing role, verification, biography or social statistics", () => {
         const output = toPublicProfile({ id: "sparse" });
-        expect(output).toMatchObject({ displayName: "Workfare-Mitglied", role: null, roleLabel: "Workfare-Profil",
+        expect(output).toMatchObject({ displayName: "JobBridge-Mitglied", role: null, roleLabel: "JobBridge-Profil",
             bio: null, location: null, memberSince: null, ageYears: null, isStaff: false, isVerifiedProvider: false });
         expect(output).not.toHaveProperty("stats");
         expect(output).not.toHaveProperty("rating");

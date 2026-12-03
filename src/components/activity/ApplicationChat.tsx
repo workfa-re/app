@@ -42,6 +42,7 @@ import { getAppointmentSystemMessageKind, isPendingAppointmentMessage, type Appo
 import { cn } from "@/lib/utils";
 import { UserProfileModal } from "@/components/profile/UserProfileModal";
 import styles from "./ActivityWorkspace.module.css";
+import { ChatCallEvent, mergeCallEvents, useCallHistory, meetingInvitation } from "./ChatCallHistory";
 import { ChatPhoto, PhotoPicker, PhotoPreview, photoCaption, useChatPhoto } from "./ChatPhotos";
 import { useChatTyping } from "./useChatTyping";
 import { ContactToggle } from "./ContactToggle";
@@ -770,6 +771,11 @@ export function ApplicationChat({
         noteTyping(value);
     };
 
+    const callHistory = useCallHistory(liveApplication.id, currentUserId);
+    const newestCall = callHistory.events[0]?.id;
+    useEffect(() => {
+        if (newestCall && nearBottomRef.current) scrollToEnd("auto");
+    }, [newestCall, scrollToEnd]);
     const conversationTimeline = useMemo(() => buildActivityTimeline<TimelineMessage, ReopenRequest>(
         messages.filter(message => !message.deleted_at).map((message) => ({
             ...message,
@@ -1168,13 +1174,18 @@ export function ApplicationChat({
                         </button>
                     ) : null}
 
-                    {conversationTimeline.map((timelineEntry) => {
-                        const dateSeparator = timelineEntry.showDateSeparator ? (
+                    {callHistory.older && <button className="activity-load-older" onClick={callHistory.loadOlder}>Ältere Anrufe laden</button>}
+                    {callHistory.error && <button className="activity-load-older" onClick={callHistory.refresh}>Anrufverlauf erneut laden</button>}
+                    {mergeCallEvents(conversationTimeline, callHistory.events, entry=>entry.item.id, entry=>entry.createdAt).map((row, i, all) => {
+                        const timelineEntry=row.entry;
+                        const dateSeparator = i===0 || new Date(row.at).toDateString()!==new Date(all[i-1].at).toDateString() ? (
                             <div className="activity-date-separator">
-                                <span>{formatChatDateLabel(timelineEntry.createdAt)}</span>
+                                <span>{formatChatDateLabel(row.at)}</span>
                             </div>
                         ) : null;
 
+                        if(row.event) return <div key={row.key}>{dateSeparator}<ChatCallEvent item={row.event} thread={liveApplication.id} writable={isWritable} refresh={callHistory.refresh} observedAt={callHistory.observedAt}/></div>;
+                        if(!timelineEntry) return null;
                         if (timelineEntry.type === "message") {
                             const timelineMessage = timelineEntry.item;
                             const isOwnMessage = timelineMessage.sender_id === currentUserId;
@@ -1212,7 +1223,7 @@ export function ApplicationChat({
                                             <div className="activity-message-wrap">
                                                 <div className="activity-message-bubble">
                                                     {timelineMessage.has_photo && <ChatPhoto id={timelineMessage.id} />}
-                                                    <HighlightedChatText text={timelineMessage.has_photo ? photoCaption(timelineMessage.content) : timelineMessage.content} query={messageHighlight?.id === timelineMessage.id ? messageHighlight.query : ""} />
+                                                    {!timelineMessage.has_photo && meetingInvitation(timelineMessage.content) ? <a href={meetingInvitation(timelineMessage.content)}>Zum Anruf beitreten</a> : <HighlightedChatText text={timelineMessage.has_photo ? photoCaption(timelineMessage.content) : timelineMessage.content} query={messageHighlight?.id === timelineMessage.id ? messageHighlight.query : ""} />}
                                                 </div>
                                                 <div className="activity-message-meta">
                                                     {timelineMessage.isApplicationMessage ? <span>Bewerbung</span> : null}
@@ -1336,7 +1347,7 @@ export function ApplicationChat({
                     </div>
                     <PhotoPreview value={attachment} disabled={sending} />
                     <div className="activity-composer-box">
-                        <PhotoPicker onSelect={attachment.select} disabled={sending || attachment.preparing} />
+                        <PhotoPicker thread={liveApplication.id} onPlanned={callHistory.refresh} onSelect={attachment.select} disabled={sending || attachment.preparing} />
                         <textarea
                             ref={composerRef}
                             value={draft}

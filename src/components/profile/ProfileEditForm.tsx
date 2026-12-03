@@ -13,6 +13,9 @@ import { LocationAutocomplete, type LocationDetails } from "@/components/ui/Loca
 import { UserProfileModal } from "./UserProfileModal";
 import { ProviderAvatarEditor } from "./ProviderAvatarEditor";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { ProfileReviewStatus } from "./ProfileReviewStatus";
+import { ProviderOpenJobs } from "./ProviderOpenJobs";
+import { profileAgeYears } from "./public-profile";
 import { StaffBadge } from "@/components/ui/StaffBadge";
 import { ProviderVerificationModal } from "./ProviderVerificationModal";
 import { GuardianConsentModal } from "@/components/GuardianConsentModal";
@@ -165,6 +168,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                             <p className={styles.role}>{role}</p>
                             {isStaff && <StaffBadge className={styles.staffBadge} />}
                         </div>
+                        <ProfileReviewStatus />
                         <div className={styles.identityFacts}>
                             {visibleCity && <p className={styles.identityMeta}><MapPin aria-hidden="true" /><span>{visibleCity}</span></p>}
                             {isProvider && isVerified && <p className={styles.identityTrust}><ShieldCheck aria-hidden="true" /><span>Adresse geprüft</span></p>}
@@ -172,7 +176,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                         </div>
                     </div>
                 </div>
-                {(isProvider || profile.account_type === "job_seeker") && <ProviderAvatarEditor owner={profile.id} url={avatarURL} onSave={value => { setAvatarURL(value); router.refresh(); }} />}
+                {editing && (isProvider || profile.account_type === "job_seeker") && <ProviderAvatarEditor owner={profile.id} url={avatarURL} onSave={value => { setAvatarURL(value); router.refresh(); }} />}
                 <button type="button" className={cn(styles.button, styles.preview)} onClick={() => setShowPreview(true)}><Eye aria-hidden="true" />Öffentliche Vorschau</button>
             </aside>
             <form className={styles.form} onSubmit={save} aria-label="Dein Profil bearbeiten">
@@ -186,6 +190,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                                 <div className={styles.field}><label htmlFor="interests">Interessen</label><input id="interests" className={styles.input} value={draft.interests} onChange={event => change("interests", event.target.value)} placeholder="Zum Beispiel Sport, Technik" /><span className={styles.fieldHint}>Mit Komma trennen</span></div>
                             </div>}
                         </div> : <div className={styles.publicSummary}>
+                            <h3 className={styles.aboutTitle}>{isCompany ? "Über das Unternehmen" : "Über mich"}</h3>
                             {draft.bio.trim() ? <p className={styles.bio}>{draft.bio.trim()}</p> : <p className={styles.empty}>Erzähle kurz, {isProvider ? "wer du bist und welche Unterstützung du suchst." : "was du gerne machst und wobei du helfen kannst."}</p>}
                             {!isProvider && <div className={styles.tagGroups}>
                                 <ProfileTags title="Fähigkeiten" values={tags(draft.skills)} />
@@ -193,8 +198,11 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                             </div>}
                         </div>}
                     </section>
+                    {!editing && isProvider && <ProviderOpenJobs providerId={profile.id} />}
                     <section className={styles.panel} aria-labelledby="private-profile-heading">
                         <div className={styles.sectionHeading}><h2 id="private-profile-heading">Private Angaben</h2><span className={styles.visibility}><LockKeyhole aria-hidden="true" />Nur für dich sichtbar</span></div>
+                        <details className={styles.privateDisclosure} open={editing || focusTarget === "location" || (focusTarget === "provider-verification" && isProvider) || undefined}>
+                            <summary>Anschrift, Verfügbarkeit und Kontakt <ChevronDown size={16} aria-hidden="true" /></summary>
                         {isProvider && <div id="provider-verification-section" tabIndex={-1} className={styles.notice}>
                             <MapPin aria-hidden="true" />
                             <div className={styles.noticeCopy}><strong>{hasProviderAddress ? "Deine Adresse ist hinterlegt" : "Deine Wohnadresse"}</strong><p>{hasProviderAddress ? "Sie bleibt privat. Du kannst deinen Job jetzt erstellen." : "Hinterlege deine Adresse, bevor du deinen ersten Job veröffentlichst."}</p></div>
@@ -235,9 +243,13 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                             {isCompany && <div><dt>Unternehmen</dt><dd>{profile.company_name || "Nicht hinterlegt"}</dd></div>}
                             {isCompany && profile.company_message && <div className={styles.wide}><dt>Nachricht aus der Registrierung</dt><dd>{profile.company_message}</dd></div>}
                         </dl></details>
+                        </details>
                     </section>
                     <section className={styles.panel} aria-labelledby="linked-accounts-heading">
                         <div className={styles.sectionHeading}><h2 id="linked-accounts-heading">Familie</h2><span className={styles.visibility}><LockKeyhole aria-hidden="true" />Privat</span></div>
+                        <details className={styles.privateDisclosure} open={Boolean(guardianError || wardsError || (consentRequired && !guardiansList.length && !isProvider)) || undefined}>
+                            <summary>{guardiansList.length + wardsList.length > 0
+                                ? "Verknüpfte Familienkonten" : "Familienkonten verwalten"}<ChevronDown size={16} aria-hidden="true" /></summary>
                         {(guardiansList.length > 0 || guardianError) && <div className={styles.relationshipGroup}>
                             <div className={styles.groupHeading}><h3>{consentRequired ? "Deine Elternfreigaben" : "Deine Eltern"}</h3>{!isProvider && guardiansList.length > 0 && <button type="button" className={cn(styles.button, styles.smallButton)} onClick={() => setShowGuardian(true)} aria-label="Elternteil hinzufügen"><Plus aria-hidden="true" />Hinzufügen</button>}</div>
                             <LinkedPeople people={guardiansList} />
@@ -247,6 +259,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                         {!isProvider && guardiansList.length === 0 && !guardianError && <div className={styles.relationshipGroup}><p className={styles.empty}>{consentRequired ? "Ein Elternteil bestätigt deine Teilnahme. Einen vollständigen Anbieteraccount braucht er dafür nicht." : "Du kannst deine Eltern freiwillig verknüpfen. Für deine Bewerbungen brauchst du keine Elternfreigabe."}</p><button type="button" className={styles.button} onClick={() => setShowGuardian(true)}><Plus aria-hidden="true" />Eltern einladen</button></div>}
                         {(isProvider || wardsList.length > 0) && <Link href="/guardian/access" className={styles.button}><Users aria-hidden="true" />Familienbereich öffnen</Link>}
                         {(guardianError || wardsError) && <button type="button" className={styles.button} disabled={reloading} onClick={() => void refreshRelationships()}>{reloading && <Loader2 className={styles.spinner} aria-hidden="true" />}{reloading ? "Wird geladen …" : "Erneut laden"}</button>}
+                        </details>
                     </section>
                 </fieldset>
                 {editing && <div className={styles.saveBar}>
@@ -256,7 +269,13 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                 {!editing && saveState && <p className={styles.feedback} role="status">{saveState.message}</p>}
             </form>
         </div>
-        <UserProfileModal isOpen={showPreview} onClose={() => setShowPreview(false)} isStaff={isStaff} isDraft={isDirty} profile={{ ...profile, avatar_url: avatarURL, city: visibleCity, bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills }} />
+        <UserProfileModal isOpen={showPreview} onClose={() => setShowPreview(false)} isStaff={isStaff} isDraft={isDirty} profile={{
+            id: profile.id, full_name: profile.full_name, company_name: isCompany ? profile.company_name : null,
+            account_type: profile.account_type, avatar_url: avatarURL, city: visibleCity, country: profile.country,
+            created_at: profile.created_at, provider_verification_status: profile.provider_verification_status,
+            age_years: isProvider ? null : profileAgeYears({ id: profile.id, birthdate: profile.birthdate }),
+            bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills,
+        }} />
         <GuardianConsentModal isOpen={showGuardian} onClose={() => { setShowGuardian(false); void refreshRelationships(); }} variant={guardiansList.length > 0 ? "add" : "initial"} consentRequired={consentRequired} guardianStatus={guardiansList.length > 0 ? "linked" : profile.guardian_status === "pending" ? "pending" : "none"} />
         <ProviderVerificationModal isOpen={showVerification} onClose={() => setShowVerification(false)} onSubmitted={() => { setShowVerification(false); router.refresh(); }} />
     </section>;

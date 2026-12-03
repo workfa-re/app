@@ -51,7 +51,8 @@ describe("own profile overview and editing contract", () => {
         expect(html.match(/>Bearbeiten<\/button>/g)).toHaveLength(1);
         expect(html).toContain("Öffentliche Vorschau");
         expect(html).not.toMatch(/<input(?![^>]*type="file")[^>]*>/);
-        expect(html).toContain("Profilbild hinzufügen");
+        expect(html).not.toContain("Profilbild hinzufügen");
+        expect(html).toContain("Noch keine öffentlichen Bewertungen");
         expect(html).not.toContain("<textarea");
         expect(html).not.toMatch(/<button[^>]*type="submit"/);
         expect(html).not.toContain("Abbrechen");
@@ -106,6 +107,10 @@ describe("own profile overview and editing contract", () => {
         expect(state.preview).toMatchObject({ isDraft: false, profile: { city: "Rheinbach" } });
         const visible = toPublicProfile(state.preview!.profile as Parameters<typeof toPublicProfile>[0]);
         expect(visible.location).toBe("Rheinbach, Deutschland");
+        const previewInput = state.preview!.profile;
+        for (const key of ["email", "street", "house_number", "birthdate", "zip", "lat", "lng", "availability_note"]) {
+            expect(previewInput).not.toHaveProperty(key);
+        }
         const serialized = JSON.stringify(visible);
         expect(serialized).not.toContain(seeker.availability_note);
         expect(serialized).not.toContain(seeker.email);

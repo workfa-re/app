@@ -4,6 +4,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { UserProfileModal, type VisibleProfile } from "@/components/profile/UserProfileModal";
 import { ChatCallButton } from "@/components/calls/ChatCalls";
+import { ChatCallEvent, mergeCallEvents, useCallHistory, meetingInvitation } from "./ChatCallHistory";
 import { ChatPhoto, PhotoPicker, PhotoPreview, photoCaption, useChatPhoto } from "./ChatPhotos";
 import { ContactToggle } from "./ContactToggle";
 import { useChatTyping } from "./useChatTyping";
@@ -40,6 +41,8 @@ export function DirectConversation({ thread, userId, onBack }: { thread: OpenThr
     const initial = useRef(true);
     const request = useRef<{ draft: string; photo?: string; nonce: string } | null>(null);
     const attachment = useChatPhoto(thread.id);
+    const callHistory = useCallHistory(thread.id,userId);
+    const timeline = mergeCallEvents(messages,callHistory.events,m=>m.id,m=>m.created_at);
     const { partnerTyping, noteTyping, stopTyping } = useChatTyping(thread.id, userId, canWrite, true);
     const [revision, retry] = useState(0);
 
@@ -90,7 +93,7 @@ export function DirectConversation({ thread, userId, onBack }: { thread: OpenThr
     }, [thread.id, userId, revision]);
     useEffect(() => {
         if (nearEnd.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
-    }, [messages.at(-1)?.id]);
+    }, [messages.at(-1)?.id, timeline.at(-1)?.key]);
     const openProfile = async () => {
         setSendError("");
         const { data, error } = await supabaseBrowser.rpc("chat_direct_profile", { p_thread: thread.id });
@@ -138,13 +141,15 @@ export function DirectConversation({ thread, userId, onBack }: { thread: OpenThr
         <div className={styles.history} ref={viewport} onScroll={e => { const el = e.currentTarget; nearEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 72; }}>
             {historyError && <p role="alert">{historyError} <button onClick={() => retry(i => i+1)}>Erneut laden</button></p>}
             {hasOlder && <button className={styles.toggle} disabled={olderBusy} onClick={() => void loadOlder()}>Ältere Nachrichten laden</button>}
-            {!messages.length && !historyError && <p className={styles.empty}>{loaded ? "Noch keine Nachrichten" : "Nachrichten werden geladen …"}</p>}
-            {messages.map((m, i) => <div key={m.id}>
-                {(!i || new Date(messages[i-1].created_at).toDateString() !== new Date(m.created_at).toDateString()) && <p className={styles.day}>{new Date(m.created_at).toLocaleDateString("de-DE", { dateStyle: "long" })}</p>}
-                <div className={styles.row} data-own={m.sender_id === userId}><div className={styles.bubble}>
+            {callHistory.older && <button className={styles.toggle} onClick={callHistory.loadOlder}>Ältere Anrufe laden</button>}
+            {callHistory.error && <button className={styles.toggle} onClick={callHistory.refresh}>Anrufverlauf erneut laden</button>}
+            {!timeline.length && !historyError && <p className={styles.empty}>{loaded ? "Noch keine Nachrichten" : "Nachrichten werden geladen …"}</p>}
+            {timeline.map(({entry:m,event,key,at}, i) => <div key={key}>
+                {(!i || new Date(timeline[i-1].at).toDateString() !== new Date(at).toDateString()) && <p className={styles.day}>{new Date(at).toLocaleDateString("de-DE", { dateStyle: "long" })}</p>}
+                {event && !m?.deleted_at ? <ChatCallEvent item={event} thread={thread.id} writable={canWrite} refresh={callHistory.refresh} observedAt={callHistory.observedAt}/> : m && <div className={styles.row} data-own={m.sender_id === userId}><div className={styles.bubble}>
                     {!m.deleted_at && m.has_photo && <ChatPhoto id={m.id} direct/>}
-                    {m.deleted_at ? "Nachricht gelöscht" : m.has_photo ? photoCaption(m.content) : m.content}
-                </div><small>{new Date(m.created_at).toLocaleTimeString("de-DE", { hour:"2-digit", minute:"2-digit" })}{m.sender_id === userId && m.read_at ? " · Gelesen" : ""}</small></div>
+                    {m.deleted_at ? "Nachricht gelöscht" : m.has_photo ? photoCaption(m.content) : meetingInvitation(m.content) ? <a href={meetingInvitation(m.content)}>Zum Anruf beitreten</a> : m.content}
+                </div><small>{new Date(m.created_at).toLocaleTimeString("de-DE", { hour:"2-digit", minute:"2-digit" })}{m.sender_id === userId && m.read_at ? " · Gelesen" : ""}</small></div>}
             </div>)}
         </div>
         <footer>
@@ -152,7 +157,7 @@ export function DirectConversation({ thread, userId, onBack }: { thread: OpenThr
             {canWrite ? <>
                 <div aria-live="polite" className={styles.typing}>{partnerTyping && <><span className="activity-typing-dots" aria-hidden="true"><i/><i/><i/></span>{thread.name} tippt …</>}</div>
                 <PhotoPreview value={attachment} disabled={pending}/>
-                <div className={styles.composer}><PhotoPicker onSelect={attachment.select} disabled={pending || attachment.preparing}/>
+                <div className={styles.composer}><PhotoPicker thread={thread.id} onPlanned={callHistory.refresh} onSelect={attachment.select} disabled={pending || attachment.preparing}/>
                     <textarea aria-label="Nachricht" placeholder={attachment.photo ? "Bildunterschrift …" : "Nachricht schreiben …"}
                         value={draft} rows={1} maxLength={attachment.photo ? 1198 : 1200} disabled={pending}
                         onChange={e => { setDraft(e.target.value); noteTyping(e.target.value); }} onBlur={stopTyping}

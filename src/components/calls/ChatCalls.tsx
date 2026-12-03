@@ -1,21 +1,49 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, MonitorUp, Users } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, MonitorUp } from "lucide-react";
 import { supabaseBrowser as db } from "@/lib/supabaseClient";
 import type { Database } from "@/lib/types/supabase";
 import { JobBridgeMedia } from "@/lib/calls/media.mjs";
+import dynamic from "next/dynamic";
 import css from "./ChatCalls.module.css";
 
 type Call = Database["public"]["Functions"]["chat_rtc_current"]["Returns"][number];
-type CallControls = { open: (id: string) => void; busy: boolean };
-const Controls = createContext<CallControls | null>(null);
+type Kind = "audio" | "video";
+type Dial = (conversationId: string, kind: Kind) => void;
+type Shared = { callId: string; meetingId: string; partner: string; kind: Kind };
+const SharedRoom = dynamic(() => import("./MeetingRoom").then(module => module.MeetingRoom), { ssr: false });
+const Controls = createContext<{ open: Dial; busy: boolean } | null>(null);
+const noDial: Dial = () => {};
+
+export function useChatDial(): Dial { return useContext(Controls)?.open ?? noDial; }
 
 export function ChatCallButton({ conversationId }: { conversationId: string }) {
     const controls = useContext(Controls);
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const held = useRef(false);
+    const [videoChoice, setVideoChoice] = useState(false);
+    const clear = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+    useEffect(() => clear, []);
     if (!controls) return null;
-    return <button type="button" className={css.dial} aria-label="Audioanruf starten" title="Audioanruf starten" disabled={controls.busy}
-        onClick={() => controls.open(conversationId)}><Phone size={18} aria-hidden /></button>;
+    return <span className={css.dialWrap}>
+        <button type="button" className={css.dial} aria-label="Sprachanruf starten" title="Anrufen · Für Video gedrückt halten"
+            disabled={controls.busy} aria-haspopup="menu" aria-expanded={videoChoice}
+            onPointerDown={event => {
+                if (event.button !== 0) return;
+                clear(); held.current = false;
+                timer.current = setTimeout(() => { held.current = true; setVideoChoice(true); }, 450);
+            }} onPointerUp={clear} onPointerCancel={clear} onPointerLeave={clear}
+            onContextMenu={event => { event.preventDefault(); clear(); held.current = true; setVideoChoice(true); }}
+            onKeyDown={event => { if (event.key === "ArrowDown" || event.key === "ContextMenu") { event.preventDefault(); setVideoChoice(true); } }}
+            onClick={() => { if (!held.current && !videoChoice) controls.open(conversationId, "audio"); held.current = false; }}>
+            <Phone size={19} aria-hidden />
+        </button>
+        {videoChoice && <div role="menu" className={css.dialMenu} onKeyDown={e => { if (e.key === "Escape") setVideoChoice(false); }}>
+            <button type="button" role="menuitem" autoFocus onClick={() => { setVideoChoice(false); controls.open(conversationId, "video"); }}><Video size={18}/> Videoanruf</button>
+            <button type="button" role="menuitem" onClick={() => setVideoChoice(false)}>Abbrechen</button>
+        </div>}
+    </span>;
 }
 
 async function update(call: string, device: string, action: string, sdp?: string) {
@@ -24,14 +52,6 @@ async function update(call: string, device: string, action: string, sdp?: string
 }
 
 type Visual = "off" | "camera" | "screen";
-
-async function meeting(action: "create" | "find", callId: string): Promise<string | null> {
-    const response = await fetch("/api/chat/meetings", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, callId }), cache: "no-store" });
-    if (!response.ok) return null;
-    const { meetingId } = await response.json();
-    return typeof meetingId === "string" && /^[a-f0-9-]{36}$/i.test(meetingId) ? "/app-home/meeting/" + meetingId : null;
-}
 
 function Media({ call, device, fail }: { call: Call; device: string; fail: (id: string, message: string) => void }) {
     const local = useRef<HTMLVideoElement>(null), remote = useRef<HTMLVideoElement>(null);
@@ -103,7 +123,9 @@ export function ChatCallProvider({ userId, children }: { userId: string; childre
     const [device] = useState(() => typeof window !== "undefined" && window.isSecureContext &&
         typeof navigator.mediaDevices?.getUserMedia === "function" && typeof RTCPeerConnection !== "undefined" ? crypto.randomUUID() : "");
     const [call, setCall] = useState<Call | null>(null);
-    const [handoff, setHandoff] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
+    const [shared, setShared] = useState<Shared | null>(null);
+    const [peerId, setPeerId] = useState("");
+    const [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
     const latest = useRef<Call | null>(null), refresh = useRef<() => Promise<void>>(async () => {});
     const dialog = useRef<HTMLDialogElement>(null), lock = useRef(false), lastOK = useRef(0);
     useEffect(() => {
@@ -126,10 +148,7 @@ export function ChatCallProvider({ userId, children }: { userId: string; childre
             if (error && (!latest.current || Date.now() - lastOK.current < 18000)) return;
             if (error) setNotice("Die Verbindung wurde unterbrochen."); else lastOK.current = Date.now();
             latest.current = data?.[0] ?? null; setCall(latest.current);
-            if (!error && active?.status === "active" && !latest.current) {
-                void meeting("find", active.id).then(path => { if (alive && path && !latest.current) setHandoff(path); }).catch(() => {});
-            }
-            if (latest.current) { setHandoff(""); setNotice(""); }
+            if (latest.current && active?.id !== latest.current.id) setNotice("");
         };
         refresh.current = poll;
         void poll();
@@ -167,42 +186,77 @@ export function ChatCallProvider({ userId, children }: { userId: string; childre
         void ringtone.play().catch(() => {});
         return () => { ringtone.pause(); };
     }, [ringing]);
-    const modal = Boolean(handoff || call || notice);
+    const activeId = call?.status === "active" ? call.id : null;
+    useEffect(() => {
+        if (!activeId || !device) return;
+        const controller = new AbortController();
+        const signal = controller.signal;
+        let timer: ReturnType<typeof setTimeout>;
+        const startedAt = Date.now();
+        const negotiate = async () => {
+            try {
+                const response = await fetch("/api/chat/meetings", { method: "POST", cache: "no-store", signal,
+                    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "transport", callId: activeId, deviceId: device }) });
+                if (!response.ok) throw Error();
+                const data = await response.json();
+                const current = latest.current;
+                if (signal.aborted || current?.id !== activeId) return;
+                if (data.transport === "peer") setPeerId(activeId);
+                else if (data.transport === "room" && typeof data.meetingId === "string")
+                    setShared({ callId: activeId, kind: current.kind, partner: current.partner_name, meetingId: data.meetingId });
+                else throw Error();
+            } catch {
+                if (signal.aborted) return;
+                if (Date.now() - startedAt > 20000) fail(activeId, "Die Verbindung zum Anrufdienst konnte nicht hergestellt werden.");
+                else timer = setTimeout(negotiate, 1600);
+            }
+        };
+        void negotiate();
+        return () => { controller.abort(); clearTimeout(timer); };
+    }, [activeId, device, fail]);
+    const modal = Boolean(!shared && (call || notice));
     useEffect(() => { if (modal && !dialog.current?.open) dialog.current?.showModal(); else if (!modal) dialog.current?.close(); }, [modal]);
-    const close = () => { setHandoff(""); setNotice(""); };
-    return <Controls.Provider value={{ busy: Boolean(call) || busy, open: id => {
+    const leaveRoom = useCallback(async () => {
+        const original = latest.current;
+        if (original && original.id === shared?.callId) {
+            try { await update(original.id, device, "end"); }
+            catch { throw Error("Der Anruf konnte nicht beendet werden. Bitte versuche es erneut."); }
+            await refresh.current();
+        }
+        setShared(null);
+    }, [device, shared?.callId]);
+    const dial: Dial = (id, kind) => {
+        if (lock.current || latest.current || shared) return;
         if (!device) { setNotice("Dieser Browser unterstützt keine Anrufe."); return; }
         void perform(async () => {
             try {
-                const permission = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
+                const permission = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === "video" });
                 permission.getTracks().forEach(track => track.stop());
-            } catch { throw Error("Erlaube den Mikrofonzugriff, um anzurufen."); }
+            } catch { throw Error(kind === "video" ? "Erlaube den Zugriff auf Mikrofon und Kamera." : "Erlaube den Mikrofonzugriff, um anzurufen."); }
             const { error: registration } = await db.rpc("chat_rtc_presence", { p_device: device, p_platform: "web", p_available: true });
             if (registration) throw Error("Anrufe sind gerade nicht verfügbar.");
-            const { error } = await db.rpc("chat_rtc_start", { p_application_id: id, p_device: device, p_call: crypto.randomUUID(), p_kind: "audio" });
+            const { error } = await db.rpc("chat_rtc_start_shared", { p_application_id: id, p_device: device, p_call: crypto.randomUUID(), p_kind: kind });
             if (error) throw Error(["Kontakt gerade nicht erreichbar.", "Es läuft bereits ein Anruf."].includes(error.message) ? error.message : "Anruf nicht verfügbar.");
         });
-    } }}>
-      {children}
-      <dialog className={css.dialog} ref={dialog} onCancel={e => { if (call || busy) e.preventDefault(); else close(); }} aria-label="JobBridge-Anruf">
-        {handoff && !call && <><h2>Im Meeting fortfahren</h2><p>Dein Gespräch hat einen gemeinsamen Meetingraum.</p>
-            <a className={css.choice} href={handoff}>Meeting öffnen</a><button className={css.choice} onClick={close}>Schließen</button></>}
-        {call && <><div className={css.identity}>
-              {(call.kind === "audio" || call.status !== "active") && <span className={css.avatar} aria-hidden>{call.partner_name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toLocaleUpperCase()}</span>}
-              <h2>{call.partner_name}</h2>
+    };
+    return <Controls.Provider value={{ busy: Boolean(call || shared) || busy, open: dial }}>
+        {shared && <SharedRoom key={shared.callId} id={shared.meetingId} deviceId={device}
+            activeKind={shared.kind} partner={shared.partner} originalEnded={activeId !== shared.callId} onLeave={leaveRoom}/>}
+        {children}
+        <dialog className={css.dialog} ref={dialog} onCancel={event => { if (call || busy) event.preventDefault(); else setNotice(""); }} aria-label="JobBridge-Anruf">
+            {call && <><div className={css.identity}>
+                <span className={css.avatar} aria-hidden>{call.partner_name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toLocaleUpperCase()}</span>
+                <h2>{call.partner_name}</h2>
             </div>
-            {call.status === "active" ? <Media key={call.id} call={call} device={device} fail={fail} /> :
-                <p role="status">{call.incoming ? "Eingehender " + (call.kind === "video" ? "Videoanruf" : "Audioanruf") : "Es klingelt …"}</p>}
-            {call.status === "active" && <button className={css.room} disabled={busy} onClick={() => void perform(async () => {
-                const path = await meeting("create", call.id);
-                if (!path) throw Error("Das Meeting ist gerade nicht verfügbar.");
-                await update(call.id, device, "end");
-                window.location.assign(path);
-            })}><Users size={18} /> Ins Meeting wechseln</button>}
-            {call.incoming && call.status === "ringing" && <button className={css.accept} disabled={busy} onClick={() => void perform(() => update(call.id,device,"accept"))}><Phone size={18} /> Annehmen</button>}
-            <button className={css.end} disabled={busy} onClick={() => void perform(() => update(call.id,device,"end"))}><PhoneOff size={18} />
+            {call.status === "active" && peerId === call.id ? <Media key={call.id} call={call} device={device} fail={fail} /> :
+                <p role="status">{call.status === "active" ? "Verbindung wird aufgebaut …" : call.incoming ? "Eingehender " + (call.kind === "video" ? "Videoanruf" : "Sprachanruf") : "Es klingelt …"}</p>}
+            {call.incoming && call.status === "ringing" && <button className={css.accept} disabled={busy} onClick={() => void perform(async () => {
+                const { error } = await db.rpc("chat_rtc_accept_shared", { p_call: call.id, p_device: device });
+                if (error) throw Error("Der Anruf ist nicht mehr verfügbar.");
+            })}><Phone size={18}/> Annehmen</button>}
+            <button className={css.end} disabled={busy} onClick={() => void perform(() => update(call.id,device,"end"))}><PhoneOff size={18}/>
                 {call.incoming && call.status === "ringing" ? "Ablehnen" : "Auflegen"}</button></>}
-        {notice && <><p role="alert">{notice}</p><button className={css.choice} onClick={close}>Schließen</button></>}
-      </dialog>
+            {notice && <><p role="alert">{notice}</p><button className={css.choice} onClick={() => setNotice("")}>Schließen</button></>}
+        </dialog>
     </Controls.Provider>;
 }

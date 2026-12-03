@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Plus, X } from "lucide-react";
+import { CalendarClock, ImagePlus, Plus, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import styles from "./ContactChat.module.css";
+
+import { PlanCallDialog } from "./ChatCallHistory";
+import callStyles from "./ChatCallHistory.module.css";
 
 type Photo = { jpeg: string; url: string };
 const limit = 393216;
@@ -64,16 +67,39 @@ export function useChatPhoto(threadId: string) {
     return { photo, select, preparing, error };
 }
 
-export function PhotoPicker({ onSelect, disabled }: { onSelect: (file?: File) => void; disabled: boolean }) {
-    const input = useRef<HTMLInputElement>(null);
-    return <>
-        <button type="button" className={styles.icon} disabled={disabled} aria-label="Foto hinzufügen" onClick={() => input.current?.click()}><Plus size={21}/></button>
+export function PhotoPicker({ onSelect, disabled, thread, onPlanned }: { onSelect: (file?: File) => void; disabled: boolean; thread: string; onPlanned: () => void }) {
+    const input=useRef<HTMLInputElement>(null), button=useRef<HTMLButtonElement>(null), node=useRef<HTMLSpanElement>(null);
+    const hold=useRef<ReturnType<typeof setTimeout> | null>(null), held=useRef(false), opened=useRef(false);
+    const origin=useRef({x:0,y:0});
+    const [menu,setMenu]=useState(false), [planning,setPlanning]=useState(false);
+    const clearHold=()=>{if(hold.current)clearTimeout(hold.current);hold.current=null;};
+    useEffect(()=>()=>clearHold(),[]);
+    useEffect(()=>{
+        if(!menu)return;
+        const outside=(e:PointerEvent)=>{if(!node.current?.contains(e.target as Node)) setMenu(false);};
+        const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){setMenu(false);button.current?.focus();}};
+        window.addEventListener("pointerdown",outside);window.addEventListener("keydown",escape);
+        return ()=>{window.removeEventListener("pointerdown",outside);window.removeEventListener("keydown",escape);};
+    },[menu]);
+    const photo=()=>{setMenu(false);input.current?.click();};
+    return <span className={callStyles.picker} ref={node}>
+        <button ref={button} type="button" className={styles.icon} disabled={disabled} aria-label="Chat-Aktionen" aria-expanded={menu}
+            onPointerDown={e=>{if(e.button!==0)return;clearHold();held.current=false;opened.current=false;origin.current={x:e.clientX,y:e.clientY};
+                hold.current=setTimeout(()=>{held.current=true;if(navigator.userActivation?.isActive){photo();opened.current=true;}},470);}}
+            onPointerMove={e=>{if(Math.hypot(e.clientX-origin.current.x,e.clientY-origin.current.y)>12)clearHold();}}
+            onPointerLeave={clearHold} onPointerCancel={()=>{clearHold();held.current=false;}}
+            onPointerUp={()=>{clearHold();if(held.current&&!opened.current)photo();}}
+            onContextMenu={e=>e.preventDefault()} onClick={e=>{if(held.current && e.detail){held.current=false;return;}setMenu(v=>!v);}}>
+            <Plus size={21}/></button>
+        {menu && <span className={callStyles.menu}>
+            <button type="button" onClick={photo}><ImagePlus size={18}/>Fotos</button>
+            <button type="button" onClick={()=>{setMenu(false);setPlanning(true);}}><CalendarClock size={18}/>Telefonat planen</button>
+        </span>}
         <input ref={input} hidden type="file" accept="image/*" onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) onSelect(file);
+            const file=event.target.files?.[0];event.target.value="";if(file)onSelect(file);
         }}/>
-    </>;
+        {planning && <PlanCallDialog thread={thread} onSent={onPlanned} onClose={()=>{setPlanning(false);button.current?.focus();}}/>}
+    </span>;
 }
 
 export function PhotoPreview({ value, disabled }: { value: ReturnType<typeof useChatPhoto>; disabled: boolean }) {

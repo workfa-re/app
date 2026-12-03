@@ -24,6 +24,7 @@ describe("public profile dialog", () => {
         expect(html).toContain('data-presentation="page"');
         expect(html).not.toContain('data-presentation="sheet"');
         expect(html.match(/<h1\b/g)).toHaveLength(1);
+        expect(html.indexOf("Noch keine öffentlichen Bewertungen")).toBeLessThan(html.indexOf("Aktuelle Jobs"));
         expect(html).toMatch(/<h1\b[^>]*>Max Mustermann<\/h1>/);
         expect(html.match(/<button\b/g)).toHaveLength(1);
         expect(html).toContain('aria-label="Zurück – Profil schließen"');
@@ -51,17 +52,17 @@ describe("public profile dialog", () => {
         const html = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ ...provider, company_name: "Werkstatt am Markt", bio: "Hilfe für unsere kleine Werkstatt." }} />);
         expect(html).toContain("Werkstatt am Markt");
         expect(html).toContain("Max Mustermann");
-        expect(html).toContain("Über mich");
+        expect(html).toContain("Über das Unternehmen");
         expect(html).toContain("Hilfe für unsere kleine Werkstatt.");
     });
 
     it("only shows address and team badges when backed by the corresponding profile flags", () => {
         const pending = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ ...provider, provider_verification_status: "pending" }} />);
         expect(pending).not.toContain("Adresse geprüft");
-        expect(pending).not.toContain("Offizielles Workfare-Team");
+        expect(pending).not.toContain("JobBridge-Team");
 
         const staff = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ ...provider, is_staff: true }} />);
-        expect(staff).toContain("Offizielles Workfare-Team");
+        expect(staff).toContain("JobBridge-Team");
         expect(staff).toContain("Adresse geprüft");
         expect(staff).not.toContain("Identität geprüft");
 

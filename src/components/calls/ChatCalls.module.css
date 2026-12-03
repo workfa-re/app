@@ -24,3 +24,8 @@
 .tool[aria-pressed=true]{background:color-mix(in srgb,#3664c1 18%,Canvas)}
 .room{width:100%;margin-bottom:.55rem}
 .dial:disabled,.tool:disabled,.room:disabled{opacity:.5;cursor:default}
+.dialWrap { position:relative;display:inline-flex; }
+.dial { background:var(--card,Canvas);color:var(--foreground,CanvasText);box-shadow:0 2px 8px #13233418,inset 0 0 0 1px #8f99a038;touch-action:manipulation;user-select:none; }
+.dialMenu { position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;background:Canvas;color:CanvasText;min-width:150px;padding:5px;border-radius:14px;box-shadow:0 8px 30px #17223838; }
+.dialMenu button { display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:inherit; }
+.dialMenu button:focus-visible { outline:2px solid currentColor; }

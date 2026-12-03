@@ -1587,8 +1587,18 @@ export type Database = {
       my_family_members: { Args: Record<PropertyKey, never>; Returns: { profile_id: string; name: string | null; relationship: string }[] }
       set_provider_portrait: { Args: { p_expected_url: string | null; p_jpeg: string | null }; Returns: string | null }
       read_provider_portrait: { Args: { p_photo_id: string }; Returns: string | null }
+      chat_call_events: { Args: { p_thread: string; p_before?: string | null; p_before_id?: string | null }; Returns: {
+        id: string; event_type: "call" | "invitation"; kind: "audio" | "video"; created_at: string; outgoing: boolean;
+        state: "pending" | "accepted" | "declined" | "cancelled" | "missed" | "completed"; starts_at: string | null; duration_seconds: number | null
+      }[] }
+      chat_plan_call: { Args: { p_thread: string; p_nonce: string; p_starts_at: string; p_kind: "audio" | "video" }; Returns: string }
+      chat_reply_call: { Args: { p_thread: string; p_message: string; p_action: "accept" | "decline" | "cancel" }; Returns: undefined }
       chat_rtc_presence: { Args: { p_device: string; p_platform: string; p_available: boolean }; Returns: undefined }
       chat_rtc_start: { Args: { p_application_id: string; p_device: string; p_call: string; p_kind: string }; Returns: string }
+      chat_shared_finished_rooms: { Args: { p_empty?: string }; Returns: { generation: string }[] }
+      chat_rtc_start_shared: { Args: { p_application_id: string; p_device: string; p_call: string; p_kind: string }; Returns: string }
+      chat_rtc_accept_shared: { Args: { p_call: string; p_device: string }; Returns: undefined }
+      chat_rtc_transport: { Args: { p_call: string; p_device: string }; Returns: Json }
       chat_rtc_current: { Args: { p_device: string }; Returns: {
         id: string; application_id: string; incoming: boolean; status: string; partner_name: string; kind: 'audio' | 'video'; remote_sdp: string | null
       }[] }

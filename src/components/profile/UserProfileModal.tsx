@@ -9,6 +9,7 @@ import styles from "./UserProfileModal.module.css";
 import { ChatMuteControl, type ProfileChat } from "./ChatMuteControl";
 import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { ProfileReviewStatus } from "./ProfileReviewStatus";
 
 export type { VisibleProfile } from "./public-profile";
 
@@ -58,9 +59,10 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                                 {isProvider ? <Building2 size={17} aria-hidden="true" /> : <UserRound size={17} aria-hidden="true" />}
                                                 {visible.roleLabel}
                                             </p>
-                                            {visible.isStaff && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />Offizielles Workfare-Team</p>}
+                                            {visible.isStaff && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />JobBridge-Team</p>}
                                             {visible.isVerifiedProvider && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />Adresse geprüft</p>}
                                         </div>
+                                        <ProfileReviewStatus />
                                     </div>
                                 </div>
                                 {hasFacts && <dl className={styles.identityFacts}>
@@ -82,7 +84,7 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                             {chat && isOpen && <ChatMuteControl key={chat.owner + chat.kind + chat.id} chat={chat} />}
                             {hasSections && <div className={styles.sections}>
                                 {visible.bio && <section className={styles.section} aria-labelledby={`${sectionId}-about`}>
-                                    <h2 id={`${sectionId}-about`}>Über mich</h2>
+                                    <h2 id={`${sectionId}-about`}>{isProvider && profile.company_name?.trim() ? "Über das Unternehmen" : "Über mich"}</h2>
                                     <p className={styles.bio}>{visible.bio}</p>
                                 </section>}
                                 {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} />}
@@ -91,9 +93,6 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                     {visible.interests.length > 0 && <ProfileTags title="Interessen" values={visible.interests} id={`${sectionId}-interests`} />}
                                 </div>}
                             </div>}
-                            <details className={styles.reviewAvailability}>
-                                <summary>Bewertungen</summary><p>Bewertungen sind noch nicht verfügbar.</p>
-                            </details>
                         </div>
                     </DialogPanel>
                 </TransitionChild>

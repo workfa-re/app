@@ -1,0 +1,102 @@
+.card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    max-width: 90%;
+    width: fit-content;
+    margin: 0.55rem auto;
+    padding: 0.7rem 1rem;
+    border-radius: 1.05rem;
+    background: var(--surface, Canvas);
+    color: inherit;
+    box-shadow: 0 2px 10px #1422410b;
+}
+.card > svg {
+    margin-top: 0.15rem;
+    color: var(--primary, #315bb7);
+    flex-shrink: 0;
+}
+.card[data-missed="true"] > svg {
+    color: #bd4033;
+}
+.card strong {
+    font-size: 0.92rem;
+}
+.card p {
+    margin: 0.12rem 0;
+    font-size: 0.81rem;
+    color: var(--muted-foreground, GrayText);
+}
+.actions {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+.actions button,
+.menu button {
+    min-height: 40px;
+    padding: 0.3rem 0.1rem;
+    border: 0;
+    background: transparent;
+    color: var(--primary, #315bb7);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.dialog {
+    width: min(90vw, 23rem);
+    padding: 1.4rem;
+    border: 0;
+    border-radius: 1.4rem;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: 0 15px 70px #0003;
+}
+.dialog::backdrop {
+    background: #121c2f66;
+}
+.dialog form,
+.dialog label {
+    display: grid;
+    gap: 0.5rem;
+}
+.dialog form {
+    gap: 1rem;
+}
+.dialog h2 {
+    margin: 0;
+}
+.dialog input,
+.dialog select {
+    padding: 0.75rem;
+    border-radius: 0.6rem;
+    border: 1px solid GrayText;
+    background: Canvas;
+    color: CanvasText;
+    font: inherit;
+}
+.picker {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+.menu {
+    position: absolute;
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 5;
+    width: max-content;
+    padding: 0.35rem 0.65rem;
+    background: Canvas;
+    color: CanvasText;
+    border-radius: 1rem;
+    box-shadow: 0 4px 24px #17244130;
+    display: grid;
+}
+.menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: left;
+    color: inherit;
+}

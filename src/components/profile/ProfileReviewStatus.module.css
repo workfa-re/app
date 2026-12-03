@@ -1,0 +1,2 @@
+.status { display: flex; align-items: baseline; gap: .45rem; margin: .55rem 0 0; color: var(--app-muted); font-size: .8125rem; font-weight: 450; line-height: 1.45; }
+.status svg { flex: 0 0 auto; align-self: flex-start; margin-top: .13rem; }
