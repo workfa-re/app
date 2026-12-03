@@ -25,7 +25,7 @@ describe("VoIP notification worker", () => {
     it("only sends during a current device lease, responds to broadcasts, and polls after 10 seconds", async () => {
         const job = { call_id: "call", device: "device", lease: "lease" };
         const target = { token: "test-device", environment: "sandbox" };
-        let queue: typeof job[] = [];
+        const queue: typeof job[] = [];
         let ringing = false;
         mocks.rpc.mockImplementation((name: string) => {
             const data = name === "chat_voip_ring_claim" ? queue.splice(0) : name === "chat_voip_ring_target" && ringing ? [target] : [];
