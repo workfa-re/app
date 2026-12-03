@@ -161,6 +161,8 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
     }
     const display = partner || info?.members.filter(m => !m.removable).map(m => m.name).join(" & ") || "JobBridge-Anruf";
     const ready = Boolean(info) && !ended;
+    const nativeAppleDevice = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
     return <section ref={room} className={styles.room} data-minimized={minimized} role="region" aria-label="JobBridge-Anruf" onKeyDown={e => {
         if (e.key === "Escape") { if (invite) setInvite(false); else setMenu(false); }
     }}>
@@ -197,7 +199,8 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
             </LiveKitRoom> :
                 <div className={styles.entry}>
                     <div className={styles.portrait}><span><Phone/></span><strong>{ended ? "Anruf beendet" : ready ? display : error ? "Anruf nicht verfügbar" : "Anruf wird geöffnet …"}</strong></div>
-                    {ready && !joined && <><p>Mikrofon und Kamera sind auf diesem Gerät zunächst aus.</p><button className={styles.join} onClick={() => setJoined(true)}><Phone/>Beitreten</button></>}
+                    {ready && !joined && <><p>Mikrofon und Kamera sind auf diesem Gerät zunächst aus.</p><button className={styles.join} onClick={() => setJoined(true)}><Phone/>Beitreten</button>
+                        {nativeAppleDevice && <a className={styles.back} href={"jobbridge://meeting/" + id}>In der JobBridge-App öffnen</a>}</>}
                     {ready && joined && !error && <p role="status">Verbindung wird aufgebaut …</p>}
                     {error && !ended && <button className={styles.join} onClick={() => { setError(""); setRetry(retry+1); }}>Erneut versuchen</button>}
                     {activeKind && !ended ? <CallButton label="Auflegen" danger action={() => void leave()}><PhoneOff/></CallButton> :
