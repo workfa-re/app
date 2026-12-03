@@ -1,6 +1,7 @@
 export type DigestFrequency = "instant" | "daily" | "weekly";
 
 export type NotificationPreferences = {
+    push_enabled: boolean;
     in_app_enabled: boolean;
     in_app_application_updates: boolean;
     in_app_messages: boolean;
@@ -18,6 +19,7 @@ export type NotificationPreferences = {
 export type BooleanNotificationPreference = Exclude<keyof NotificationPreferences, "digest_frequency">;
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+    push_enabled: false,
     in_app_enabled: true,
     in_app_application_updates: true,
     in_app_messages: true,
@@ -45,6 +47,7 @@ export function normalizeNotificationPreferences(value: unknown): NotificationPr
     const frequency = source.digest_frequency;
 
     return {
+        push_enabled: readBoolean(source, "push_enabled"),
         in_app_enabled: readBoolean(source, "in_app_enabled"),
         in_app_application_updates: readBoolean(source, "in_app_application_updates"),
         in_app_messages: readBoolean(source, "in_app_messages"),

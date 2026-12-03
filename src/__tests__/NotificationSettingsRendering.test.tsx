@@ -14,8 +14,9 @@ describe("notification channel settings", () => {
         const html = renderSettings();
         expect(html).toContain("In Workfare");
         expect(html).toContain("Der E-Mail-Versand ist noch nicht freigeschaltet.");
-        expect(html).toContain("Aktuell werden keine Push-Nachrichten oder SMS versendet.");
-        expect(html.match(/role="switch"/g)).toHaveLength(2);
+        expect(html).toContain("Push-Mitteilungen");
+        expect(html).toContain("JobBridge-App");
+        expect(html.match(/role="switch"/g)).toHaveLength(3);
         expect(html).not.toContain("Warteliste");
         expect(html).not.toContain('aria-label="Push');
         expect(html).not.toContain('aria-label="SMS');

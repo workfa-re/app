@@ -1042,6 +1042,7 @@ export type Database = {
           in_app_enabled: boolean
           in_app_messages: boolean
           in_app_waitlist_updates: boolean
+          push_preview: string
           push_enabled: boolean
           sms_enabled: boolean
           quiet_hours_end: string | null
@@ -1063,6 +1064,7 @@ export type Database = {
           in_app_enabled?: boolean
           in_app_messages?: boolean
           in_app_waitlist_updates?: boolean
+          push_preview?: string
           push_enabled?: boolean
           sms_enabled?: boolean
           quiet_hours_end?: string | null
@@ -1084,6 +1086,7 @@ export type Database = {
           in_app_enabled?: boolean
           in_app_messages?: boolean
           in_app_waitlist_updates?: boolean
+          push_preview?: string
           push_enabled?: boolean
           sms_enabled?: boolean
           quiet_hours_end?: string | null
@@ -1561,6 +1564,16 @@ export type Database = {
         Returns: { ok: boolean; message?: Database["public"]["Tables"]["messages"]["Row"] } }
       chat_read_photo: { Args: { p_message_id: string }; Returns: string | null }
       chat_direct_read_photo: { Args: { p_message_id: string }; Returns: string | null }
+      chat_push_register: { Args: { p_device: string; p_token: string; p_environment: string; p_owner: string; p_previous_token?: string }; Returns: undefined }
+      chat_push_unregister: { Args: { p_device: string; p_owner: string }; Returns: undefined }
+      chat_push_preferences: { Args: Record<PropertyKey, never>; Returns: Json }
+      chat_push_set_preferences: { Args: { p_enabled: boolean; p_owner: string }; Returns: undefined }
+      chat_push_set_preview: { Args: { p_preview: string; p_owner: string }; Returns: undefined }
+      chat_push_thread_muted: { Args: { p_conversation: string; p_kind: string }; Returns: boolean }
+      chat_push_set_thread_muted: { Args: { p_conversation: string; p_kind: string; p_muted: boolean; p_owner: string }; Returns: undefined }
+      chat_push_claim: { Args: { p_environments: string[] }; Returns: { target_id: string; lease_id: string }[] }
+      chat_push_target: { Args: { p_target: string; p_lease: string }; Returns: { token: string; environment: string; payload: Json }[] }
+      chat_push_finish: { Args: { p_target: string; p_lease: string; p_outcome: string; p_expired_digest?: string; p_invalidated_at?: string }; Returns: undefined }
       chat_voip_ring_claim: { Args: { p_environments: string[] }; Returns: { call_id: string; device: string; lease: string }[] }
       chat_voip_ring_target: { Args: { p_call: string; p_device: string; p_lease: string }; Returns: { owner_id: string; device: string; token: string; environment: string; name: string; kind: string }[] }
       chat_voip_ring_finish: { Args: { p_call: string; p_device: string; p_lease: string; p_outcome: string; p_expired_digest?: string }; Returns: undefined }

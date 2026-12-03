@@ -66,10 +66,11 @@ export function NotificationsPopover({ currentUserId, initialUnreadCount, initia
     }, [dismissLive, open]);
 
     const liveRoute = liveNotification ? getNotificationPresentation(liveNotification).route : null;
-    const currentConversation = searchParams.get("conversation");
-    const activeConversation = liveRoute && pathname === "/app-home/activities" && currentConversation
-        ? new URL(liveRoute, "https://workfare.internal").searchParams.get("conversation") === currentConversation
-        : false;
+    const threadParam = pathname === "/app-home/activities/contacts" ? "thread" : "conversation";
+    const currentConversation = searchParams.get(threadParam);
+    const target = liveRoute ? new URL(liveRoute, "https://workfare.internal") : null;
+    const activeConversation = Boolean(currentConversation && target?.pathname === pathname &&
+        target.searchParams.get(threadParam) === currentConversation);
     useEffect(() => {
         if (!liveNotification) return;
         const suppress = () => {

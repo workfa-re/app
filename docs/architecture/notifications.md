@@ -1,7 +1,7 @@
 # Personal notifications
 
 The notification center observes one persisted, recipient-owned event stream.
-An event, its visibility in the app and its future delivery through an external
+An event, its visibility in the app and its delivery through an external
 channel are separate concerns. A notification is never a proof of email, SMS or
 push delivery.
 
@@ -98,40 +98,32 @@ and pointer interaction pause dismissal; reduced-motion preferences remove the
 movement. The UI reuses Workfare's shared light/dark glass materials and the
 existing Motion dependency rather than adding an animation runtime.
 
-## Future external channels
+## Native push notifications
 
-The private schema contains `channel_configuration`, `channel_endpoints` and
-`deliveries`. None is browser-readable or writable. Every table has RLS;
-trusted service access remains server-only. No provider or sender is installed.
-There is no automatic event-to-outbox trigger or dispatcher. A future trusted
-dispatcher must select eligible events and call `enqueue_delivery` explicitly;
-creating an in-app event does not schedule external delivery in this release.
+The web notification center and iOS use the same recipient-owned events. Direct
+messages include a thread identifier. The contacts page resolves that identifier
+with the signed-in participant's session.
 
-Push and SMS preference flags default to false. All channel configurations,
-including email, default to disabled. Existing email preferences are preserved
-without claiming or enabling an email delivery implementation.
+Accounts start with push disabled. iOS requests permission when the person
+enables push. Standard notifications use the app bundle ID as the APNs topic.
+PushKit tokens and the VoIP topic belong to the separate call service.
 
-`notification_private.enqueue_delivery(notification_id, channel)` is
-service-only. It checks channel configuration, an explicit preference, a
-verified endpoint with recorded consent and no revocation, category preferences,
-read state and scheduling requirements. Quiet hours and email digests remain
-blocked until their scheduler exists; they are never silently ignored. The
-private endpoint reference must be an opaque server-managed routing reference,
-not public phone numbers, push tokens or credentials in notification payloads.
+The private schema holds channel configuration, consent, endpoints and deliveries.
+For an eligible event the server queues one delivery per channel and one target
+per eligible installation. Immediately before dispatch it checks the recipient,
+current consent, read state, conversation membership, mute settings and preview
+choice. The default lock-screen preview hides sender and content. Users can
+choose to show the sender or the message in the native notification settings.
 
-One `(notification_id, channel)` row prevents duplicate channel work. Blocked
-or failed rows can be reevaluated without creating another delivery, while sent
-rows cannot be reset by enqueueing again. Attempts are bounded to 10. Reads,
-channel opt-outs and endpoint revocation cancel pending work. Delivery state is
-separate from `read_at` and `seen_at`.
+A tap uses the current authenticated session to open the corresponding conversation
+or the notification in the app. A visible chat consumes its own notifications.
+A caller can ring even when message alerts are switched off.
 
-Before adding a real sender, implement and test a service-only claim/lease and
-retry worker, provider idempotency, endpoint enrollment/verification and consent
-UI, and quiet-hour/digest scheduling. Recheck eligibility immediately before
-provider submission. Store only provider error codes and opaque delivery IDs;
-do not persist secrets or message contents in error logs. Add retention and
-provider callback reconciliation before enabling any configuration row. This
-release intentionally sends no external notifications.
+### Email and SMS
+
+The email preferences remain available for future delivery. Email and SMS delivery
+are disabled. Their private enrollment, scheduling and sender configuration must
+be completed before enabling either channel.
 
 ## Verification and release
 

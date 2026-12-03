@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { contactsPath, directThreadHref } from "@/components/notifications/notificationRouting";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, ChevronRight, MessageCircle, UsersRound } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
@@ -16,10 +18,11 @@ function Avatar({ contact }: { contact: Contact }) {
     return <ProfileAvatar url={contact.avatar_url} name={name(contact)} className={styles.avatar}/>;
 }
 
-export function ContactsWorkspace({ userId }: { userId: string }) {
+export function ContactsWorkspace({ userId, selected, unavailable }: { userId: string; selected: OpenThread | null; unavailable: boolean }) {
+    const router = useRouter();
+    const [opening, startNavigation] = useTransition();
     const [contacts, setContacts] = useState<Contact[]>([]);
     const [inbox, setInbox] = useState<InboxItem[]>([]);
-    const [selected, setSelected] = useState<OpenThread | null>(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -45,18 +48,19 @@ export function ContactsWorkspace({ userId }: { userId: string }) {
         document.addEventListener("visibilitychange", refresh);
         return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
     }, [userId, revision, selected]);
-    const back = useCallback(() => setSelected(null), []);
+    const back = useCallback(() => router.replace(contactsPath, { scroll: false }), [router]);
     useEffect(() => () => { request.current++; }, []);
     async function open(contact: Contact, thread?: string) {
-        if (busy) return;
-        if (thread) { setSelected({ id: thread, name: name(contact), person: contact.profile_id }); return; }
+        if (busy || opening) return;
+        const navigate = (id: string) => startNavigation(() => router.push(directThreadHref(id), { scroll: false }));
+        if (thread) { navigate(thread); return; }
         const ticket = ++request.current;
         setBusy(true); setError("");
         try {
             const result = await supabaseBrowser.rpc("chat_open_direct", { p_contact: contact.profile_id });
             if (ticket !== request.current) return;
             if (result.error || !result.data) throw Error();
-            setSelected({ id: result.data, name: name(contact), person: contact.profile_id });
+            navigate(result.data);
         } catch { if (ticket === request.current) setError("Dieser Chat konnte nicht geöffnet werden."); }
         finally { if (ticket === request.current) setBusy(false); }
     }
@@ -65,15 +69,16 @@ export function ContactsWorkspace({ userId }: { userId: string }) {
     return <main className={styles.page}>
         <Link className={styles.back} href="/app-home/activities"><ArrowLeft size={17}/>Nachrichten</Link>
         <h1>Meine Kontakte</h1>
+        {unavailable && <p role="status">Dieser Chat ist für dein Konto nicht verfügbar.</p>}
         {error && <div role="alert" className={styles.error}>{error} <button type="button" onClick={() => retry(i => i + 1)}>Erneut versuchen</button></div>}
         {loading ? <p role="status">Kontakte werden geladen …</p> : <>
             {inbox.length > 0 && <section><h2><MessageCircle size={18}/>Direktnachrichten</h2>
-                <ul className={styles.list}>{inbox.map(c => <li key={c.thread_id}><button disabled={busy} onClick={() => void open(c, c.thread_id)}>
+                <ul className={styles.list}>{inbox.map(c => <li key={c.thread_id}><button disabled={busy || opening} onClick={() => void open(c, c.thread_id)}>
                     <Avatar contact={c}/><span><strong>{name(c)}</strong><small>{c.preview}</small></span>
                     {c.unread > 0 ? <b className={styles.unread} aria-label={c.unread + " ungelesen"}>{c.unread}</b> : <ChevronRight size={17}/>}
                 </button></li>)}</ul></section>}
             <section><h2><UsersRound size={18}/>Gespeichert</h2>
-                {contacts.length > 0 ? <ul className={styles.list}>{contacts.map(c => <li key={c.profile_id}><button disabled={busy} onClick={() => void open(c)}>
+                {contacts.length > 0 ? <ul className={styles.list}>{contacts.map(c => <li key={c.profile_id}><button disabled={busy || opening} onClick={() => void open(c)}>
                     <Avatar contact={c}/><span><strong>{name(c)}</strong></span><ChevronRight size={17}/>
                 </button></li>)}</ul> : !error && <p>Öffne in einem Jobchat die Kontaktinfo und wähle „Kontakt speichern“.</p>}
             </section>

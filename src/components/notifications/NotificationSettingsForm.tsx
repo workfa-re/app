@@ -6,7 +6,6 @@ import {
     CheckCircle2,
     Loader2,
     Mail,
-    MessageSquare,
     RefreshCw,
     ShieldCheck,
     Smartphone,
@@ -116,7 +115,9 @@ export function NotificationSettingsForm({
                     .from("notification_preferences")
                     .upsert({
                         user_id: currentUserId,
-                        ...prefs,
+                        ...Object.fromEntries(Object.entries(prefs).filter(
+                            ([key, value]) => value !== savedPrefs[key as keyof NotificationPreferences],
+                        )),
                         updated_at: new Date().toISOString(),
                     }, { onConflict: "user_id" })
                     .select("*")
@@ -256,21 +257,17 @@ export function NotificationSettingsForm({
                 </fieldset>
             </ChannelSection>
 
-            <section aria-labelledby="notification-future-channels">
-                <div className="flex items-center gap-3">
-                    <span className="app-glass-control flex size-10 shrink-0 items-center justify-center rounded-2xl text-[var(--text-muted)]">
-                        <Smartphone size={19} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                        <h2 id="notification-future-channels" className="text-base font-medium text-[var(--text-strong)]">Push & SMS</h2>
-                        <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">Noch nicht verfügbar</p>
-                    </div>
-                    <MessageSquare size={18} aria-hidden="true" className="ml-auto shrink-0 text-[var(--text-muted)] opacity-60" />
-                </div>
-                <p className="mt-4 text-pretty text-sm leading-6 text-[var(--text-muted)]">
-                    Für diese Kanäle gibt es später eigene Einstellungen. Aktuell werden keine Push-Nachrichten oder SMS versendet.
-                </p>
-            </section>
+            <ChannelSection
+                icon={<Smartphone aria-hidden="true" size={19} />}
+                title="Push-Mitteilungen"
+                description="Neue Nachrichten, Aufträge und Termine auf deinem iPhone. In der JobBridge-App kannst du Mitteilungen für das Gerät erlauben und die Vorschau wählen."
+                enabled={prefs.push_enabled}
+                enabledKey="push_enabled"
+                options={[]}
+                prefs={prefs}
+                pending={controlsDisabled}
+                onToggle={setBooleanPreference}
+            />
 
             <div className="rounded-2xl bg-[var(--surface-solid)] p-4 shadow-[0_0_0_1px_var(--border-subtle)] sm:flex sm:items-center sm:justify-between sm:gap-4">
                 <div className="min-h-6 min-w-0" aria-live="polite">
@@ -356,7 +353,7 @@ function ChannelSection({
                 />
             </div>
 
-            <fieldset disabled={!enabled || pending} className="mt-4 disabled:opacity-50">
+            {options.length > 0 && <fieldset disabled={!enabled || pending} className="mt-4 disabled:opacity-50">
                 <legend className="sr-only">{title} auswählen</legend>
                 <div className="grid gap-1">
                     {options.map((option) => (
@@ -369,7 +366,7 @@ function ChannelSection({
                         />
                     ))}
                 </div>
-            </fieldset>
+            </fieldset>}
             {children}
         </section>
     );

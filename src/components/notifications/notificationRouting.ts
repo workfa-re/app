@@ -26,13 +26,25 @@ function isAllowedPath(pathname: string) {
     return ALLOWED_ROUTE_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 
+export const contactsPath = "/app-home/activities/contacts";
+
+export function isDirectThreadId(value: unknown): value is string {
+    return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+}
+
+export function directThreadHref(id: string) {
+    return contactsPath + "?thread=" + encodeURIComponent(id);
+}
+
 /**
  * Returns a normalized, internal destination for a notification payload.
  * External URLs, protocol-relative URLs and paths outside the consumer app
  * are deliberately rejected before they reach Next.js navigation.
  */
 export function getNotificationRoute(data: unknown): string | null {
-    if (!isRecord(data) || typeof data.route !== "string") return null;
+    if (!isRecord(data)) return null;
+    if (isDirectThreadId(data.direct_thread_id)) return directThreadHref(data.direct_thread_id);
+    if (typeof data.route !== "string") return null;
 
     const rawRoute = data.route.trim();
     if (

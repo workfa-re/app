@@ -21,6 +21,12 @@ describe("notification routing", () => {
             .toBe("/app-home/settings/notifications");
     });
 
+    it("opens a direct notification in the matching conversation", () => {
+        const id = "91840fb9-614c-422f-8da8-55f37cfd6489";
+        expect(getNotificationRoute({ direct_thread_id: id })).toBe("/app-home/activities/contacts?thread=" + id);
+        expect(getNotificationRoute({ direct_thread_id: "../outside" })).toBeNull();
+    });
+
     it("rejects external, malformed and non-consumer destinations", () => {
         for (const route of [
             "https://example.com/app-home/jobs",
