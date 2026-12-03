@@ -154,3 +154,7 @@ textarea.input { display: block; resize: vertical; min-height: 128px; }
 @media (prefers-reduced-transparency: reduce) { .panel, .saveBar, .button, .identity .staffBadge { background: var(--app-ground); border-color: var(--app-panel-rule); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (forced-colors: active) { .panel, .saveBar, .button, .avatar, .personAvatar, .tags li, .dataList, .notice, .input, .identity .staffBadge { border-color: CanvasText; background: Canvas; color: CanvasText; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } .panel::before, .panel::after, .saveBar::before, .saveBar::after, .button::before, .button::after, .avatar::before { display: none; } .button { color: LinkText; } }
 @media (prefers-reduced-motion: reduce) { .page *, .page *::before, .page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.portraitControls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+.portraitRemove { min-height: 44px; color: var(--app-muted); font: inherit; font-size: 13px; }
+.portraitStatus:not(:empty) { flex-basis: 100%; color: var(--app-muted); font-size: 13px; }

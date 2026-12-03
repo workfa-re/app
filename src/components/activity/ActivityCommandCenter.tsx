@@ -14,6 +14,7 @@ import {
     CircleMinus,
     Clock3,
     Filter,
+    ContactRound,
     MessageSquare,
     Search,
     User,
@@ -668,6 +669,7 @@ export function ActivityCommandCenter({
                                     ))}
                                 </div>
                             </div>
+                            {!readOnly && <Link href="/app-home/activities/contacts" className="activity-panel-search-toggle" aria-label="Meine Kontakte und Direktnachrichten" title="Meine Kontakte"><ContactRound size={18}/></Link>}
                             <button
                                 ref={searchButtonRef}
                                 type="button"

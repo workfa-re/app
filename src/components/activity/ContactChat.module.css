@@ -1,0 +1,45 @@
+.page, .chat { width: min(100%, 48rem); margin-inline: auto; color: var(--app-ink, CanvasText); }
+.page { padding: clamp(16px, 4vw, 36px); }
+.page h1 { font-size: clamp(1.75rem, 3vw, 2.15rem); line-height: 1.12; font-weight: 650; letter-spacing: -.035em; margin: 20px 0 32px; }
+.page h2 { display: flex; align-items: center; gap: 8px; margin: 24px 0 10px; font-size: 1rem; font-weight: 650; }
+.page section > p, .empty, .day, .row small, .typing { color: var(--app-muted, GrayText); }
+.back, .toggle { min-height: 44px; display: inline-flex; gap: 8px; align-items: center; font-weight: 550; color: var(--app-accent, #2753ad); }
+.list { list-style: none; padding: 0; margin: 0; }
+.list button { display: flex; width: 100%; text-align: left; align-items: center; gap: 12px; min-height: 62px; padding: 8px; border-radius: 12px; }
+.list button:hover, .toggle:hover, .icon:hover { background: var(--app-accent-soft, rgb(55 90 140 / .08)); }
+.list button > span:nth-child(2) { min-width: 0; flex: 1; }
+.list button strong, .list button small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.list button small { color: var(--app-muted, GrayText); }
+.avatar { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--app-accent-soft, #dae7f8); color: var(--app-accent, #2753ad); font-weight: 600; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.unread { padding: 2px 6px; border-radius: 100px; color: white; background: var(--workfare-blue, #2753ad); font-size: .75rem; }
+.icon, .send { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 50%; color: var(--app-ink, CanvasText); background: transparent; }
+.icon:disabled, .send:disabled { opacity: .48; }
+.preview { display: flex; gap: 10px; align-items: center; }
+.preview > img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.preview > span { flex: 1; font-size: .85rem; }
+.photo { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; overflow: hidden; max-width: 100%; }
+.photo img { display: block; max-width: min(100%, 18rem); max-height: 18rem; object-fit: contain; }
+.viewer { position: fixed; inset: 0; padding: 0; margin: auto; max-width: 95vw; max-height: 90dvh; border: 0; border-radius: 16px; background: transparent; }
+.viewer::backdrop { background: rgb(0 0 0 / .78); }
+.viewer img { display: block; max-width: 95vw; max-height: 90dvh; object-fit: contain; }
+.viewer button { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; height: 44px; width: 44px; color: white; background: rgb(0 0 0 / .68); border-radius: 50%; }
+.chat { display: flex; flex-direction: column; min-height: 18rem; height: min(75dvh, 60rem); padding: 8px clamp(10px, 3vw, 24px); }
+.chat header { display: flex; align-items: center; gap: 8px; }
+.person { flex: 1; text-align: left; font-size: 1.08rem; font-weight: 650; overflow-wrap: anywhere; min-height: 44px; }
+.contactDetails { font-size: .88rem; padding-inline: 8px; }
+.contactDetails summary { cursor: pointer; min-height: 32px; color: var(--app-muted, GrayText); }
+.history { flex: 1; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.day, .empty { text-align: center; margin: 20px 0 12px; font-size: .78rem; }
+.row { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0; gap: 3px; }
+.row[data-own="true"] { align-items: flex-end; }
+.row small { font-size: .69rem; }
+.bubble { padding: 9px 13px; border-radius: 18px; max-width: 84%; background: var(--app-glass-fill, rgb(123 133 145 / .14)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.row[data-own="true"] .bubble { background: var(--app-glass-selected, rgb(55 90 140 / .12)); color: var(--app-ink, CanvasText); border-radius: 18px 18px 6px 18px; }
+.chat footer { padding-block: 4px; }
+.composer { display: flex; gap: 6px; align-items: end; padding: 4px; background: var(--app-glass-fill, rgb(128 128 128 / .12)); box-shadow: var(--app-glass-shadow); border-radius: 26px; }
+.composer textarea { min-width: 0; flex: 1; padding-block: 10px; font: inherit; background: transparent; color: inherit; resize: none; border: 0; }
+.send { background: var(--workfare-blue, #2753ad); color: white; }
+.typing { display: flex; gap: 7px; align-items: center; min-height: 20px; font-size: .75rem; }
+.error { color: var(--app-danger, #b33736); font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { :global(.activity-typing-dots) i { animation: none !important; } }

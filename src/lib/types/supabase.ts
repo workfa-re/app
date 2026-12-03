@@ -6,6 +6,12 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type DirectMessageRow = {
+  id: string; thread_id: string; sender_id: string; client_nonce: string; content: string; kind: 'chat';
+  has_photo: boolean; created_at: string; read_at: string | null; deleted_at: string | null
+}
+type ChatContactRow = { profile_id: string; full_name: string | null; company_name: string | null; avatar_url: string | null }
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -921,6 +927,12 @@ export type Database = {
           },
         ]
       }
+      chat_direct_messages: {
+        Row: DirectMessageRow
+        Insert: { thread_id: string; sender_id: string; client_nonce: string; content: string } & Partial<DirectMessageRow>
+        Update: Partial<DirectMessageRow>
+        Relationships: []
+      }
       messages: {
         Row: {
           application_id: string
@@ -928,6 +940,7 @@ export type Database = {
           content: string
           created_at: string
           deleted_at: string | null
+          has_photo: boolean
           edited_at: string | null
           id: string
           kind: string
@@ -940,6 +953,7 @@ export type Database = {
           content: string
           created_at?: string
           deleted_at?: string | null
+          has_photo?: boolean
           edited_at?: string | null
           id?: string
           kind?: string
@@ -952,6 +966,7 @@ export type Database = {
           content?: string
           created_at?: string
           deleted_at?: string | null
+          has_photo?: boolean
           edited_at?: string | null
           id?: string
           kind?: string
@@ -1528,6 +1543,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      chat_contacts: { Args: Record<never, never>; Returns: (ChatContactRow & { application_id: string | null; can_write: boolean })[] }
+      chat_save_contact: { Args: { p_application_id: string; p_save: boolean }; Returns: undefined }
+      chat_open_direct: { Args: { p_contact: string }; Returns: string }
+      chat_direct_access: { Args: { p_thread: string }; Returns: { can_write: boolean; i_block: boolean } | null }
+      chat_direct_inbox: { Args: Record<never, never>; Returns: (ChatContactRow & {
+        thread_id: string; preview: string; last_activity: string; unread: number; can_write: boolean
+      })[] }
+      chat_direct_profile: { Args: { p_thread: string }; Returns: (ChatContactRow & {
+        account_type: Database["public"]["Enums"]["account_type"] | null; bio: string | null;
+        city: string | null; country: string | null; skills: string | null; interests: string | null
+      })[] }
+      chat_direct_send: { Args: { p_thread: string; p_client_nonce: string; p_content: string; p_jpeg?: string | null };
+        Returns: { ok: boolean; message: DirectMessageRow } }
+      chat_direct_mark_read: { Args: { p_thread: string }; Returns: { ok: boolean } }
+      chat_send_photo: { Args: { p_application_id: string; p_client_nonce: string; p_jpeg: string; p_caption: string };
+        Returns: { ok: boolean; message?: Database["public"]["Tables"]["messages"]["Row"] } }
+      chat_read_photo: { Args: { p_message_id: string }; Returns: string | null }
+      chat_direct_read_photo: { Args: { p_message_id: string }; Returns: string | null }
+      chat_voip_dispatch_targets: { Args: { p_call: string }; Returns: { owner_id: string; device: string; token: string; environment: string; name: string; kind: string }[] }
+      chat_voip_drop_token: { Args: { p_owner: string; p_device: string; p_token: string }; Returns: undefined }
+      set_provider_portrait: { Args: { p_expected_url: string | null; p_jpeg: string | null }; Returns: string | null }
+      read_provider_portrait: { Args: { p_photo_id: string }; Returns: string | null }
+      chat_rtc_presence: { Args: { p_device: string; p_platform: string; p_available: boolean }; Returns: undefined }
+      chat_rtc_start: { Args: { p_application_id: string; p_device: string; p_call: string; p_kind: string }; Returns: string }
+      chat_rtc_current: { Args: { p_device: string }; Returns: {
+        id: string; application_id: string; incoming: boolean; status: string; partner_name: string; kind: 'audio' | 'video'; remote_sdp: string | null
+      }[] }
+      chat_rtc_update: { Args: { p_call: string; p_device: string; p_action: string; p_sdp?: string }; Returns: undefined }
+      chat_rtc_ice: { Args: { p_call: string; p_device: string }; Returns: Json }
       _activity_close_application: {
         Args: {
           p_action: string

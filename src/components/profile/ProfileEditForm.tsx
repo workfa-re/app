@@ -11,6 +11,7 @@ import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { LocationAutocomplete, type LocationDetails } from "@/components/ui/LocationAutocomplete";
 import { UserProfileModal } from "./UserProfileModal";
+import { ProviderAvatarEditor } from "./ProviderAvatarEditor";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { StaffBadge } from "@/components/ui/StaffBadge";
 import { ProviderVerificationModal } from "./ProviderVerificationModal";
@@ -46,6 +47,7 @@ function tags(value: string) {
 export function ProfileEditForm({ profile, className, isStaff = false, guardians = [], guardianAccess = null, wards = [], guardianLoadError = null, wardsLoadError = null, emailConfirmed = false, lastLogin = null }: ProfileEditFormProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const [avatarURL, setAvatarURL] = useState(profile.avatar_url ?? null);
     const isProvider = profile.account_type === "job_provider";
     const isCompany = isProvider && profile.provider_kind === "company";
     const isVerified = profile.provider_verification_status === "verified";
@@ -156,7 +158,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
         <div className={styles.layout}>
             <aside className={cn(styles.panel, styles.identity)} aria-label="Dein Konto">
                 <div className={styles.identityMain}>
-                    <ProfileAvatar url={profile.avatar_url ?? null} name={name} className={styles.avatar} />
+                    <ProfileAvatar url={avatarURL} name={name} className={styles.avatar} />
                     <div className={styles.identityCopy}>
                         <h2 className={styles.name}>{name}</h2>
                         <div className={styles.identitySubline}>
@@ -170,6 +172,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                         </div>
                     </div>
                 </div>
+                {isProvider && <ProviderAvatarEditor url={avatarURL} onSave={value => { setAvatarURL(value); router.refresh(); }} />}
                 <button type="button" className={cn(styles.button, styles.preview)} onClick={() => setShowPreview(true)}><Eye aria-hidden="true" />Öffentliche Vorschau</button>
             </aside>
             <form className={styles.form} onSubmit={save} aria-label="Dein Profil bearbeiten">
@@ -253,7 +256,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                 {!editing && saveState && <p className={styles.feedback} role="status">{saveState.message}</p>}
             </form>
         </div>
-        <UserProfileModal isOpen={showPreview} onClose={() => setShowPreview(false)} isStaff={isStaff} isDraft={isDirty} profile={{ ...profile, city: visibleCity, bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills }} />
+        <UserProfileModal isOpen={showPreview} onClose={() => setShowPreview(false)} isStaff={isStaff} isDraft={isDirty} profile={{ ...profile, avatar_url: avatarURL, city: visibleCity, bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills }} />
         <GuardianConsentModal isOpen={showGuardian} onClose={() => { setShowGuardian(false); void refreshRelationships(); }} variant={guardiansList.length > 0 ? "add" : "initial"} consentRequired={consentRequired} guardianStatus={guardiansList.length > 0 ? "linked" : profile.guardian_status === "pending" ? "pending" : "none"} />
         <ProviderVerificationModal isOpen={showVerification} onClose={() => setShowVerification(false)} onSubmitted={() => { setShowVerification(false); router.refresh(); }} />
     </section>;

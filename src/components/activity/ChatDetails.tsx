@@ -21,6 +21,7 @@ type ChatDetailsProps = {
     statusLabel: string; stage?: ActivityStage; closureReason?: string | null; authorizedAddress?: string | null;
     appointments: ChatAppointment[]; scheduledFor?: string | null; scheduleNote?: string | null;
     appointmentActions?: ReactNode;
+    contactAction?: ReactNode;
     paymentFocus?: { appointmentId: string; orderId?: string; nonce: number } | null;
     appointmentFocusKey?: number; appointmentFocusReady?: boolean;
     formatSchedule: (value?: string | null) => string | null;
@@ -159,6 +160,7 @@ export function ChatDetails({
                     {props.profile && <ChevronRight size={18} aria-hidden="true" />}
                 </button>
 
+                {props.contactAction}
                 <section className={styles.jobCard} aria-labelledby={jobHeadingId}>
                     <h3 id={jobHeadingId}>{jobTitle}</h3>
                     {(!props.stage || props.stage.index < 0) && <span className={styles.status}>{props.stage?.label ?? props.statusLabel}</span>}

@@ -1,0 +1,17 @@
+.icon,.choice,.accept,.end{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:44px;font:inherit;cursor:pointer;border:0}
+.icon{width:44px;border-radius:50%;background:var(--surface,#f2f4f6);color:inherit}
+.dialog{position:fixed;inset:0;margin:auto;padding:1.5rem;max-height:90dvh;overflow:auto;width:min(26rem,calc(100% - 2rem));border:0;border-radius:1.5rem;background:Canvas;color:CanvasText;box-shadow:0 12px 64px #0003}
+.dialog::backdrop{background:#12192366;backdrop-filter:blur(4px)}
+.dialog header{display:flex;align-items:center;justify-content:space-between}
+.dialog h2{font-size:1.5rem;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.dialog p{margin-block:.75rem 1rem}
+.choice{width:100%;margin-top:.55rem;border-radius:.75rem;justify-content:flex-start;background:color-mix(in srgb,CanvasText 6%,Canvas);color:inherit;padding:.75rem 1rem}
+.accept,.end{margin:.5rem 0 0 .4rem;border-radius:4rem;padding:.6rem 1rem;color:white}
+.accept{background:#147346}.end{background:#b33137}
+.videos{position:relative;background:#111720;border-radius:1rem;overflow:hidden}
+.videos video:first-child{width:100%;height:min(45vh,22rem);object-fit:contain}
+.videos video:last-child{position:absolute;bottom:.6rem;right:.6rem;width:25%;border-radius:.5rem;transform:scaleX(-1)}
+.audio{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
+
+.identity{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+.avatar{display:grid;place-items:center;flex:none;width:3.25rem;height:3.25rem;border-radius:50%;background:color-mix(in srgb,#345bb3 14%,Canvas);color:CanvasText;font-weight:650;font-size:1.15rem;letter-spacing:-.02em}

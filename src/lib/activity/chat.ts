@@ -18,6 +18,7 @@ export type ActivityMessage = {
     created_at: string | null;
     read_at?: string | null;
     deleted_at?: string | null;
+    has_photo?: boolean;
     kind?: "application" | "chat" | "system";
     is_temp?: boolean;
     failed?: boolean;

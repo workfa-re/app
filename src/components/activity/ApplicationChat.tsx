@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatCallButton } from "@/components/calls/ChatCalls";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
@@ -12,6 +13,7 @@ import {
     CheckCircle2,
     Clock3,
     Flag,
+    BriefcaseBusiness,
     Info,
     MessageCircleWarning,
     RotateCcw,
@@ -40,6 +42,9 @@ import { getAppointmentSystemMessageKind, isPendingAppointmentMessage, type Appo
 import { cn } from "@/lib/utils";
 import { UserProfileModal } from "@/components/profile/UserProfileModal";
 import styles from "./ActivityWorkspace.module.css";
+import { ChatPhoto, PhotoPicker, PhotoPreview, photoCaption, useChatPhoto } from "./ChatPhotos";
+import { useChatTyping } from "./useChatTyping";
+import { ContactToggle } from "./ContactToggle";
 import { useActivityDialogFocus } from "./useActivityDialogFocus";
 import { ChatDetails, HighlightedChatText } from "./ChatDetails";
 import { ChatAppointments } from "./ChatAppointments";
@@ -228,7 +233,9 @@ export function ApplicationChat({
     const [completeError, setCompleteError] = useState<string | null>(null);
     const [reportOpen, setReportOpen] = useState(false);
     const [showNewMessages, setShowNewMessages] = useState(false);
-    const [partnerTyping, setPartnerTyping] = useState(false);
+    const attachment = useChatPhoto(liveApplication.id);
+    const photoRequest = useRef<{ photo: string; content: string; nonce: string } | null>(null);
+    const photoSending = useRef(false);
     const [hasOlderMessages, setHasOlderMessages] = useState(false);
     const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
     const [authorizedJobLocation, setAuthorizedJobLocation] = useState<AuthorizedJobLocation | null>(null);
@@ -241,11 +248,6 @@ export function ApplicationChat({
     const messagesViewportRef = useRef<HTMLDivElement>(null);
     const composerRef = useRef<HTMLTextAreaElement>(null);
     const messageElementsRef = useRef(new Map<string, HTMLDivElement>());
-    const typingChannelRef = useRef<ReturnType<typeof supabaseBrowser.channel> | null>(null);
-    const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const typingExpiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const typingSentRef = useRef(false);
-    const lastTypingSentAtRef = useRef(0);
     const nearBottomRef = useRef(true);
     const initialScrollDoneRef = useRef(false);
     const requestGenerationRef = useRef(0);
@@ -368,7 +370,6 @@ export function ApplicationChat({
         setReportOpen(false);
         returnToReportRef.current = false;
         olderLoadingRef.current = false;
-        setPartnerTyping(false);
         setAuthorizedJobLocation(null);
         return () => { appointmentTargetGenerationRef.current++; };
     }, [application?.id]);
@@ -440,7 +441,7 @@ export function ApplicationChat({
             historyOverlay = overlay;
             const { data, error } = await supabaseBrowser
                 .from("messages")
-                .select("id, application_id, sender_id, content, created_at, read_at, kind, deleted_at")
+                .select("*")
                 .eq("application_id", liveApplication.id)
                 .order("created_at", { ascending: false })
                 .order("id", { ascending: false })
@@ -763,106 +764,11 @@ export function ApplicationChat({
         });
     };
 
-    const broadcastTyping = useCallback((isTyping: boolean) => {
-        const channel = typingChannelRef.current;
-        if (!channel || !currentUserId || readOnly) return;
-
-        const now = Date.now();
-        if (isTyping && typingSentRef.current && now - lastTypingSentAtRef.current < 700) return;
-
-        typingSentRef.current = isTyping;
-        lastTypingSentAtRef.current = now;
-        void channel.send({
-            type: "broadcast",
-            event: "typing",
-            payload: {
-                application_id: liveApplication.id,
-                user_id: currentUserId,
-                is_typing: isTyping,
-            },
-        });
-    }, [currentUserId, liveApplication.id, readOnly]);
-
-    const stopTyping = useCallback(() => {
-        if (typingIdleTimerRef.current) {
-            clearTimeout(typingIdleTimerRef.current);
-            typingIdleTimerRef.current = null;
-        }
-        if (typingSentRef.current) broadcastTyping(false);
-    }, [broadcastTyping]);
-
-    const handleDraftChange = useCallback((value: string) => {
+    const { partnerTyping, noteTyping, stopTyping } = useChatTyping(liveApplication.id, currentUserId, isWritable);
+    const handleDraftChange = (value: string) => {
         setDraft(value);
-        if (!value.trim()) {
-            stopTyping();
-            return;
-        }
-
-        broadcastTyping(true);
-        if (typingIdleTimerRef.current) clearTimeout(typingIdleTimerRef.current);
-        typingIdleTimerRef.current = setTimeout(() => {
-            broadcastTyping(false);
-            typingIdleTimerRef.current = null;
-        }, 1_800);
-    }, [broadcastTyping, setDraft, stopTyping]);
-
-    useEffect(() => {
-        setPartnerTyping(false);
-        typingSentRef.current = false;
-        if (!currentUserId || readOnly) return;
-
-        const channel = supabaseBrowser
-            .channel(`activity:${liveApplication.id}`, {
-                config: {
-                    private: true,
-                    broadcast: { self: false, ack: false },
-                },
-            })
-            .on("broadcast", { event: "typing" }, ({ payload }) => {
-                if (
-                    payload?.application_id !== liveApplication.id
-                    || payload?.user_id === currentUserId
-                ) return;
-
-                const isTyping = payload?.is_typing === true;
-                setPartnerTyping(isTyping);
-                if (typingExpiryTimerRef.current) clearTimeout(typingExpiryTimerRef.current);
-                typingExpiryTimerRef.current = isTyping
-                    ? setTimeout(() => {
-                        setPartnerTyping(false);
-                        typingExpiryTimerRef.current = null;
-                    }, 4_000)
-                    : null;
-            })
-            .subscribe();
-
-        typingChannelRef.current = channel;
-
-        return () => {
-            if (typingIdleTimerRef.current) clearTimeout(typingIdleTimerRef.current);
-            if (typingExpiryTimerRef.current) clearTimeout(typingExpiryTimerRef.current);
-            if (typingSentRef.current) {
-                void channel.send({
-                    type: "broadcast",
-                    event: "typing",
-                    payload: {
-                        application_id: liveApplication.id,
-                        user_id: currentUserId,
-                        is_typing: false,
-                    },
-                });
-            }
-            typingChannelRef.current = null;
-            typingSentRef.current = false;
-            setPartnerTyping(false);
-            void supabaseBrowser.removeChannel(channel);
-        };
-    }, [currentUserId, liveApplication.id, readOnly]);
-
-    useEffect(() => {
-        if (isWritable) return;
-        stopTyping();
-    }, [isWritable, stopTyping]);
+        noteTyping(value);
+    };
 
     const conversationTimeline = useMemo(() => buildActivityTimeline<TimelineMessage, ReopenRequest>(
         messages.filter(message => !message.deleted_at).map((message) => ({
@@ -875,7 +781,33 @@ export function ApplicationChat({
 
     const handleSend = async () => {
         const content = draft.trim();
-        if (!content || sending || !isWritable || !currentUserId) return;
+        if (sending || photoSending.current || !isWritable || !currentUserId || attachment.preparing) return;
+        if (attachment.photo) {
+            if (content.length > 1198) { setSendError("Kürze die Bildunterschrift auf 1.198 Zeichen."); return; }
+            const jpeg = attachment.photo.jpeg;
+            if (photoRequest.current?.photo !== jpeg || photoRequest.current.content !== content) {
+                photoRequest.current = { photo: jpeg, content, nonce: crypto.randomUUID() };
+            }
+            const conversationGeneration = requestGenerationRef.current;
+            photoSending.current = true;
+            setSending(true); setSendError(null); stopTyping();
+            try {
+                const { data, error } = await supabaseBrowser.rpc("chat_send_photo", {
+                    p_application_id: liveApplication.id, p_client_nonce: photoRequest.current.nonce,
+                    p_jpeg: jpeg, p_caption: content,
+                });
+                if (error || !data?.message?.id) throw error ?? Error("Foto nicht bestätigt");
+                if (conversationGeneration !== requestGenerationRef.current) return;
+                const message: ActivityMessage = { ...data.message, kind: "chat" };
+                setMessages(current => mergeMessages(current, [message]));
+                setDraft(""); void attachment.select(); photoRequest.current = null;
+                requestAnimationFrame(() => scrollToEnd("smooth"));
+            } catch {
+                if (conversationGeneration === requestGenerationRef.current) setSendError("Das Foto konnte nicht gesendet werden. Versuche es erneut.");
+            } finally { photoSending.current = false; setSending(false); }
+            return;
+        }
+        if (!content) return;
         if (content.length > 1200) {
             setSendError("Kürze den Entwurf auf höchstens 1.200 Zeichen.");
             return;
@@ -936,7 +868,7 @@ export function ApplicationChat({
         try {
             const { data, error } = await supabaseBrowser
                 .from("messages")
-                .select("id, application_id, sender_id, content, created_at, read_at, kind, deleted_at")
+                .select("*")
                 .eq("application_id", liveApplication.id)
                 .or(`created_at.lt.${oldestMessage.created_at},and(created_at.eq.${oldestMessage.created_at},id.lt.${oldestMessage.id})`)
                 .order("created_at", { ascending: false })
@@ -1148,15 +1080,15 @@ export function ApplicationChat({
                     </button>
                 ) : null}
 
-                <div className="activity-chat-person">
+                <button type="button" className="activity-chat-person" disabled={!headerProfile} onClick={() => setProfileOpen(true)} aria-label={`Profil von ${headerName} öffnen`}>
                     <span className="activity-chat-avatar" aria-hidden="true">
                         {headerProfile?.avatar_url ? <img src={headerProfile.avatar_url} alt="" /> : getProfileInitials(headerName)}
                     </span>
                     <span>
-                        <strong>{jobTitle}</strong>
-                        <small>{headerName}</small>
+                        <strong>{headerName}</strong>
+                        <small>{jobTitle}</small>
                     </span>
-                </div>
+                </button>
 
                 {!readOnly && realtimeState === "delayed" ? (
                     <span
@@ -1171,6 +1103,7 @@ export function ApplicationChat({
                 ) : null}
 
                 <div className="activity-chat-actions">
+                    {!readOnly && <ChatCallButton conversationId={liveApplication.id} />}
                     {headerAction ? (
                         <button
                             type="button"
@@ -1198,8 +1131,8 @@ export function ApplicationChat({
                         setSearchOpen(false);
                         setDetailsOpen(true);
                     }} />
-                    <button ref={detailsTriggerRef} type="button" className="activity-details-button" onClick={() => { appointmentTargetGenerationRef.current++; setPaymentFocus(null); setAppointmentFocusKey(0); setSearchOpen(false); setDetailsOpen(true); }} aria-expanded={detailsOpen} aria-label="Jobdetails und Aktionen öffnen" title="Jobdetails und Aktionen">
-                        <Info size={18} aria-hidden="true" /><span>Details</span>
+                    <button ref={detailsTriggerRef} type="button" className="activity-details-button" data-job-active={conversationState === "open" && isPrimary && WRITABLE_ACTIVITY_STATUSES.has(status)} onClick={() => { appointmentTargetGenerationRef.current++; setPaymentFocus(null); setAppointmentFocusKey(0); setSearchOpen(false); setDetailsOpen(true); }} aria-expanded={detailsOpen} aria-label="Jobdetails und Aktionen öffnen" title="Jobdetails und Aktionen">
+                        <BriefcaseBusiness size={19} aria-hidden="true" />
                     </button>
                 </div>
             </header>
@@ -1278,7 +1211,8 @@ export function ApplicationChat({
                                         <div className={cn("activity-message-row", isOwnMessage ? "is-own" : "is-other")}>
                                             <div className="activity-message-wrap">
                                                 <div className="activity-message-bubble">
-                                                    <HighlightedChatText text={timelineMessage.content} query={messageHighlight?.id === timelineMessage.id ? messageHighlight.query : ""} />
+                                                    {timelineMessage.has_photo && <ChatPhoto id={timelineMessage.id} />}
+                                                    <HighlightedChatText text={timelineMessage.has_photo ? photoCaption(timelineMessage.content) : timelineMessage.content} query={messageHighlight?.id === timelineMessage.id ? messageHighlight.query : ""} />
                                                 </div>
                                                 <div className="activity-message-meta">
                                                     {timelineMessage.isApplicationMessage ? <span>Bewerbung</span> : null}
@@ -1392,11 +1326,13 @@ export function ApplicationChat({
             {isWritable ? (
                 <footer className="application-chat-inputbar activity-chat-composer">
                     {sendError ? <div className="activity-composer-error" role="alert">{sendError}</div> : null}
+                    <PhotoPreview value={attachment} disabled={sending} />
                     <div className="activity-composer-box">
+                        <PhotoPicker onSelect={attachment.select} disabled={sending || attachment.preparing} />
                         <textarea
                             ref={composerRef}
                             value={draft}
-                            maxLength={1200}
+                            maxLength={attachment.photo ? 1198 : 1200}
                             rows={1}
                             aria-label="Nachricht schreiben"
                             onChange={(event) => handleDraftChange(event.target.value)}
@@ -1407,7 +1343,7 @@ export function ApplicationChat({
                                     void handleSend();
                                 }
                             }}
-                            placeholder="Nachricht schreiben …"
+                            placeholder={attachment.photo ? "Bildunterschrift …" : "Nachricht schreiben …"}
                             disabled={sending}
                             onInput={(event) => {
                                 const element = event.currentTarget;
@@ -1415,11 +1351,11 @@ export function ApplicationChat({
                                 element.style.height = `${Math.min(element.scrollHeight, 144)}px`;
                             }}
                         />
-                        {draft.length >= 1000 ? <span className="activity-character-count">{draft.length}/1200</span> : null}
+                        {draft.length >= 1000 ? <span className="activity-character-count">{draft.length}/{attachment.photo ? 1198 : 1200}</span> : null}
                         <button
                             type="button"
                             onClick={() => void handleSend()}
-                            disabled={!draft.trim() || draft.trim().length > 1200 || sending}
+                            disabled={(!draft.trim() && !attachment.photo) || draft.trim().length > (attachment.photo ? 1198 : 1200) || sending || attachment.preparing}
                             className="activity-send-button"
                             aria-label="Nachricht senden"
                         >
@@ -1502,6 +1438,7 @@ export function ApplicationChat({
                         appointmentFocusKey={appointmentFocusKey} appointmentFocusReady={!appointmentTargetLoading}
                         name={headerName} profile={headerProfile ?? null} partnerRole={currentUserRole === "seeker" ? "Auftraggeber" : "Bewerber"}
                         onOpenProfile={() => setProfileOpen(true)}
+                        contactAction={!readOnly && !historicalRequest && reportPersonId ? <ContactToggle thread={liveApplication.id} partner={reportPersonId} /> : null}
                         job={liveApplication.job ?? {}} jobTitle={jobTitle}
                         jobKind={liveApplication.job?.job_kind === "recurring" ? formatRecurrence(liveApplication.job?.recurrence_rule) : "Einmalig"}
                         statusLabel={stage.label} stage={stage}

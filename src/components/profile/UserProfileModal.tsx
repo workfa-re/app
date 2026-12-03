@@ -6,6 +6,7 @@ import { Fragment, useId, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { toPublicProfile, type VisibleProfile } from "./public-profile";
 import styles from "./UserProfileModal.module.css";
+import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 export type { VisibleProfile } from "./public-profile";
@@ -25,7 +26,8 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
     const visible = toPublicProfile(profile, isStaff);
     const isProvider = visible.role === "job_provider";
     const hasFacts = Boolean(visible.location || visible.memberSince || visible.ageYears !== null);
-    const hasSections = Boolean(visible.bio || visible.skills.length || visible.interests.length);
+    const showOffers = isProvider && !isDraft;
+    const hasSections = Boolean(showOffers || visible.bio || visible.skills.length || visible.interests.length);
 
     return (
         <Transition appear show={isOpen} as={Fragment}>
@@ -76,6 +78,7 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                             </section>
 
                             {hasSections && <div className={styles.sections}>
+                                {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} />}
                                 {visible.bio && <section className={styles.section} aria-labelledby={`${sectionId}-about`}>
                                     <h2 id={`${sectionId}-about`}>{isProvider ? "Über den Anbieter" : "Über mich"}</h2>
                                     <p className={styles.bio}>{visible.bio}</p>
