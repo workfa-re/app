@@ -1326,6 +1326,14 @@ export function ApplicationChat({
             {isWritable ? (
                 <footer className="application-chat-inputbar activity-chat-composer">
                     {sendError ? <div className="activity-composer-error" role="alert">{sendError}</div> : null}
+                    <div className="activity-composer-presence" aria-live="polite" aria-atomic="true">
+                        {partnerTyping ? (
+                            <span>
+                                <span className="activity-typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                                {headerName} tippt …
+                            </span>
+                        ) : null}
+                    </div>
                     <PhotoPreview value={attachment} disabled={sending} />
                     <div className="activity-composer-box">
                         <PhotoPicker onSelect={attachment.select} disabled={sending || attachment.preparing} />
@@ -1361,14 +1369,6 @@ export function ApplicationChat({
                         >
                             {sending ? <span className="activity-send-spinner" /> : <Send size={19} />}
                         </button>
-                    </div>
-                    <div className="activity-composer-presence" aria-live="polite" aria-atomic="true">
-                        {partnerTyping ? (
-                            <span>
-                                <span className="activity-typing-dots" aria-hidden="true"><i /><i /><i /></span>
-                                {headerName} tippt …
-                            </span>
-                        ) : null}
                     </div>
                 </footer>
             ) : (
@@ -1582,7 +1582,7 @@ export function ApplicationChat({
                     onSubmit={onReport} onClose={() => { returnToReportRef.current = true; setReportOpen(false); setSearchOpen(false); setDetailsOpen(true); }} /> : null}
             </AnimatePresence>
         </div>
-        <UserProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} profile={headerProfile ?? null} />
+        <UserProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} profile={headerProfile ?? null} chat={currentUserId && application?.id ? { id: application.id, owner: currentUserId, kind: "job" } : undefined} />
         </AppointmentPaymentsProvider>
         </MotionConfig>
     );

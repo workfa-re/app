@@ -81,3 +81,7 @@ button.card:focus-visible { outline: 2px solid var(--app-accent, var(--brand)); 
 .offerLink svg { flex: none; color: var(--app-muted); }
 .offerLink:hover strong, .offerLink:focus-visible strong { color: var(--app-accent-ink); }
 .offersAction { min-height: 44px; margin-top: 4px; color: var(--app-accent-ink); font-weight: 600; }
+
+.reviewAvailability { margin-top: 20px; color: var(--app-ink-muted, var(--text-muted)); font-size: .9rem; }
+.reviewAvailability summary { width: fit-content; min-height: 44px; align-content: center; cursor: pointer; }
+.reviewAvailability p { margin: 0; }

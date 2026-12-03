@@ -20,6 +20,13 @@ const job: JobsListItem = { id: "job-a", title: "Hilfe im Garten", description: 
 const detail = (item: JobsListItem, extra = {}) => renderToStaticMarkup(<JobDetailModal job={item} isOpen onClose={() => {}} canApply guardianStatus="active" {...extra} />);
 
 describe("exclusive job availability", () => {
+    it("shows ordered job photos and omits the gallery for photo-free offers", () => {
+        const ids = ["first", "second", "third"];
+        const markup = detail({ ...job, photo_ids: ids });
+        expect(markup.match(/src="\/api\/jobs\/photos\/[^"]+"/g)).toEqual(ids.map(id => `src="/api/jobs/photos/${id}"`));
+        expect(markup).toContain("Jobfoto 3 von 3 vergrößern");
+        expect(detail({ ...job, photo_ids: [] })).not.toContain('aria-label="Jobfotos"');
+    });
     it("only lets a genuinely open and present offer start an application", () => {
         expect(detail(job)).toContain("Jetzt bewerben");
         expect(detail(job, { availableForApplication: false })).not.toContain("Jetzt bewerben");

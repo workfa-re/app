@@ -61,7 +61,15 @@ export async function proxy(request: NextRequest) {
   // refreshes the session if the access token has expired.
   // Wrap in try/catch: stale/invalid refresh tokens should not crash the middleware.
   try {
-    await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user && /^\/app-home\/meeting\/[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}\/?$/i.test(path)) {
+      const login = new URL("/", request.url);
+      login.searchParams.set("authMode", "signin");
+      login.searchParams.set("redirectTo", path);
+      const redirect = NextResponse.redirect(login);
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
+    }
   } catch {
     // Invalid or missing refresh token — treat as unauthenticated.
     // The browser will get fresh tokens on next login.

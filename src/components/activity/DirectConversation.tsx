@@ -160,6 +160,6 @@ export function DirectConversation({ thread, userId, onBack }: { thread: OpenThr
                     <button className={styles.send} type="button" aria-label="Senden" disabled={pending || attachment.preparing || (!draft.trim() && !attachment.photo)} onClick={() => void send()}><Send size={18}/></button>
                 </div></> : loaded && !historyError && <p>Chat geschlossen</p>}
         </footer>
-        <UserProfileModal profile={profile} isOpen={showProfile} onClose={() => setShowProfile(false)}/>
+        <UserProfileModal profile={profile} chat={{ id: thread.id, owner: userId, kind: "direct" }} isOpen={showProfile} onClose={() => setShowProfile(false)}/>
     </main>;
 }

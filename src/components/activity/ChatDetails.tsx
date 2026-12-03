@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Coins, MapPin, Search, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronRight, Clock3, Coins, MapPin, Search, X } from "lucide-react";
 import { type ActivityMessage, type ActivityStage } from "@/lib/activity/chat";
 import { toPublicProfile, type VisibleProfile } from "@/components/profile/public-profile";
 import { chatSearchExcerpt, findChatMessages, formatChatCompensation, orderChatAppointments, splitChatHighlight, type ChatAppointment } from "./chat-details";
@@ -164,13 +164,16 @@ export function ChatDetails({
                 <section className={styles.jobCard} aria-labelledby={jobHeadingId}>
                     <h3 id={jobHeadingId}>{jobTitle}</h3>
                     {(!props.stage || props.stage.index < 0) && <span className={styles.status}>{props.stage?.label ?? props.statusLabel}</span>}
-                    {props.stage && props.stage.index >= 0 && <ol className={styles.stages} aria-label="Jobverlauf" aria-live="polite">{["Offen", "Reserviert", "Vereinbart", "Abgeschlossen"].map((label, index) => <li key={label}
-                        aria-current={index === props.stage!.index ? "step" : undefined}
-                        data-state={index < props.stage!.index ? "complete" : index === props.stage!.index ? "current" : "upcoming"}>
-                        {index === props.stage!.index && <motion.span className={styles.stageSelection} layoutId={`${jobHeadingId}-stage`} aria-hidden="true" transition={{ type: "spring", duration: reducedMotion ? 0 : .35, bounce: 0 }} />}
-                        <span className={styles.stageNode} aria-hidden="true">{index < props.stage!.index || (index === 3 && props.stage!.index === 3) ? <Check size={12} /> : <span />}</span>
-                        <span>{label}</span>
-                    </li>)}</ol>}
+                    {props.stage && props.stage.index >= 0 && <>
+                        <progress className={styles.progress} aria-label="Auftragsfortschritt"
+                            aria-valuetext={props.stage.label} value={props.stage.index + 1} max={4} />
+                        <ol className={styles.stages} aria-label="Jobverlauf">
+                            {["Offen", "Reserviert", "Vereinbart", "Abgeschlossen"].map((label, index) =>
+                                <li key={label} aria-current={index === props.stage!.index ? "step" : undefined}>{label}</li>
+                            )}
+                        </ol>
+                        <p className={styles.closure}>{props.stage.hint}</p>
+                    </>}
                     <div className={styles.jobFacts}>
                         <div className={styles.fact}><Coins aria-hidden="true" /><div><strong>{formatChatCompensation(job.wage_hourly, job.payment_type)}</strong><span>{props.jobKind}</span></div></div>
                         {(props.authorizedAddress || job.public_location_label) && <div className={styles.fact}><MapPin aria-hidden="true" /><div>{props.authorizedAddress && <span>Treffpunkt</span>}<p>{props.authorizedAddress || job.public_location_label}</p></div></div>}

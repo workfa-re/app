@@ -830,6 +830,8 @@ export type Database = {
       }
       jobs: {
         Row: {
+          photo_ids: string[]
+          preview_image_url: string | null
           address_reveal_policy: string | null
           category: string | null
           completed_at: string | null
@@ -1546,6 +1548,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      read_job_photo: { Args: { p_photo: string }; Returns: string | null }
+      create_job_with_photos: { Args: { p_fields: Json; p_photos: string[] }; Returns: Json }
+      chat_meeting: { Args: { p_action: string; p_meeting?: string; p_call?: string; p_contact?: string }; Returns: Json }
+      chat_meeting_sweep: { Args: { p_finished?: string }; Returns: {generation: string}[] }
       chat_contacts: { Args: Record<never, never>; Returns: (ChatContactRow & { application_id: string | null; can_write: boolean })[] }
       chat_save_contact: { Args: { p_application_id: string; p_save: boolean }; Returns: undefined }
       chat_open_direct: { Args: { p_contact: string }; Returns: string }
@@ -1577,6 +1583,8 @@ export type Database = {
       chat_voip_ring_claim: { Args: { p_environments: string[] }; Returns: { call_id: string; device: string; lease: string }[] }
       chat_voip_ring_target: { Args: { p_call: string; p_device: string; p_lease: string }; Returns: { owner_id: string; device: string; token: string; environment: string; name: string; kind: string }[] }
       chat_voip_ring_finish: { Args: { p_call: string; p_device: string; p_lease: string; p_outcome: string; p_expired_digest?: string }; Returns: undefined }
+      set_member_portrait: { Args: { p_owner: string; p_expected_url: string | null; p_jpeg: string | null }; Returns: string | null }
+      my_family_members: { Args: Record<PropertyKey, never>; Returns: { profile_id: string; name: string | null; relationship: string }[] }
       set_provider_portrait: { Args: { p_expected_url: string | null; p_jpeg: string | null }; Returns: string | null }
       read_provider_portrait: { Args: { p_photo_id: string }; Returns: string | null }
       chat_rtc_presence: { Args: { p_device: string; p_platform: string; p_available: boolean }; Returns: undefined }

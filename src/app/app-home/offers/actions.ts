@@ -4,6 +4,7 @@ import { hasCompleteProviderAddress } from "@/lib/provider-address";
 
 import { supabaseServer } from "@/lib/supabaseServer";
 import { revalidatePath } from "next/cache";
+import { normalizeJobPhotos } from "@/lib/jobs/job-photos.server";
 import { z } from "zod";
 import { createJob as createJobDAL, getEffectiveView } from "@/lib/dal/platform";
 import type { ErrorInfo } from "@/lib/types/platform";
@@ -199,7 +200,11 @@ export async function createJob(_prevState: CreateJobActionState, formData: Form
         }
         : RHEINBACH_CENTER_PUBLIC_COORDINATES;
 
+    let photos: string[];
+    try { photos = await normalizeJobPhotos(formData.getAll("job_photo")); }
+    catch { return { status: "error", error: { message: "Die Fotos konnten nicht gespeichert werden. Bitte wähle sie erneut aus." } }; }
     const res = await createJobDAL({
+        ...(photos.length ? { photos } : {}),
         job: {
             posted_by: user.id,
             market_id: marketId,

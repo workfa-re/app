@@ -5,5 +5,7 @@ export async function register() {
         const { startAlertWorker } = await import("./lib/notifications/alert-worker");
         startVoIPWorker();
         startAlertWorker();
+        const { startMeetingSweep } = await import("./lib/calls/meeting-server");
+        startMeetingSweep();
     }
 }

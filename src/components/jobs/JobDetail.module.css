@@ -95,3 +95,20 @@
 /* When browser chrome leaves little height, let the route scroll naturally. */
 @media (max-height: 600px) { .page { height: auto; min-height: calc(100dvh - var(--app-content-top, 136px) - var(--app-bottom-clearance, 0px) - 32px); } .page > article { flex: none; overflow: visible; } .page .scroll { overflow: visible; } .page .footer { position: static; bottom: auto; border-radius: 0 0 27px 27px; } }
 @media (max-height: 600px) and (max-width: 600px) { .page .footer { border-radius: 0 0 23px 23px; } }
+.detailHeader[data-gallery] { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+    .detailHeader[data-gallery] { grid-template-columns: minmax(0, 1fr); }
+    .detailHeader[data-gallery] .detailCompensation { grid-column: 1; }
+}
+.photoGallery { display: flex; gap: .5rem; margin: .5rem clamp(18px, 4vw, 32px) 1rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.photoGallery button { flex: 0 0 min(82%, 350px); aspect-ratio: 1.8; scroll-snap-align: start; border: 0; border-radius: 14px; padding: 0; overflow: hidden; background: transparent; cursor: zoom-in; }
+.photoGallery button:only-child { flex-basis: 100%; }
+.photoGallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photoViewer { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; }
+.photoBackdrop { position: absolute; inset: 0; background: rgb(7 11 18 / 93%); }
+.photoPanel { position: relative; max-width: 100%; color: #fff; }
+.photoPanel h2 { font-size: 1rem; }
+.photoPanel img { display: block; max-width: 100%; width: auto; height: auto; max-height: 72dvh; margin: auto; object-fit: contain; }
+.photoActions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding-top: .5rem; }
+.photoActions button { min-height: 44px; padding-inline: 12px; font: inherit; color: inherit; border: 1px solid #fff8; border-radius: 20px; background: transparent; }
+.photoActions button:disabled { opacity: .4; }

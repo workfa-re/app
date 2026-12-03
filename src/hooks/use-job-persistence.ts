@@ -6,6 +6,8 @@ import { readBrandStorage, writeBrandStorage, removeBrandStorage } from "@/lib/b
 const STORAGE_KEY = "workfare_create_job_draft";
 
 export type JobDraftData = {
+    photos?: string[];
+    photoOwner?: string;
     title: string;
     description: string;
     wage: string;
@@ -32,7 +34,7 @@ type DraftSnapshot = { draft: JobDraftData | null; hasRestoredDraft: boolean };
 
 /** Defaults alone are not work the user needs to recover later. */
 export function hasMeaningfulJobDraft(data: Partial<JobDraftData>, hasDefaultLocation: boolean) {
-    return Boolean(data.title?.trim() || data.description?.trim() || data.wage?.trim() || data.category
+    return Boolean(data.photos?.length || data.title?.trim() || data.description?.trim() || data.wage?.trim() || data.category
         || data.location || (data.paymentType && data.paymentType !== "hourly")
         || data.jobKind === "recurring" || (data.recurrenceRule && data.recurrenceRule !== "weekly")
         || data.continuityPreferred === false

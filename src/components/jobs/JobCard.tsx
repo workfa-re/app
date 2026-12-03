@@ -54,7 +54,7 @@ export const JobCard = memo(function JobCard({ job, isApplied, isLocked, hideSta
             {targetHref ? <Link href={targetHref} prefetch={false} aria-label={job.title + (workspaceHref ? " in Nachrichten öffnen" : " ansehen")} className={styles.openTarget} />
                 : onSelect ? <button type="button" aria-label={job.title + " ansehen"} onClick={handleSelect} className={styles.openTarget} /> : null}
             <div className={styles.content}>
-                <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl} className={styles.artwork} />
+                <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl ?? job.preview_image_url} className={styles.artwork} />
                 <div className={styles.main}>
                     {(job.job_kind === "recurring" || providerStatus && statusLabel) && <div className={styles.topline}>
                         {job.job_kind === "recurring" && <span className={styles.kind}><Repeat2 size={13} strokeWidth={1.6} aria-hidden="true" /> Regelmäßig</span>}

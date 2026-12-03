@@ -18,35 +18,48 @@ export function useChatTyping(threadId: string, userId: string | null | undefine
         const channel = supabaseBrowser.channel((direct ? "direct:" : "activity:") + id, {
             config: { private: true, broadcast: { self: false, ack: false } },
         }).on("broadcast", { event: "typing" }, ({ payload }) => {
-            if (disposed || document.hidden || payload?.application_id !== id || !payload?.user_id || payload.user_id === userId) return;
+            if (disposed || payload?.application_id !== id || !payload?.user_id || payload.user_id === userId) return;
             clearTimeout(expiry);
             const active = payload.is_typing === true;
             setPartnerTyping(active);
-            if (active) expiry = setTimeout(() => setPartnerTyping(false), 4000);
-        }).subscribe(status => {
-            if (status === "SUBSCRIBED" && !disposed && Date.now() - lastInput < 1800) {
-                lastPulse = Date.now();
-                broadcast(true);
-            }
+            if (active) expiry = setTimeout(() => setPartnerTyping(false), 5000);
         });
-        const broadcast = (active: boolean) => {
-            if (channel.state !== "joined") return;
-            void channel.send({ type: "broadcast", event: "typing", payload: {
-                application_id: id, user_id: userId, is_typing: active,
-            } });
+        let generation = 0;
+        const broadcast = async (active: boolean) => {
+            const pulse = ++generation;
+            const payload = { application_id: id, user_id: userId, is_typing: active };
+            try {
+                if (channel.state === "joined") {
+                    await channel.send({ type: "broadcast", event: "typing", payload });
+                } else {
+                    await supabaseBrowser.realtime.setAuth();
+                    if (disposed || generation !== pulse) return;
+                    await channel.httpSend("typing", payload, { timeout: 2000 });
+                }
+            } catch { /* Presence is ephemeral. The next edit or socket join refreshes it. */ }
         };
+        // Refresh the socket JWT before authorizing a private topic after login or foregrounding.
+        void supabaseBrowser.realtime.setAuth().catch(() => {}).then(() => {
+            if (disposed) return;
+            channel.subscribe(status => {
+                if (status === "SUBSCRIBED" && !disposed && Date.now() - lastInput < 3000) {
+                    lastPulse = Date.now();
+                    void broadcast(true);
+                }
+            });
+        });
         function update(active: boolean) {
             clearTimeout(idle);
             lastInput = active ? Date.now() : 0;
             if (active) {
-                if (Date.now() - lastPulse >= 700 && channel.state === "joined") {
+                if (Date.now() - lastPulse >= 700) {
                     lastPulse = Date.now();
-                    broadcast(true);
+                    void broadcast(true);
                 }
-                idle = setTimeout(() => update(false), 1800);
+                idle = setTimeout(() => update(false), 3000);
             } else if (lastPulse) {
                 lastPulse = 0;
-                broadcast(false);
+                void broadcast(false);
             }
         }
         change.current = update;

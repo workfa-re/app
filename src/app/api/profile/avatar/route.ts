@@ -12,12 +12,11 @@ export async function POST(request: Request) {
     if (Number(request.headers.get("content-length")) > 5 * 1024 * 1024 + 16384) {
         return Response.json({ error: "Das Foto darf höchstens 5 MB groß sein." }, { status: 413 });
     }
-    const { data: profile } = await db.from("profiles").select("account_type").eq("id", user.id).maybeSingle();
-    if (profile?.account_type !== "job_provider") return Response.json({ error: "Anbieterkonto erforderlich." }, { status: 403 });
     const form = await request.formData().catch(() => null);
-    const expected = form?.get("previous");
+    if (form?.get("owner") !== user.id) return Response.json({ error: "Bitte lade dein aktuelles Profil neu." }, { status: 409 });
+    const expected = form.get("previous");
     if (typeof expected !== "string") return Response.json({ error: "Ungültige Anfrage." }, { status: 400 });
-    const file = form?.get("photo");
+    const file = form.get("photo");
     let jpeg: string | null = null;
     if (file instanceof File) {
         try { jpeg = (await preparePortrait(file)).toString("base64"); }
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
     } else if (form?.get("remove") !== "1") {
         return Response.json({ error: "Bitte wähle ein Profilbild." }, { status: 400 });
     }
-    const { data, error } = await db.rpc("set_provider_portrait", { p_expected_url: expected || null, p_jpeg: jpeg });
+    const { data, error } = await db.rpc("set_member_portrait", { p_owner: user.id, p_expected_url: expected || null, p_jpeg: jpeg });
     if (error?.code === "40001") return Response.json({ error: "Das Profilbild wurde inzwischen geändert. Lade die Seite neu." }, { status: 409 });
     if (error) return Response.json({ error: "Das Profilbild konnte nicht gespeichert werden." }, { status: 500 });
     return Response.json({ url: data });

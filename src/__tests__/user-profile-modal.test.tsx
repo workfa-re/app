@@ -51,7 +51,7 @@ describe("public profile dialog", () => {
         const html = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ ...provider, company_name: "Werkstatt am Markt", bio: "Hilfe für unsere kleine Werkstatt." }} />);
         expect(html).toContain("Werkstatt am Markt");
         expect(html).toContain("Max Mustermann");
-        expect(html).toContain("Über den Anbieter");
+        expect(html).toContain("Über mich");
         expect(html).toContain("Hilfe für unsere kleine Werkstatt.");
     });
 

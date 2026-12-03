@@ -181,11 +181,11 @@ async function fetchAppliedJobIds(
   return { ok: true, data: applied };
 }
 
-const JOB_CARD_COLUMNS = "id, title, description, posted_by, status, created_at, market_id, public_location_label, public_lat, public_lng, wage_hourly, payment_type, job_kind, recurrence_rule, continuity_preferred, category, address_reveal_policy, reach" as const;
+const JOB_CARD_COLUMNS = "id, title, description, posted_by, status, created_at, market_id, public_location_label, public_lat, public_lng, wage_hourly, payment_type, job_kind, recurrence_rule, continuity_preferred, category, address_reveal_policy, reach, preview_image_url, photo_ids" as const;
 type JobCardRow = Pick<Database["public"]["Tables"]["jobs"]["Row"],
   "id" | "title" | "description" | "posted_by" | "status" | "created_at" | "market_id" |
   "public_location_label" | "public_lat" | "public_lng" | "wage_hourly" | "payment_type" |
-  "job_kind" | "recurrence_rule" | "continuity_preferred" | "category" | "address_reveal_policy" | "reach"
+  "job_kind" | "recurrence_rule" | "continuity_preferred" | "category" | "address_reveal_policy" | "reach" | "preview_image_url" | "photo_ids"
 >;
 
 /** Map a raw DB row to the normalized `JobsListItem` shape. */
@@ -194,6 +194,8 @@ function toJobsListItem(row: JobCardRow): JobsListItem {
     id: row.id,
     title: row.title,
     description: row.description ?? null,
+    preview_image_url: row.preview_image_url ?? null,
+    photo_ids: row.photo_ids ?? [],
     posted_by: row.posted_by,
     status: row.status,
     created_at: String(row.created_at ?? ""),
@@ -446,10 +448,11 @@ export type CreateJobOutcome = { jobId: string };
 export async function createJob(params: {
   job: CreateJobInput;
   privateDetails: JobPrivateInput | null;
+  photos?: string[];
 }): Promise<Result<CreateJobOutcome>> {
   const supabase = await supabaseServer();
 
-  const rpcRes = await (supabase.rpc as any)("create_job_v2", {
+  const fields = {
     p_market_id: params.job.market_id,
     p_title: params.job.title,
     p_description: params.job.description,
@@ -469,7 +472,10 @@ export async function createJob(params: {
     p_private_lat: params.privateDetails?.private_lat ?? null,
     p_private_lng: params.privateDetails?.private_lng ?? null,
     p_notes: params.privateDetails?.notes ?? null,
-  });
+  };
+  const rpcRes = params.photos?.length
+    ? await supabase.rpc("create_job_with_photos", { p_fields: fields, p_photos: params.photos })
+    : await (supabase.rpc as any)("create_job_v2", fields);
 
   if (rpcRes.error) {
     return { ok: false, error: toErrorInfo(rpcRes.error) };

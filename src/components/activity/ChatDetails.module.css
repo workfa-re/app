@@ -18,14 +18,14 @@
 .heading svg { width: 18px; height: 18px; stroke-width: 1.6; }
 .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 24px; scrollbar-width: thin; scrollbar-color: var(--app-panel-rule) transparent; }
 .personCard { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 76px; padding: 14px 16px; border: 1px solid transparent; border-radius: 18px; color: var(--app-ink); background: var(--app-glass-fill); box-shadow: var(--app-glass-shadow); -webkit-backdrop-filter: var(--app-glass-filter); backdrop-filter: var(--app-glass-filter); font: inherit; text-align: left; cursor: pointer; }
-.rail::before, .personCard::before, .fact::before, .prose::before, .appointment::before, .stages::before, .stageSelection::before, .actions > button::before, .utility::before, .searchLens::before, .result::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--app-glass-rim); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.rail::before, .personCard::before, .fact::before, .prose::before, .appointment::before, .actions > button::before, .utility::before, .searchLens::before, .result::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--app-glass-rim); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .rail::before { background: var(--app-surface-rim); }
 .personCard > svg { flex: 0 0 18px; color: var(--app-muted); stroke-width: 1.6; }
 .personCard:disabled { cursor: default; }
 .identityText { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
 .identityText strong { overflow-wrap: anywhere; font-size: 16px; font-weight: 500; line-height: 1.4; letter-spacing: -.025em; }
 .identityText > span { color: var(--app-muted); font-size: 12px; line-height: 1.5; }
-.fact, .prose, .appointment, .stages, .actions > button, .utility.utility, .result.result { position: relative; isolation: isolate; border: 1px solid transparent; background: var(--app-glass-fill); box-shadow: var(--app-glass-shadow); -webkit-backdrop-filter: var(--app-glass-filter); backdrop-filter: var(--app-glass-filter); }
+.fact, .prose, .appointment, .actions > button, .utility.utility, .result.result { position: relative; isolation: isolate; border: 1px solid transparent; background: var(--app-glass-fill); box-shadow: var(--app-glass-shadow); -webkit-backdrop-filter: var(--app-glass-filter); backdrop-filter: var(--app-glass-filter); }
 .prose { margin-top: 10px; padding: 15px 16px; border-radius: 18px; }
 .prose p { margin: 0; color: var(--app-ink); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .prose button { min-height: 40px; padding: 8px 0; border: 0; border-radius: 8px; color: var(--app-muted); background: transparent; font-size: 12px; font-weight: 500; text-align: left; }
@@ -100,18 +100,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .rail * { scroll-behavior: auto; transition-duration: 0s !important; } }
 
-.stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0 0; padding: 5px; border-radius: 20px; list-style: none; }
-.stages li { position: relative; isolation: isolate; display: flex; align-items: center; flex-direction: column; min-width: 0; gap: 7px; padding: 11px 0 10px; color: var(--app-muted); font-size: 10px; line-height: 1.5; letter-spacing: -.025em; text-align: center; }
-.stageSelection { position: absolute; z-index: -1; inset: 0; border-radius: 15px; background: var(--app-glass-selected); box-shadow: var(--app-glass-shadow); }
-.stageSelection::before { background: var(--app-glass-selected-rim); }
-.stages li:not(:last-child)::after { content: ""; position: absolute; top: 21px; left: calc(50% + 14px); right: calc(-50% + 14px); height: 1px; background: var(--app-panel-rule); }
-.stages li[data-state="complete"]::after { background: color-mix(in srgb, var(--app-ink) 22%, transparent); }
-.stageNode { position: relative; display: grid; flex: 0 0 20px; width: 20px; height: 20px; place-items: center; border: 1px solid var(--app-panel-rule); border-radius: 50%; background: var(--app-glass-fill); box-shadow: var(--app-glass-inner-shadow); }
-.stageNode > span { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .35; }
-.stages li[data-state="complete"] .stageNode { border-color: transparent; color: var(--app-ink); background: var(--app-content-selection); }
-.stages li[aria-current="step"] { color: var(--app-ink); font-weight: 600; }
-.stages li[aria-current="step"] .stageNode { border-color: color-mix(in srgb, var(--app-ink) 40%, transparent); }
-.stages li[aria-current="step"] .stageNode > span { width: 6px; height: 6px; opacity: 1; }
+.progress { display: block; width: 100%; height: 5px; margin-top: 16px; border: 0; border-radius: 6px; overflow: hidden; background: var(--app-panel-rule); accent-color: var(--app-accent); }
+.progress::-webkit-progress-bar { background: var(--app-panel-rule); }
+.progress::-webkit-progress-value { background: var(--app-accent); border-radius: 6px; }
+.progress::-moz-progress-bar { background: var(--app-accent); border-radius: 6px; }
+.stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 7px 0 0; padding: 0; list-style: none; }
+.stages li { min-width: 0; overflow-wrap: anywhere; color: var(--app-muted); font-size: .73rem; line-height: 1.4; }
+.stages li:last-child { text-align: end; }
+.stages li[aria-current="step"] { color: var(--app-accent-ink); font-weight: 650; }
 @media (max-width: 359px) { .stages { grid-template-columns: .8fr 1fr 1fr 1.2fr; } }
-@media (prefers-reduced-transparency: reduce) { .personCard, .fact, .prose, .appointment, .stages, .actions > button, .utility, .searchLens, .result { background: var(--app-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (forced-colors: active) { .personCard, .fact, .prose, .appointment, .stages, .actions > button, .utility, .searchField, .result { border-color: ButtonText; color: ButtonText; background: ButtonFace; box-shadow: none; } .searchLens { background: ButtonFace; box-shadow: none; } .rail::before, .personCard::before, .fact::before, .prose::before, .appointment::before, .stages::before, .stageSelection::before, .actions > button::before, .utility::before, .searchLens::before, .result::before { display: none; } .stageSelection { outline: 1px solid Highlight; box-shadow: none; } .stageNode { border-color: GrayText; } .stages li[aria-current="step"] .stageNode { border-color: Highlight; } .stages li:not(:last-child)::after { background: GrayText; } }
+@media (prefers-reduced-transparency: reduce) { .personCard, .fact, .prose, .appointment, .actions > button, .utility, .searchLens, .result { background: var(--app-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .personCard, .fact, .prose, .appointment, .actions > button, .utility, .searchField, .result { border-color: ButtonText; color: ButtonText; background: ButtonFace; box-shadow: none; } .searchLens { background: ButtonFace; box-shadow: none; } .rail::before, .personCard::before, .fact::before, .prose::before, .appointment::before, .actions > button::before, .utility::before, .searchLens::before, .result::before { display: none; } .stages li[aria-current="step"] { color: Highlight; } }

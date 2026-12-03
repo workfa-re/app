@@ -6,6 +6,7 @@ import { Fragment, useId, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { toPublicProfile, type VisibleProfile } from "./public-profile";
 import styles from "./UserProfileModal.module.css";
+import { ChatMuteControl, type ProfileChat } from "./ChatMuteControl";
 import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { ProfileAvatar } from "./ProfileAvatar";
 
@@ -17,10 +18,11 @@ interface UserProfileModalProps {
     profile: VisibleProfile | null;
     isStaff?: boolean;
     isDraft?: boolean;
+    chat?: ProfileChat;
     stats?: { jobsCompleted: number; rating: number };
 }
 
-export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, isDraft = false }: UserProfileModalProps) {
+export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, isDraft = false, chat }: UserProfileModalProps) {
     const sectionId = useId();
     if (!profile) return null;
     const visible = toPublicProfile(profile, isStaff);
@@ -47,7 +49,7 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                         <div className={styles.content} data-has-sections={hasSections}>
                             <section className={styles.identity} aria-label="Profilübersicht">
                                 <div className={styles.identityHeader}>
-                                    <ProfileAvatar url={visible.avatarUrl} name={visible.displayName} className={styles.avatar} />
+                                    <ProfileAvatar url={visible.avatarUrl} name={visible.displayName} className={styles.avatar} expandable />
                                     <div className={styles.identityCopy}>
                                         <DialogTitle as="h1" className={styles.name}>{visible.displayName}</DialogTitle>
                                         {visible.personName && <p className={styles.personName}>{visible.personName}</p>}
@@ -77,17 +79,21 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                 </dl>}
                             </section>
 
+                            {chat && isOpen && <ChatMuteControl key={chat.owner + chat.kind + chat.id} chat={chat} />}
                             {hasSections && <div className={styles.sections}>
-                                {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} />}
                                 {visible.bio && <section className={styles.section} aria-labelledby={`${sectionId}-about`}>
-                                    <h2 id={`${sectionId}-about`}>{isProvider ? "Über den Anbieter" : "Über mich"}</h2>
+                                    <h2 id={`${sectionId}-about`}>Über mich</h2>
                                     <p className={styles.bio}>{visible.bio}</p>
                                 </section>}
+                                {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} />}
                                 {(visible.skills.length > 0 || visible.interests.length > 0) && <div className={styles.tagSections}>
                                     {visible.skills.length > 0 && <ProfileTags title="Fähigkeiten" values={visible.skills} id={`${sectionId}-skills`} />}
                                     {visible.interests.length > 0 && <ProfileTags title="Interessen" values={visible.interests} id={`${sectionId}-interests`} />}
                                 </div>}
                             </div>}
+                            <details className={styles.reviewAvailability}>
+                                <summary>Bewertungen</summary><p>Bewertungen sind noch nicht verfügbar.</p>
+                            </details>
                         </div>
                     </DialogPanel>
                 </TransitionChild>

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
 import styles from "./ProfileEditForm.module.css";
 
-export function ProviderAvatarEditor({ url, onSave }: { url: string | null; onSave: (value: string | null) => void }) {
+export function ProviderAvatarEditor({ owner, url, onSave }: { owner: string; url: string | null; onSave: (value: string | null) => void }) {
     const input = useRef<HTMLInputElement>(null);
     const description = useId();
     const [busy, setBusy] = useState(false);
@@ -17,6 +17,7 @@ export function ProviderAvatarEditor({ url, onSave }: { url: string | null; onSa
         setMessage("");
         try {
             const form = new FormData();
+            form.set("owner", owner);
             form.set("previous", url || "");
             if (file) form.set("photo", file); else form.set("remove", "1");
             const response = await fetch("/api/profile/avatar", {

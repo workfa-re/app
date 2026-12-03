@@ -1,0 +1,46 @@
+.room { position:fixed; inset:0; z-index:200; box-sizing:border-box; display:flex; flex-direction:column; color:#f8fafc; background:#10171e; color-scheme:dark; font-family:inherit; padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left)); isolation:isolate; }
+.room * { box-sizing:border-box; }
+.room button, .room select, .room input { font:inherit; }
+.room button { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 15px; min-height:44px; border:0; border-radius:12px; color:#fff; background:#2a3540; cursor:pointer; }
+.room button:hover { background:#394854; }
+.room button:disabled { opacity:.55; cursor:default; }
+.room :is(button,input,select,a):focus-visible { outline:3px solid #93b7ff; outline-offset:3px; }
+.room svg { width:20px; height:20px; flex:none; }
+.header,.tools,.panelTitle,.controls,.panel li { display:flex; align-items:center; }
+.header { justify-content:space-between; padding:16px 2px; }
+.header > div:first-child { display:flex; align-items:baseline; gap:12px; }
+.brand { color:#b5caff; font-weight:650; }
+.header h1 { font-size:clamp(21px,3vw,30px); letter-spacing:-.04em; font-weight:650; margin:0; line-height:1.15; }
+.tools,.controls { gap:8px; }
+.workspace { display:flex; gap:12px; min-height:0; flex:1; margin-bottom:12px; }
+.main { display:flex; flex-direction:column; min-width:0; flex:1; border-radius:20px; background:#18222c; overflow:auto; }
+.lobby { display:flex; flex-direction:column; align-items:center; text-align:center; gap:16px; max-width:32rem; margin:auto; padding:38px 20px; }
+.lobby h2,.panel h2 { font-size:clamp(22px,3vw,34px); font-weight:650; line-height:1.16; letter-spacing:-.04em; margin:0; }
+.lobby p,.panel p { color:#bcc9d5; line-height:1.5; margin:0; }
+.lobbyIcon { display:grid; place-items:center; width:70px; height:70px; border-radius:50%; background:#253749; color:#b9d1ff; }
+.lobbyIcon svg { width:32px; height:32px; }
+.room button.primary { color:#122239; background:#bbd1ff; font-weight:650; }
+.back { text-decoration:underline; text-underline-offset:4px; color:#c0cfdf; font-size:.92em; padding:8px; }
+.media { display:flex; flex:1; flex-direction:column; min-height:0; padding:12px; gap:10px; background:transparent; }
+.stageStatus { font-size:.86rem; color:#b8c5d1; padding-inline:4px; }
+.tiles { flex:1; min-height:0; overflow:auto; display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); grid-auto-rows:minmax(135px,1fr); align-content:stretch; }
+.tiles > div { background:#23303c; border-radius:14px; min-height:0; overflow:hidden; }
+.tiles[data-sharing=true] { grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); grid-auto-rows:minmax(90px,1fr); }
+.tiles .share { grid-column:1/-1; grid-row:span 4; }
+.tiles .share video { object-fit:contain; }
+.controls { flex-wrap:wrap; justify-content:center; padding-top:4px; }
+.controls [aria-pressed=true] { color:#14263f; background:#c9dcf9; }
+.room button.hangup { background:#ae303b; }
+.panel { flex:0 1 320px; background:#1e2a35; padding:20px; border-radius:18px; overflow:auto; }
+.panelTitle { justify-content:space-between; gap:8px; }
+.panelTitle h2 { font-size:21px; }
+.panel p,.panel h3,.panel label,.panel ul { margin:16px 0 12px; }
+.panel h3,.panel label { display:block; font-size:1rem; font-weight:620; }
+.panel ul { padding:0; list-style:none; }
+.panel li { min-height:40px; justify-content:space-between; gap:8px; }
+.panel select,.panel input { width:100%; margin:0 0 8px; border:1px solid #657581; border-radius:8px; padding:10px; color:inherit; background:#25313e; }
+.end { margin-top:28px; }
+.end button { margin:3px; }
+.notice { padding:8px 12px; margin:0 0 8px; background:#3c3240; border-radius:8px; font-size:.95rem; }
+@media(max-width:680px) { .header { padding:10px 0; } .panel { position:absolute; inset:auto 8px max(8px,env(safe-area-inset-bottom)); max-height:80%; box-shadow:0 0 0 100vmax #091019b8; } .controls button { flex:1 1 40%; font-size:.9rem; } .media { padding:8px; } .workspace { margin-bottom:6px; } }
+.shareLink { margin:0 6px 6px 0; }

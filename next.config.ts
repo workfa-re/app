@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
       { key: "Cache-Control", value: "private, no-store, max-age=0" },
       { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
     ] };
+    const meetingDevices = { source: "/app-home/:path*", headers: [
+      { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self), payment=()" },
+    ] };
     const demoEnabled = process.env.WORKFARE_DEMO_ENABLED === "true";
     const publicDemoEnabled = process.env.NEXT_PUBLIC_WORKFARE_DEMO_ENABLED === "true";
     if (demoEnabled !== publicDemoEnabled) {
@@ -49,7 +52,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },
         ],
-      }, guardianPrivacy];
+      }, guardianPrivacy, meetingDevices];
     }
 
     // Runtime identity validation lives in the server-only demo environment helper.
@@ -82,6 +85,7 @@ const nextConfig: NextConfig = {
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: ${supabaseOrigin} https://tile.openstreetmap.org${stripeImages}`,
       "font-src 'self' data:",
+      "media-src 'self' blob:",
       `connect-src 'self' ${supabaseOrigin} ${realtimeOrigin}${isDevelopment ? " ws://localhost:3001 ws://127.0.0.1:3001" : ""}${stripeConnections}`,
       ...(stripeSandbox ? ["frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://connect-js.stripe.com"] : []),
       "object-src 'none'",
@@ -99,7 +103,7 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=()" },
       ],
-    }, guardianPrivacy];
+    }, guardianPrivacy, meetingDevices];
   },
 };
 

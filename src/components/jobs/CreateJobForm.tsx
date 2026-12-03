@@ -1,5 +1,6 @@
 "use client";
 
+import { JobPhotoPicker } from "./JobPhotoPicker";
 import { createJob, type CreateJobActionState } from "@/app/app-home/offers/actions";
 import { AlertTriangle, CheckCircle2, CreditCard, FileEdit, Loader2, MapPin, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -14,7 +15,7 @@ import { JOB_CATEGORIES, PaymentType } from "@/lib/constants/jobCategories";
 import { getPaymentSettingsHref } from "@/lib/payments/return-path";
 import styles from "./JobForm.module.css";
 
-function SubmitButtons({ paymentRequired, onPreparePayment }: { paymentRequired: boolean; onPreparePayment: () => boolean }) {
+function SubmitButtons({ paymentRequired, processingPhotos, onPreparePayment }: { paymentRequired: boolean; processingPhotos: boolean; onPreparePayment: () => boolean }) {
     const { pending } = useFormStatus();
     const [activeIntent, setActiveIntent] = useState<"draft" | "create" | null>(null);
 
@@ -22,6 +23,7 @@ function SubmitButtons({ paymentRequired, onPreparePayment }: { paymentRequired:
         if (!pending) setActiveIntent(null);
     }, [pending]);
 
+    const disabled = pending || processingPhotos;
     const draftPending = pending && activeIntent === "draft";
     const publishPending = pending && activeIntent === "create";
 
@@ -31,7 +33,7 @@ function SubmitButtons({ paymentRequired, onPreparePayment }: { paymentRequired:
                 type="submit"
                 name="intent"
                 value="draft"
-                disabled={pending}
+                disabled={disabled}
                 onClick={() => setActiveIntent("draft")}
                 className={cn("app-glass-control", styles.action)}
             >
@@ -41,14 +43,14 @@ function SubmitButtons({ paymentRequired, onPreparePayment }: { paymentRequired:
             {paymentRequired ? <Link
                 href={getPaymentSettingsHref("/app-home/offers/new?resume=payment")}
                 prefetch={false}
-                aria-disabled={pending || undefined}
-                onClick={event => { if (pending || !onPreparePayment()) event.preventDefault(); }}
+                aria-disabled={disabled || undefined}
+                onClick={event => { if (disabled || !onPreparePayment()) event.preventDefault(); }}
                 className={cn("app-primary-action app-glass-control", styles.action)}
             ><CreditCard size={17} aria-hidden="true" /><span>Zahlungsmittel hinterlegen</span></Link> : <button
                 type="submit"
                 name="intent"
                 value="create"
-                disabled={pending}
+                disabled={disabled}
                 onClick={() => setActiveIntent("create")}
                 className={cn("app-primary-action app-glass-control", styles.action)}
             >
@@ -71,7 +73,7 @@ const inputClass = styles.input;
 const fieldLabelClass = styles.label;
 const sectionClass = styles.section;
 
-export function CreateJobForm({ defaultLocation, marketName, paymentRequired = false }: { defaultLocation?: DefaultLocation | null, marketName: string; paymentRequired?: boolean }) {
+export function CreateJobForm({ defaultLocation, marketName, paymentRequired = false, ownerId }: { ownerId?: string; defaultLocation?: DefaultLocation | null, marketName: string; paymentRequired?: boolean }) {
     const [state, formAction, actionPending] = useActionState<CreateJobActionState, FormData>(createJob, null);
     const router = useRouter();
     const reduceMotion = useReducedMotion();
@@ -82,6 +84,8 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
     const hasDefaultLocation = Boolean(defaultLocation);
 
     // Local State (Controlled Inputs)
+    const [photos, setPhotos] = useState<string[]>([]);
+    const [photoBusy, setPhotoBusy] = useState(false);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [wage, setWage] = useState("");
@@ -126,6 +130,9 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
         if (!isLoaded || hasAppliedInitialDraftRef.current) return;
         hasAppliedInitialDraftRef.current = true;
         if (draft) {
+            if (ownerId && draft.photoOwner === ownerId && Array.isArray(draft.photos)) {
+                setPhotos(draft.photos.filter(p => typeof p === "string" && p.startsWith("data:image/jpeg;base64,") && p.length <= 244000).slice(0,3));
+            }
             if (draft.title) setTitle(draft.title);
             if (draft.description) setDescription(draft.description);
             if (draft.wage) setWage(draft.wage);
@@ -146,10 +153,11 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                 });
             }
         }
-    }, [isLoaded, draft]);
+    }, [isLoaded, draft, ownerId]);
 
     const currentDraft = useMemo<JobDraftData>(() => ({
             title,
+            ...(photos.length && ownerId ? { photos, photoOwner: ownerId } : {}),
             description,
             wage,
             category: categoryId,
@@ -166,7 +174,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
             } : undefined,
             isDefaultLocation: !useCustomLocation,
             reach,
-        }), [title, description, wage, categoryId, paymentType, location, useCustomLocation, reach]);
+        }), [title, description, wage, categoryId, paymentType, location, useCustomLocation, reach, photos, ownerId]);
 
     // Keep the normal debounce; leaving for payment explicitly flushes it below.
     useEffect(() => {
@@ -190,7 +198,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
     return (
         <form action={formAction} className={cn(styles.form, "space-y-7")} aria-busy={actionPending}
             onSubmit={event => {
-                if (submittingRef.current || actionPending) { event.preventDefault(); return; }
+                if (submittingRef.current || actionPending || photoBusy) { event.preventDefault(); return; }
                 submittingRef.current = true;
             }}>
             <input type="hidden" name="use_default_location" value={(!useCustomLocation && defaultLocation) ? "true" : "false"} />
@@ -218,7 +226,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                         </span>
                         <button
                             type="button"
-                            onClick={() => { clearDraft(); setTitle(""); setDescription(""); setWage(""); setCategoryId(""); setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation); setReach("internal_rheinbach"); setDraftSaveError(null); }}
+                            onClick={() => { clearDraft(); setPhotos([]); setTitle(""); setDescription(""); setWage(""); setCategoryId(""); setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation); setReach("internal_rheinbach"); setDraftSaveError(null); }}
                             className={styles.discard}
                         >
                             <Trash2 size={12} />
@@ -306,6 +314,8 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                         className={cn(inputClass, "resize-y py-3 leading-relaxed")}
                     />
                 </div>
+
+                <JobPhotoPicker photos={photos} onChange={setPhotos} pending={photoBusy} setPending={setPhotoBusy} />
 
                 {/* Location Section */}
                 <div className={cn(sectionClass, "space-y-3")}>
@@ -518,7 +528,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
             {draftSaveError && <p className={styles.saveError} role="alert">{draftSaveError}</p>}
 
             <div className={styles.actions}>
-                <SubmitButtons paymentRequired={needsPayment} onPreparePayment={preparePayment} />
+                <SubmitButtons processingPhotos={photoBusy} paymentRequired={needsPayment} onPreparePayment={preparePayment} />
             </div>
         </form >
     );

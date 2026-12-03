@@ -158,7 +158,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
         <div className={styles.layout}>
             <aside className={cn(styles.panel, styles.identity)} aria-label="Dein Konto">
                 <div className={styles.identityMain}>
-                    <ProfileAvatar url={avatarURL} name={name} className={styles.avatar} />
+                    <ProfileAvatar url={avatarURL} name={name} className={styles.avatar} expandable />
                     <div className={styles.identityCopy}>
                         <h2 className={styles.name}>{name}</h2>
                         <div className={styles.identitySubline}>
@@ -172,7 +172,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
                         </div>
                     </div>
                 </div>
-                {isProvider && <ProviderAvatarEditor url={avatarURL} onSave={value => { setAvatarURL(value); router.refresh(); }} />}
+                {(isProvider || profile.account_type === "job_seeker") && <ProviderAvatarEditor owner={profile.id} url={avatarURL} onSave={value => { setAvatarURL(value); router.refresh(); }} />}
                 <button type="button" className={cn(styles.button, styles.preview)} onClick={() => setShowPreview(true)}><Eye aria-hidden="true" />Öffentliche Vorschau</button>
             </aside>
             <form className={styles.form} onSubmit={save} aria-label="Dein Profil bearbeiten">

@@ -15,3 +15,12 @@
 
 .identity{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
 .avatar{display:grid;place-items:center;flex:none;width:3.25rem;height:3.25rem;border-radius:50%;background:color-mix(in srgb,#345bb3 14%,Canvas);color:CanvasText;font-weight:650;font-size:1.15rem;letter-spacing:-.02em}
+.dial,.room,.tool{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;border:0;font:inherit;cursor:pointer}
+.dial{width:46px;height:46px;border-radius:50%;background:var(--primary,#204eb6);color:white}
+.controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0}
+.tool,.room{border-radius:1rem;background:color-mix(in srgb,CanvasText 7%,Canvas);color:CanvasText;padding:.55rem .8rem}
+.tool{flex:1;flex-direction:column;min-width:4rem;font-size:.78rem}
+.tool svg{width:20px;height:20px}
+.tool[aria-pressed=true]{background:color-mix(in srgb,#3664c1 18%,Canvas)}
+.room{width:100%;margin-bottom:.55rem}
+.dial:disabled,.tool:disabled,.room:disabled{opacity:.5;cursor:default}

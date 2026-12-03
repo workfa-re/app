@@ -62,7 +62,7 @@ export default async function NewOfferPage() {
             </div>
 
             <div className={styles.panel}>
-                <CreateJobForm defaultLocation={defaultLocation} marketName={marketName}
+                <CreateJobForm key={profile.id} ownerId={profile.id} defaultLocation={defaultLocation} marketName={marketName}
                     paymentRequired={payment.featureEnabled && !payment.buyerReady} />
             </div>
         </div>

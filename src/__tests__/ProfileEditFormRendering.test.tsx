@@ -50,7 +50,8 @@ describe("own profile overview and editing contract", () => {
         expect(html).toContain('aria-label="Dein Konto"');
         expect(html.match(/>Bearbeiten<\/button>/g)).toHaveLength(1);
         expect(html).toContain("Öffentliche Vorschau");
-        expect(html).not.toContain("<input");
+        expect(html).not.toMatch(/<input(?![^>]*type="file")[^>]*>/);
+        expect(html).toContain("Profilbild hinzufügen");
         expect(html).not.toContain("<textarea");
         expect(html).not.toMatch(/<button[^>]*type="submit"/);
         expect(html).not.toContain("Abbrechen");

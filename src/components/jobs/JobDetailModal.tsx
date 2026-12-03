@@ -14,6 +14,7 @@ import { CategoryArtwork } from "./CategoryArtwork";
 import { endPerfMark, startPerfMark } from "@/lib/perf";
 import { formatJobCompensation, formatJobDistance } from "./job-presentation";
 import styles from "./JobDetail.module.css";
+import { JobPhotoGallery } from "./JobPhotoGallery";
 import { getActivityStatusMeta } from "@/lib/activity/chat";
 import { getActivityConversationHref } from "@/lib/activity/navigation";
 import type { RecipientApplicationGate } from "@/lib/payments/recipient-types";
@@ -89,13 +90,14 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
                         <Dialog.Panel className={styles.sheet}>
                             <button type="button" className={styles.close} onClick={onClose} aria-label="Jobdetails schließen"><X size={21} aria-hidden="true" /></button>
                             <div className={styles.scroll}>
-                                <header className={styles.detailHeader}>
-                                    <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl} className={styles.detailArtwork} />
+                                <header className={styles.detailHeader} data-gallery={Boolean(job.photo_ids?.length) || undefined}>
+                                    {!job.photo_ids?.length && <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl ?? job.preview_image_url} className={styles.detailArtwork} />}
                                     <div className={styles.detailHeading}>
                                         <Dialog.Title as="h2" className={styles.title}>{job.title}</Dialog.Title>
                                     </div>
                                     <p className={styles.detailCompensation} data-missing={!compensation.amount || undefined}><span className={styles.amount}>{compensation.amount || "Vergütung offen"}</span>{compensation.amount && <span className={styles.unit}>{compensation.unit}</span>}</p>
                                 </header>
+                                {job.photo_ids && job.photo_ids.length > 0 && <JobPhotoGallery key={job.id} photoIds={job.photo_ids} title={job.title} />}
                                 <div className={styles.detailGrid}>
                                     <div className={styles.taskColumn}>
                                         <section className={styles.task} aria-labelledby="job-detail-task-title">

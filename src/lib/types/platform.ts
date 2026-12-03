@@ -21,6 +21,8 @@ export type ApplicationStatus = Database["public"]["Enums"]["application_status"
 
 // Normalized shape for list rendering across list and detail views.
 export type JobsListItem = {
+  photo_ids?: string[];
+  preview_image_url?: string | null;
   id: string;
   title: string;
   description: string | null;

@@ -98,10 +98,7 @@
 .chat.chat[data-ui] :global(.activity-chat-avatar) { width: 44px; height: 44px; display: grid; flex: 0 0 44px; place-items: center; color: var(--app-accent-ink); background: var(--app-accent-soft); font-size: 16px; font-weight: 500; border-radius: 50%; }
 .chat.chat[data-ui] :global(.activity-chat-person strong) { display: block; color: var(--app-ink); font-size: 17px; line-height: 1.4; font-weight: 500; letter-spacing: -.025em; }
 .chat.chat[data-ui] :global(.activity-details-button[data-job-active]) { width: 44px; height: 44px; padding: 0; }
-.chat.chat[data-ui] :global(.activity-details-button[data-job-active="true"])::after {
-  content: ""; position: absolute; width: 8px; height: 8px; inset-inline-end: 10px; bottom: 10px;
-  background: var(--app-success, #168550); border: 2px solid var(--app-surface, Canvas); border-radius: 50%; box-sizing: content-box;
-}
+.chat.chat[data-ui] :global(.activity-details-button[data-job-active="true"]) { color: var(--app-accent-ink); }
 .chat.chat[data-ui] :global(.activity-chat-person small) { display: block; color: var(--app-muted); font-size: 13px; line-height: 1.6; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat.chat[data-ui] :global(.activity-realtime-state) { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 0; border: 0; border-radius: 0; color: var(--app-muted); background: transparent; font-size: 12px; }
 .chat.chat[data-ui] :global(.activity-chat-actions) { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
