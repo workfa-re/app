@@ -161,7 +161,7 @@ export function getActivityStage(source: {
     }
     if (status === "accepted") return { key: "agreed", index: 2, label: "Vereinbart", hint: "Die Zusammenarbeit ist bestätigt. Termine und Änderungen klärt ihr direkt hier." };
     if (ACTIVE_ACTIVITY_STATUSES.has(status)) return { key: "reserved", index: 1, label: "Reserviert", hint: role === "provider"
-        ? "Der Job ist für diese Bewerbung reserviert. Vereinbare einen Termin oder gib ihn wieder frei."
+        ? "Vereinbare einen Termin oder gib die Reservierung frei."
         : "Der Job ist für dich reserviert. Kläre den Termin direkt mit dem Anbieter." };
     return { key: "open", index: 0, label: "Offen", hint: "Der Job ist noch nicht reserviert." };
 }
