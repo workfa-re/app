@@ -1,14 +1,16 @@
 # JobBridge account email templates
 
-These files record the templates saved in the production Supabase dashboard on
-2026-09-16. Committing them does not automatically publish email changes.
+The files below are proposed JobBridge versions of the Workfare templates
+saved on 2026-09-16. A web deployment does not publish Supabase email templates.
+On 2026-12-14 we updated the Auth site URL and redirect list. The sender and
+templates were left in place. Check the current dashboard before publishing.
 
 | Template | Subject | Body |
 | --- | --- | --- |
 | Confirm sign up | JobBridge – E-Mail-Adresse bestätigen | `confirm-sign-up.html` |
 | Invite user | JobBridge – You have been invited | `invite-user.html` |
 
-The SMTP sender display name is **JobBridge**. On 2026-10-24 the operator replaced
+The SMTP sender display name was **Workfare** on 2026-12-14. On 2026-10-24 the operator replaced
 the delivery domain with verified EU Mailgun domain **m.workfa.re**. Supabase Auth
 now uses `anmeldung@m.workfa.re`, its own domain-bound SMTP user, STARTTLS on
 `smtp.eu.mailgun.org:587`, and the existing templates. The settings were saved
@@ -31,10 +33,9 @@ Keep all Supabase template variables intact. The existing signup template uses
 `{{ .Token }}`; invitations retain `{{ .SiteURL }}` and `{{ .ConfirmationURL }}`.
 The signup template's existing code-first instructions have not been redesigned.
 
-The remaining authentication/security templates were inspected and contain no
-previous brand name. Their contents and enable/disable settings remain unchanged.
-No authentication template was sent or altered during this domain change;
-the separately authorized delivery diagnostic created no account or consent.
+The October review found no previous brand name in the other authentication
+and security templates. The separately authorized delivery diagnostic created
+no account or consent.
 
 Review source and preview before saving a template. If the dashboard reports an
 empty subject inconsistently, verify it visually rather than saving an unverified

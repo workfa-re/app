@@ -5,15 +5,11 @@ export function currentBrandLabel(value: string | null | undefined): string {
   return value?.trim().replace(/\b(?:workfare|job[ _-]?bridge)\b/gi, BRAND_NAME) || BRAND_NAME;
 }
 
-/** Only migrate our own public mailboxes. Personal team addresses stay separate. */
+/** Link first-party contacts to their Microsoft 365 mailboxes. */
 export function currentContactEmail(value: string | null | undefined): string {
   const email = value?.trim();
   if (!email) return BRAND_EMAIL;
-  const match = /^([^@\s]+)@(?:workfare\.team|workfa\.re|jobbridge\.(?:app|team))$/i.exec(email);
-  if (!match) return email;
-  const mailbox = match[1];
-  const domain = /^(?:kontakt|support|presse|datenschutz)$/i.test(mailbox) ? "jobbridge.app" : "jobbridge.team";
-  return mailbox + "@" + domain;
+  return email.replace(/^([^@\s]+)@(?:workfare\.team|workfa\.re|jobbridge\.(?:app|team))$/i, "$1@jobbridge.team");
 }
 
 // Enable only after the dedicated administration service and its access check are available.

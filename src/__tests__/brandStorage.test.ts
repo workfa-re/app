@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readBrandStorage, removeBrandStorage, writeBrandStorage } from "@/lib/brand-storage";
+import { BRAND_EMAIL, BRAND_SUPPORT_EMAIL, BRAND_PRIVACY_EMAIL } from "@/lib/constants";
 import { currentBrandLabel, currentContactEmail } from "@/lib/brand-compat";
 
 class MemoryStorage {
@@ -93,11 +94,19 @@ describe("stored branding compatibility", () => {
     expect(currentBrandLabel(value)).toBe(expected);
   });
 
+  it("uses the verified contact addresses in the web app", () => {
+    expect([BRAND_EMAIL, BRAND_SUPPORT_EMAIL, BRAND_PRIVACY_EMAIL]).toEqual([
+      "kontakt@jobbridge.team", "support@jobbridge.team", "datenschutz@jobbridge.team",
+    ]);
+  });
+
   it.each([
-    [undefined, "kontakt@jobbridge.app"],
-    ["kontakt@jobbridge.team", "kontakt@jobbridge.app"],
-    [" SUPPORT@JOBBRIDGE.APP ", "SUPPORT@jobbridge.app"],
-    ["support@workfare.team", "support@jobbridge.app"],
+    [undefined, "kontakt@jobbridge.team"],
+    ["kontakt@jobbridge.team", "kontakt@jobbridge.team"],
+    [" SUPPORT@JOBBRIDGE.APP ", "SUPPORT@jobbridge.team"],
+    ["support@workfare.team", "support@jobbridge.team"],
+    ["datenschutz@jobbridge.app", "datenschutz@jobbridge.team"],
+    ["kontakt@workfa.re", "kontakt@jobbridge.team"],
     ["name@workfare.team", "name@jobbridge.team"],
     ["support@workfare.team.test", "support@workfare.team.test"],
     ["contact@example.test", "contact@example.test"],
