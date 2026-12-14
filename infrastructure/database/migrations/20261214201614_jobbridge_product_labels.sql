@@ -1,6 +1,7 @@
 -- Only future messages and declarations. Keep previous consent records, contract
--- versions, billing keys, database roles and grants intact. Activate both app
--- domains and ship clients that understand both invitation formats first.
+-- versions, billing keys, database roles and grants intact.
+-- Older iOS builds recognize calls only by their exact invitation URL.
+-- Preserve chat_meeting until all supported builds accept both app domains.
 DO $jobbridge$
 DECLARE
   signature text;
@@ -16,8 +17,7 @@ BEGIN
     'payment_private.order_lifecycle_notice()',
     'payment_private.recipient_payout_notice(uuid,text,text,text,text,bigint)',
     'payment_private.payout_operation_notice()',
-    'payment_private.membership_sync_apply(uuid,text,bigint,text,text,timestamp with time zone,timestamp with time zone,boolean,text,boolean)',
-    'public.chat_meeting(text,uuid,uuid,uuid)'
+    'payment_private.membership_sync_apply(uuid,text,bigint,text,text,timestamp with time zone,timestamp with time zone,boolean,text,boolean)'
   ] LOOP
     routine := pg_catalog.to_regprocedure(signature);
     IF routine IS NULL THEN
@@ -32,7 +32,6 @@ BEGIN
     updated := pg_catalog.replace(updated, 'Workfare Plan', 'JobBridge Mitgliedschaft');
     updated := pg_catalog.replace(updated, 'Workfare-Anteil', 'JobBridge-Anteil');
     updated := pg_catalog.replace(updated, 'Dein Plan verlängert sich nicht mehr.', 'Deine Mitgliedschaft verlängert sich nicht mehr.');
-    updated := pg_catalog.replace(updated, 'https://app.workfa.re/app-home/meeting/', 'https://my.jobbridge.app/app-home/meeting/');
     IF updated IS DISTINCT FROM definition THEN
       EXECUTE updated;
     END IF;

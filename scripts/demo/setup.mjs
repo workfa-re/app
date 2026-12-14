@@ -52,7 +52,7 @@ const schemaNames = [
   "../../database/migrations/20261025114413_payout_status_ordering.sql",
   "../../database/migrations/20261025125848_provider_memberships.sql",
   "../../database/migrations/20261025125908_membership_fee_tariffs.sql",
-  "../../database/migrations/20261214193000_jobbridge_product_labels.sql",
+  "../../database/migrations/20261214201614_jobbridge_product_labels.sql",
   "cleanup-schedule.sql",
 ];
 const config = `project_id = "${PROJECT}"

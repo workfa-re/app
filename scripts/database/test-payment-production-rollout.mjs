@@ -54,14 +54,15 @@ try {
   assert.equal(await json("SELECT to_json(NOT enabled AND NOT buyer_setup_enabled AND NOT recipient_setup_enabled AND NOT orders_enabled) FROM payment_private.live_configuration"), true);
   assert.equal(await json("SELECT to_json(to_regprocedure('public.get_guardian_schema_readiness()') IS NOT NULL)"), true);
   assert.equal(await json("SELECT to_json(to_regnamespace('demo_private') IS NULL)"), true);
-  // All seven routines must generate current JobBridge labels and destinations.
+  // Use JobBridge for future text. Keep invitations compatible with installed iOS builds.
   assert.equal(await json(`SELECT to_json(count(*)::int) FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE ((n.nspname = 'guardian_private' AND p.proname IN ('approve', 'submit_permission') AND p.prosrc LIKE '%Nutzung von JobBridge%')
        OR (n.nspname = 'payment_private' AND p.proname IN ('order_lifecycle_notice', 'recipient_payout_notice', 'payout_operation_notice') AND p.prosrc LIKE '%JobBridge Pay%')
        OR (n.nspname = 'payment_private' AND p.proname = 'membership_sync_apply' AND p.prosrc LIKE '%JobBridge Mitgliedschaft%')
-       OR (n.nspname = 'public' AND p.proname = 'chat_meeting' AND p.prosrc LIKE '%https://my.jobbridge.app/app-home/meeting/%'))
-      AND p.prosrc NOT LIKE '%Workfare%' AND p.prosrc NOT LIKE '%app.workfa.re%'`), 7);
+      ) AND p.prosrc NOT LIKE '%Workfare%'`), 6);
+  assert.equal(await json(`SELECT to_json(p.prosrc LIKE '%https://app.workfa.re/app-home/meeting/%')
+    FROM pg_proc p WHERE oid = 'public.chat_meeting(text,uuid,uuid,uuid)'::regprocedure`), true);
   assert.equal(await json("SELECT to_json(count(*)::int) FROM payment_private.orders"), 0);
   assert.equal(await json("SELECT to_json(count(*)::int) FROM payment_private.customers"), 0);
   assert.equal(await json("SELECT to_json(count(*)::int) FROM public.guardian_consents"), 0);
