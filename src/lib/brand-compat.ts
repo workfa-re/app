@@ -1,15 +1,21 @@
 import { BRAND_EMAIL, BRAND_NAME } from "@/lib/constants";
 
-/** Rebrand stored regional labels without rewriting account or region records. */
+/** Display stored region names without modifying profiles or business records. */
 export function currentBrandLabel(value: string | null | undefined): string {
-  return value?.trim().replace(/\bjob[ _-]?bridge\b/gi, BRAND_NAME) || BRAND_NAME;
+  return value?.trim().replace(/\b(?:workfare|job[ _-]?bridge)\b/gi, BRAND_NAME) || BRAND_NAME;
 }
 
-/** Older deployment variables must not send support requests to the old domain. */
+/** Only migrate our own public mailboxes. Personal team addresses stay separate. */
 export function currentContactEmail(value: string | null | undefined): string {
-  return value?.trim().replace(/@jobbridge\.(app|team)$/i, "@workfare.team") || BRAND_EMAIL;
+  const email = value?.trim();
+  if (!email) return BRAND_EMAIL;
+  const match = /^([^@\s]+)@(?:workfare\.team|workfa\.re|jobbridge\.(?:app|team))$/i.exec(email);
+  if (!match) return email;
+  const mailbox = match[1];
+  const domain = /^(?:kontakt|support|presse|datenschutz)$/i.test(mailbox) ? "jobbridge.app" : "jobbridge.team";
+  return mailbox + "@" + domain;
 }
 
-// The separate administration service has not changed domains yet.
-// Keep its working destination until that service has an authenticated new host.
-export const ADMIN_PORTAL_URL = "https://admin.jobbridge.team";
+// Enable only after the dedicated administration service and its access check are available.
+export const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_JOBBRIDGE_ADMIN_ENABLED === "true"
+  ? "https://admin.jobbridge.team" : undefined;

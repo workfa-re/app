@@ -1,3 +1,4 @@
+import { appOriginForHost } from "@/lib/app-origin";
 import "server-only";
 import { requireDemoEnvironment } from "@/lib/demo/environment";
 import { inspectPaymentsConfiguration, type PaymentsEnvironment } from "./config";
@@ -5,7 +6,7 @@ import type { PaymentMode } from "./types";
 
 export class PaymentFlowError extends Error {
     constructor(readonly code: string, readonly status = 400) {
-        super(`Workfare Pay: ${code}`);
+        super(`JobBridge Pay: ${code}`);
         this.name = "PaymentFlowError";
     }
 }
@@ -20,7 +21,7 @@ function canonicalUrl(value: string | undefined): URL {
     return url;
 }
 
-export function requirePaymentRuntime(environment: PaymentsEnvironment = process.env): PaymentRuntime {
+export function requirePaymentRuntime(environment: PaymentsEnvironment = process.env, request?: Request): PaymentRuntime {
     const mode = environment.WORKFARE_PAY_MODE;
     if (mode === "live") {
         if (inspectPaymentsConfiguration(environment).status !== "live") throw new PaymentFlowError("invalid_live_configuration", 503);
@@ -37,7 +38,7 @@ export function requirePaymentRuntime(environment: PaymentsEnvironment = process
             || !platform || !/^acct_[A-Za-z0-9]+$/.test(platform)
             || !origin.hostname.includes(".") || /(?:localhost|\.local|\.test|\.example|\.invalid)$/.test(origin.hostname)
             || /^[\d.]+$/.test(origin.hostname) || origin.hostname.includes(":")) throw new PaymentFlowError("invalid_live_configuration", 503);
-        return Object.freeze({ mode: "live", origin: origin.origin, platformAccountRef: platform });
+        return Object.freeze({ mode: "live", origin: appOriginForHost(origin.origin, request?.headers.get("host") ?? null), platformAccountRef: platform });
     }
     if (mode !== "sandbox" && mode !== "local_simulation") throw new PaymentFlowError("payments_disabled", 503);
     // All currently implemented modes are isolated development features. A test

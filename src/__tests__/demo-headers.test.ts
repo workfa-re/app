@@ -46,11 +46,11 @@ describe("full application deployment framing policy", () => {
   it("keeps the real production platform unframeable without constraining normal requests", async () => {
     expect(await responseHeaders()).toEqual({ "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY" });
   });
-  it("permits the hosted demo only inside the two website origins", async () => {
+  it("permits the hosted demo only inside the current and legacy website origins", async () => {
     enableDemo();
     const headers = await responseHeaders();
     const policy = headers["Content-Security-Policy"];
-    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://workfa.re https://www.workfa.re");
+    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://jobbridge.app https://workfa.re https://www.workfa.re");
     expect(directive(policy, "connect-src")).toBe("connect-src 'self' https://abcdefghijklmnopqrst.supabase.co wss://abcdefghijklmnopqrst.supabase.co");
     expect(directive(policy, "form-action")).toBe("form-action 'self'");
     expect(directive(policy, "img-src")).toContain("https://tile.openstreetmap.org");
@@ -77,7 +77,7 @@ describe("full application deployment framing policy", () => {
     expect(directive(policy, "script-src")).toBe("script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://connect-js.stripe.com");
     expect(directive(policy, "frame-src")).toBe("frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://connect-js.stripe.com");
     expect(directive(policy, "connect-src")).toBe("connect-src 'self' http://127.0.0.1:55321 ws://127.0.0.1:55321 https://api.stripe.com https://checkout.stripe.com");
-    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://workfa.re https://www.workfa.re");
+    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://jobbridge.app https://workfa.re https://www.workfa.re");
     expect(directive(policy, "form-action")).toBe("form-action 'self'");
     expect(directive(policy, "object-src")).toBe("object-src 'none'");
     expect(headers["Permissions-Policy"]).toBe("camera=(), microphone=(), payment=()");
@@ -107,7 +107,7 @@ describe("full application deployment framing policy", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:55321");
     const policy = (await responseHeaders())["Content-Security-Policy"];
-    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://workfa.re https://www.workfa.re http://localhost:3000 http://127.0.0.1:3000");
+    expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors https://jobbridge.app https://workfa.re https://www.workfa.re http://localhost:3000 http://127.0.0.1:3000");
     expect(directive(policy, "connect-src")).toBe("connect-src 'self' http://127.0.0.1:55321 ws://127.0.0.1:55321 ws://localhost:3001 ws://127.0.0.1:3001");
   });
   it.each(["WORKFARE_DEMO_ENABLED", "NEXT_PUBLIC_WORKFARE_DEMO_ENABLED"])("rejects mismatched flag %s", async (variable) => {

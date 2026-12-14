@@ -7,7 +7,7 @@ function order(earningsCents: number, member = false) {
         feePolicy: feeTariff.version, feeTariff};
 }
 describe("published membership fee contract", () => {
-    it("preserves the agreed wages and waives exactly the Workfare component", () => {
+    it("preserves the agreed wages and waives exactly the JobBridge component", () => {
         expect(order(1700)).toMatchObject({serviceFeeCents: 253, totalCents: 1953,
             feeTariff: {baseCents: 151, workfareCents: 102, fixedCents: 49, rateBasisPoints: 1200}});
         expect(order(1700, true)).toMatchObject({serviceFeeCents: 151, totalCents: 1851,

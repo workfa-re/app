@@ -37,7 +37,7 @@ export type PaymentQuoteInput = Readonly<{
 
 export class PaymentQuoteError extends Error {
     constructor(readonly code: "invalid_money" | "amount_limit" | "unsupported_currency" | "fee_not_approved" | "invalid_snapshot" | "invalid_tax_snapshot") {
-        super(`Workfare Pay quote invalid: ${code}`);
+        super(`JobBridge Pay quote invalid: ${code}`);
         this.name = "PaymentQuoteError";
     }
 }

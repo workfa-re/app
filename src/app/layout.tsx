@@ -26,27 +26,27 @@ const fontSans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: BRAND_NAME,
+  title: { default: BRAND_NAME, template: "%s | JobBridge" },
   description: BRAND_DESCRIPTION,
   applicationName: BRAND_NAME,
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       {
-        url: "/workfare-favicon-32.png?v=bridge-original-clear-2",
+        url: "/jobbridge-favicon-32.png?v=bridge-original-clear-2",
         sizes: "32x32",
         type: "image/png",
       },
       {
-        url: "/workfare-icon-192.png?v=bridge-original-clear-2",
+        url: "/jobbridge-icon-192.png?v=bridge-original-clear-2",
         sizes: "192x192",
         type: "image/png",
       },
     ],
-    shortcut: "/workfare-favicon-32.png?v=bridge-original-clear-2",
+    shortcut: "/jobbridge-favicon-32.png?v=bridge-original-clear-2",
     apple: [
       {
-        url: "/workfare-apple-touch-icon.png?v=bridge-original-clear-2",
+        url: "/jobbridge-apple-touch-icon.png?v=bridge-original-clear-2",
         sizes: "180x180",
         type: "image/png",
       },

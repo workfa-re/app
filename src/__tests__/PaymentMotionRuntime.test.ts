@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => { controllers.splice(0).forEach(runtime => runtime.dispose()); vi.unstubAllGlobals(); });
 
-describe("Workfare Pay decorative video lifecycle", () => {
+describe("JobBridge Pay decorative video lifecycle", () => {
     it("attaches no MP4 before observed visibility and never treats loaded data or a resolved play request as playback", async () => {
         const { video, observer, last } = mount();
         expect(video.getAttribute("src")).toBeNull(); expect(video.play).not.toHaveBeenCalled();

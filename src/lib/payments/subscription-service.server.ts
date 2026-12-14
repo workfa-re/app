@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type Stripe from "stripe";
@@ -411,6 +412,7 @@ export async function startMembershipCheckout(
     )
         fail("membership_checkout_expired");
     await requirePaymentProvider(owner);
+    const returnOrigin = await appReturnOrigin(runtime.origin);
     const session = op.sessionRef
         ? await stripe.checkout.sessions.retrieve(op.sessionRef)
         : await stripe.checkout.sessions.create(
@@ -419,15 +421,15 @@ export async function startMembershipCheckout(
                   customer: record.customerRef!,
                   client_reference_id: op.id,
                   line_items: [{ price: record.priceRef!, quantity: 1 }],
-                  success_url: `${runtime.origin}${MEMBERSHIP_PATH}?membership=returned&session_id={CHECKOUT_SESSION_ID}`,
-                  cancel_url: `${runtime.origin}${MEMBERSHIP_PATH}?membership=canceled`,
+                  success_url: `${returnOrigin}${MEMBERSHIP_PATH}?membership=returned&session_id={CHECKOUT_SESSION_ID}`,
+                  cancel_url: `${returnOrigin}${MEMBERSHIP_PATH}?membership=canceled`,
                   allow_promotion_codes: false,
                   automatic_tax: { enabled: false },
                   consent_collection: { terms_of_service: "required" },
                   custom_text: {
                       submit: {
                           message:
-                              "Workfare Plan · 5,90 € pro Monat. Monatlich zum Ende des bezahlten Zeitraums kündbar. Keine kostenlose Probephase.",
+                              "JobBridge Mitgliedschaft · 5,90 € pro Monat. Monatlich zum Ende des bezahlten Zeitraums kündbar. Keine kostenlose Probephase.",
                       },
                   },
                   subscription_data: {
@@ -511,7 +513,7 @@ export async function createMembershipPortal(expectedOwner: string) {
     const session = await stripe.billingPortal.sessions.create({
         customer: record.customerRef!,
         configuration: record.portalRef!,
-        return_url: `${runtime.origin}${MEMBERSHIP_PATH}`,
+        return_url: `${await appReturnOrigin(runtime.origin)}${MEMBERSHIP_PATH}`,
     });
     if (session.customer !== record.customerRef) fail();
     return { url: safeUrl(session.url, "portal") };

@@ -80,23 +80,26 @@ describe("brand storage transition", () => {
 
 describe("stored branding compatibility", () => {
   it.each([
-    [null, "Workfare"],
-    [undefined, "Workfare"],
-    ["   ", "Workfare"],
-    ["JobBridge", "Workfare"],
-    ["JobBridge Rheinbach", "Workfare Rheinbach"],
-    ["JOB-BRIDGE Bonn", "Workfare Bonn"],
-    ["Workfare", "Workfare"],
+    [null, "JobBridge"],
+    [undefined, "JobBridge"],
+    ["   ", "JobBridge"],
+    ["JobBridge", "JobBridge"],
+    ["JobBridge Rheinbach", "JobBridge Rheinbach"],
+    ["JOB-BRIDGE Bonn", "JobBridge Bonn"],
+    ["Workfare", "JobBridge"],
+    ["Workfare Bonn", "JobBridge Bonn"],
     ["Rheinbach", "Rheinbach"],
   ])("normalizes %s without losing the regional name", (value, expected) => {
     expect(currentBrandLabel(value)).toBe(expected);
   });
 
   it.each([
-    [undefined, "kontakt@workfare.team"],
-    ["kontakt@jobbridge.team", "kontakt@workfare.team"],
-    [" SUPPORT@JOBBRIDGE.APP ", "SUPPORT@workfare.team"],
-    ["support@workfare.team", "support@workfare.team"],
+    [undefined, "kontakt@jobbridge.app"],
+    ["kontakt@jobbridge.team", "kontakt@jobbridge.app"],
+    [" SUPPORT@JOBBRIDGE.APP ", "SUPPORT@jobbridge.app"],
+    ["support@workfare.team", "support@jobbridge.app"],
+    ["name@workfare.team", "name@jobbridge.team"],
+    ["support@workfare.team.test", "support@workfare.team.test"],
     ["contact@example.test", "contact@example.test"],
   ])("uses current contact branding for %s", (value, expected) => {
     expect(currentContactEmail(value)).toBe(expected);

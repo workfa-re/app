@@ -190,7 +190,7 @@ export function GuardianPayoutAction({ childId }: { childId: string }) {
     if(context.session?.childId===childId) return null;
     if (nativeOpen && context.overview) return <GuardianVerificationForm key={`${context.overview.ownerId}:${childId}`} ownerId={context.overview.ownerId} childId={childId} onClose={() => setNativeOpen(false)} onUpdated={() => context.reload()} onAdditionalVerification={() => void context.start(childId)} />;
     const finance = entry.status !== "not_started" && context.overview ? <GuardianFinanceOverview key={`${context.overview.ownerId}:${childId}`} ownerId={context.overview.ownerId} childId={childId} /> : null;
-    if (entry.canStartPayout && !["ready", "not_started"].includes(entry.status)) return <><div className={styles.payoutSetup}><p className={styles.fieldHint}>Bestätige die nötigen Angaben direkt in Workfare. Ein eigener Stripe-Zugang ist nicht nötig.</p><div className={styles.actions}><button type="button" className={`${styles.action} ${styles.glass}`} disabled={context.pendingChild !== null} onClick={() => setNativeOpen(true)}>Auszahlung freigeben<ArrowUpRight size={16} aria-hidden="true" /></button></div></div>{finance}</>;
+    if (entry.canStartPayout && !["ready", "not_started"].includes(entry.status)) return <><div className={styles.payoutSetup}><p className={styles.fieldHint}>Bestätige die nötigen Angaben direkt in JobBridge. Ein eigener Stripe-Zugang ist nicht nötig.</p><div className={styles.actions}><button type="button" className={`${styles.action} ${styles.glass}`} disabled={context.pendingChild !== null} onClick={() => setNativeOpen(true)}>Auszahlung freigeben<ArrowUpRight size={16} aria-hidden="true" /></button></div></div>{finance}</>;
     return <>{context.error && <p role="alert">{context.error}</p>}<GuardianPayoutActionView key={childId} entry={entry} pending={context.pendingChild !== null} onStart={() => setNativeOpen(true)} onRestart={() => context.start(childId,{restart:true})} onRefresh={() => entry.status === "not_started" ? context.reload() : context.refresh(childId)} />{finance}</>;
 }
 
@@ -218,7 +218,7 @@ export function GuardianPayoutActionView({ entry, pending, onStart, onRestart, o
     const [accepted, setAccepted] = useState(false);
     if (entry.status === "ready") return <p className={styles.fieldHint}>Auszahlung eingerichtet.</p>;
     if (entry.status === "not_started") return <div className={styles.payoutSetup}>
-        <p className={styles.fieldHint}>Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen Workfare Pay. Danach kannst du die erforderlichen Angaben bestätigen.</p>
+        <p className={styles.fieldHint}>Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen JobBridge Pay. Danach kannst du die erforderlichen Angaben bestätigen.</p>
         <button type="button" className={styles.quiet} disabled={pending} onClick={onRefresh}><RefreshCw size={15} aria-hidden="true" />Stand aktualisieren</button>
     </div>;
     const hint = guardianPayoutHint(entry);

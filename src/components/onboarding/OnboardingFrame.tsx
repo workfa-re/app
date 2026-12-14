@@ -105,9 +105,9 @@ export function OnboardingFrame({ step, mode, children, onBack }: {
     <OnboardingFilm />
     <a className="onboarding-skip-link" href="#onboarding-content">Zum nächsten Schritt</a>
     <header className="onboarding-topbar">
-      <Link href="/" prefetch={false} className="onboarding-brand" aria-label="Workfare Startseite">
-        <span className="onboarding-brand-symbol"><Image className="onboarding-brand-mark" src="/brand/workfare-mark-compact.png" width={40} height={24} alt="" priority /></span>
-        <span>Workfare</span>
+      <Link href="/" prefetch={false} className="onboarding-brand" aria-label="JobBridge Startseite">
+        <span className="onboarding-brand-symbol"><Image className="onboarding-brand-mark" src="/brand/jobbridge-mark-compact.png" width={40} height={24} alt="" priority /></span>
+        <span>JobBridge</span>
       </Link>
       <nav className="onboarding-top-actions" aria-label="Einstieg und Hilfe">
         {step !== "welcome" && step !== "mode" && onBack && <button className="onboarding-text-button onboarding-back-button" type="button" aria-label="Zurück" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /><span>Zurück</span></button>}
@@ -118,7 +118,7 @@ export function OnboardingFrame({ step, mode, children, onBack }: {
     </header>
 
     <main id="onboarding-content" className="onboarding-main">
-      <section ref={workspaceRef} className="onboarding-workspace" tabIndex={-1} aria-label="Dein Einstieg bei Workfare">
+      <section ref={workspaceRef} className="onboarding-workspace" tabIndex={-1} aria-label="Dein Einstieg bei JobBridge">
         {children}
       </section>
     </main>

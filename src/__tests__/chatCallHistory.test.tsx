@@ -39,7 +39,10 @@ describe("Anrufe im Chatverlauf", () => {
     it("öffnet ausschließlich die exakte JobBridge-Einladung mit Raum-ID", () => {
         const url="https://app.workfa.re/app-home/meeting/cd83cfad-1790-4b89-9ec8-24eeccfadda4";
         const text="Zum Anruf beitreten\n"+url;
-        expect(meetingInvitation(text)).toBe(url);
+        for (const host of ["my.jobbridge.app", "app.workfa.re", "app.jobbridge.app"]) {
+            expect(meetingInvitation(text.replace("app.workfa.re", host))).toBe(url.replace("app.workfa.re", host));
+            expect(meetingInvitation(text.replace("app.workfa.re", host + ".example"))).toBeUndefined();
+        }
         for(const candidate of [text+"\n",text+"?token=other",text+"/../other",text.replace("app.workfa.re","app.workfa.re.example"),url]) {
             expect(meetingInvitation(candidate)).toBeUndefined();
         }

@@ -71,10 +71,10 @@ export function LocationStep({ onComplete, onBusyChange }: LocationStepProps) {
         <section className="onboarding-location-step" aria-labelledby={`${fieldId}-heading`}>
             <div className="onboarding-location-header">
                 <h1 id={`${fieldId}-heading`} className="onboarding-location-heading">
-                    Wo möchtest du Workfare nutzen?
+                    Wo möchtest du JobBridge nutzen?
                 </h1>
                 <p className="onboarding-location-copy">
-                    Workfare startet in ausgewählten Regionen. Prüfe die Verfügbarkeit in deiner Stadt.
+                    JobBridge startet in ausgewählten Regionen. Prüfe die Verfügbarkeit in deiner Stadt.
                 </p>
             </div>
 

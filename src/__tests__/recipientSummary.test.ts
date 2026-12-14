@@ -52,7 +52,7 @@ describe("own recipient earnings and payout overview", () => {
         await expect(getRecipientPaymentSummary()).rejects.toMatchObject({ code: "recipient_summary_unavailable" });
         expect(mocks.account).not.toHaveBeenCalled();
     });
-    it("lets a teenager read only their real Workfare statistics, without granting Stripe access", async () => {
+    it("lets a teenager read only their real JobBridge statistics, without granting Stripe access", async () => {
         mocks.auth.mockResolvedValue({ state: "ready", session: { user: { id: user } }, profile: { account_type: "job_seeker", birthdate: "2010-01-01" } });
         expect(await getRecipientPaymentSummary()).toMatchObject({ earnings: { confirmedCents: 3000 }, funds: null, payouts: null, fundsUnavailableReason: "minor_review_required" });
         expect(mocks.account).not.toHaveBeenCalled(); expect(mocks.payouts).not.toHaveBeenCalled();

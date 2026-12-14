@@ -67,7 +67,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("owner-bound Workfare Pay account overview", () => {
+describe("owner-bound JobBridge Pay account overview", () => {
     it("uses only the authenticated provider's private mapping and bounded customer filters", async () => {
         const result = await getBuyerAccountOverview();
         expect(repository.getPaymentCustomer).toHaveBeenCalledWith(userId, "sandbox");

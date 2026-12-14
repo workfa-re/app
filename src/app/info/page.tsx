@@ -2,6 +2,8 @@ import { LogoBadge } from "@/components/ui/LogoBadge";
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/constants";
 
+export const metadata = { title: "Über die Plattform" };
+
 export default function InfoPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-12">

@@ -25,7 +25,8 @@ export function DemoEmbedBridge({ role, allowDevelopmentOrigins }: DemoEmbedBrid
       return;
     }
 
-    const allowed = parentOrigin === "https://workfa.re"
+    const allowed = parentOrigin === "https://jobbridge.app"
+      || parentOrigin === "https://workfa.re"
       || parentOrigin === "https://www.workfa.re"
       || (allowDevelopmentOrigins && (
         parentOrigin === "http://localhost:3000"

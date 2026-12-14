@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LegalHeader } from "@/components/legal/LegalHeader";
 
 export const metadata = {
-  title: "Rechtliches | Workfare",
+  title: { default: "Rechtliches | JobBridge", template: "%s | JobBridge" },
 };
 
 export default function LegalLayout({

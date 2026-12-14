@@ -128,6 +128,8 @@ async function enrichActivityRows(client: any, rows: ActivityRow[]): Promise<Act
     });
 }
 
+export const metadata = { title: "Nachrichten" };
+
 export default async function ActivityPage({
     searchParams,
 }: {

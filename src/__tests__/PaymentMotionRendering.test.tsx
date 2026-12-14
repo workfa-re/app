@@ -6,7 +6,7 @@ vi.mock("@/components/providers/ThemeProvider",()=>({useTheme:()=>theme}));
 vi.mock("next/image",()=>({default:(props:Record<string,unknown>)=>createElement("img",{...props,fill:undefined,sizes:undefined})}));
 import { PaymentMotion } from "@/components/payments/PaymentMotion";
 
-describe("decorative Workfare Pay motion",()=>{
+describe("decorative JobBridge Pay motion",()=>{
     it.each(["light","dark"])("keeps a versioned still fallback without fetching or autoplaying a video during initial %s rendering",resolvedTheme=>{
         Object.assign(theme,{resolvedTheme,isHydrated:false});
         const html=renderToStaticMarkup(<PaymentMotion/>);

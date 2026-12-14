@@ -86,8 +86,8 @@ export function guardianReviewCopy(invitation: Pick<GuardianInvitationPreview, "
         title: "Mit deinem Elternteil verbinden",
         name: invitation.inviterName || "Dein Elternteil",
         subline: "Anschließend bestätigt dein Elternteil die Freigabe.",
-        declaration: "Ich möchte mein Workfare-Konto mit dieser Person verbinden. Die erforderliche Elternfreigabe wird anschließend von meinem Elternteil bestätigt.",
-        checkbox: "Ich möchte mein Workfare-Konto mit dieser Person verbinden.",
+        declaration: "Ich möchte mein JobBridge-Konto mit dieser Person verbinden. Die erforderliche Elternfreigabe wird anschließend von meinem Elternteil bestätigt.",
+        checkbox: "Ich möchte mein JobBridge-Konto mit dieser Person verbinden.",
         scope: "Dein Elternteil bestätigt die erforderliche Freigabe anschließend im eigenen Zugang.",
         button: "Verbindung anfragen",
     };
@@ -103,7 +103,7 @@ export function guardianReviewCopy(invitation: Pick<GuardianInvitationPreview, "
     return {
         title: "Deine Zustimmung",
         name: invitation.childName || "Dein Kind",
-        subline: "Elternfreigabe für Workfare",
+        subline: "Elternfreigabe für JobBridge",
         declaration: GUARDIAN_DECLARATION_TEXT,
         checkbox: `Ich bin gesetzlich vertretungsberechtigt und erteile ${invitation.childName || "meinem Kind"} die beschriebene Elternfreigabe.`,
         scope: "Für altersgerechte, zulässige Tätigkeiten. Keine Zahlungsfreigabe bei Stripe und kein vollständiger Zugriff auf private Chats. Gesetzliche Grenzen und weitere erforderliche Einwilligungen gelten weiterhin.",

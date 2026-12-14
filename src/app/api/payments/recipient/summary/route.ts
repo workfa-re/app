@@ -5,7 +5,7 @@ import { getRecipientPaymentSummary } from "@/lib/payments/recipient-summary.ser
 export const runtime = "nodejs";
 export async function GET(request: Request) {
     try {
-        const paymentRuntime = requirePaymentRuntime();
+        const paymentRuntime = requirePaymentRuntime(process.env, request);
         assertPaymentRequestHost(request, paymentRuntime);
         const { origin } = paymentRuntime;
         const url = new URL(request.url), sentOrigin = request.headers.get("origin"), site = request.headers.get("sec-fetch-site");

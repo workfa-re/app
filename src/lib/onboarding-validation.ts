@@ -47,7 +47,7 @@ export function validateOnboardingBirthdate(value: string, role?: OnboardingRole
   oldest.setHours(0, 0, 0, 0);
   if (date > now || date < oldest) return { value, error: "Bitte prüfe dein Geburtsdatum." };
   if (role === "youth" && age < 14) {
-    return { value, error: "Du musst für Workfare mindestens 14 Jahre alt sein." };
+    return { value, error: "Du musst für JobBridge mindestens 14 Jahre alt sein." };
   }
   if (role === "youth" && age >= 21) {
     return { value, error: "Ein Jobsuchenden-Konto ist für Jugendliche von 14 bis 20 Jahren vorgesehen." };

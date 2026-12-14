@@ -1,14 +1,14 @@
-# Workfare account email templates
+# JobBridge account email templates
 
 These files record the templates saved in the production Supabase dashboard on
 2026-09-16. Committing them does not automatically publish email changes.
 
 | Template | Subject | Body |
 | --- | --- | --- |
-| Confirm sign up | Workfare – E-Mail-Adresse bestätigen | `confirm-sign-up.html` |
-| Invite user | Workfare – You have been invited | `invite-user.html` |
+| Confirm sign up | JobBridge – E-Mail-Adresse bestätigen | `confirm-sign-up.html` |
+| Invite user | JobBridge – You have been invited | `invite-user.html` |
 
-The SMTP sender display name is **Workfare**. On 2026-10-24 the operator replaced
+The SMTP sender display name is **JobBridge**. On 2026-10-24 the operator replaced
 the delivery domain with verified EU Mailgun domain **m.workfa.re**. Supabase Auth
 now uses `anmeldung@m.workfa.re`, its own domain-bound SMTP user, STARTTLS on
 `smtp.eu.mailgun.org:587`, and the existing templates. The settings were saved

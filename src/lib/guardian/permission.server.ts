@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -85,7 +86,7 @@ export async function submitPermission(input: unknown) {
         let receiptSent = false;
         if (!saved.data.reused && saved.data.parentEmail) {
             try {
-                const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || "");
+                const origin = new URL(await appReturnOrigin(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || ""));
                 if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/") throw new Error("invalid_origin");
                 await sendGuardianReceipt(saved.data.parentEmail, new URL(`/guardian/permission#receipt=${receipt}`, origin).href);
                 receiptSent = true;

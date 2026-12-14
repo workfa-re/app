@@ -18,12 +18,11 @@ export type CallEvent = {
     duration_seconds: number | null;
 };
 
+// Preserve both generations of messages. Only a literal, complete meeting link is an invitation.
+const meetingLink = /^Zum Anruf beitreten\n(https:\/\/(?:my\.jobbridge\.app|app\.workfa\.re|app\.jobbridge\.app)\/app-home\/meeting\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i;
+
 export function meetingInvitation(text: string) {
-    const prefix = "Zum Anruf beitreten\nhttps://app.workfa.re/app-home/meeting/";
-    const id = text.slice(prefix.length);
-    if (!text.startsWith(prefix) || id.length !== 36 || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
-        return undefined;
-    return "https://app.workfa.re/app-home/meeting/" + id;
+    return meetingLink.exec(text)?.[1];
 }
 
 export function useCallHistory(thread: string, owner?: string | null) {

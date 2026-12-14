@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
     try {
-        const paymentRuntime = requirePaymentRuntime();
+        const paymentRuntime = requirePaymentRuntime(process.env, request);
         assertPaymentRequestHost(request, paymentRuntime);
         const { origin } = paymentRuntime;
         const url = new URL(request.url);

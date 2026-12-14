@@ -4,7 +4,7 @@ import { getMembershipSnapshot } from "@/lib/payments/subscription-service.serve
 export const runtime = "nodejs";
 export async function GET(request: Request) {
     try {
-        const runtime = requirePaymentRuntime();
+        const runtime = requirePaymentRuntime(process.env, request);
         assertPaymentRequestHost(request, runtime);
         const url = new URL(request.url);
         if (url.search) throw new PaymentFlowError("invalid_request", 400);

@@ -3,6 +3,8 @@ import { ProfileEditForm } from "@/components/profile/ProfileEditForm";
 import { getGuardians, getWards } from "@/app/actions/guardian";
 import { getGuardianApplicationAccess } from "@/lib/guardian/access-state.server";
 
+export const metadata = { title: "Mein Profil" };
+
 export default async function ProfilePage() {
     const { profile, session, systemRoles } = await requireCompleteProfile();
     const [guardianResult, wardsResult, guardianAccess] = await Promise.all([getGuardians(), getWards(), getGuardianApplicationAccess()]);

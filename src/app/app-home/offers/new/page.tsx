@@ -14,6 +14,8 @@ type DefaultLocation = {
     city: string | null;
 };
 
+export const metadata = { title: "Job anbieten" };
+
 export default async function NewOfferPage() {
     const context = await getAppHomeContext();
     const { profile, effectiveView } = context;

@@ -86,19 +86,19 @@ describe("compact payment history and billing UI", () => {
         expect(refresh).toBeGreaterThan(summaryEnd);
         expect(refresh).toBeLessThan(html.indexOf("</details>"));
         expect(html).not.toContain(">Aktualisieren<");
-        expect(html).toContain("Mit deinem Workfare-Profil verknüpft.");
-        expect(html).toContain("Mit deinem Workfare-Konto verknüpft.");
+        expect(html).toContain("Mit deinem JobBridge-Profil verknüpft.");
+        expect(html).toContain("Mit deinem JobBridge-Konto verknüpft.");
         expect(html).not.toContain('name="billing-name"');
         expect(html).not.toContain('name="billing-email"');
     });
 
     it("keeps utilities unframed and billing collapsed with supplied help after billing", () => {
-        const html = render(sandbox, false, null, <details><summary>Fragen zu Workfare Pay</summary><p>Hilfe bei Bedarf.</p></details>);
+        const html = render(sandbox, false, null, <details><summary>Fragen zu JobBridge Pay</summary><p>Hilfe bei Bedarf.</p></details>);
         const details = html.match(/<details[^>]*>/g) ?? [];
         expect(details).toHaveLength(3);
         expect(details.every((tag) => !/\bopen(?:=|\s|>)/.test(tag))).toBe(true);
         expect(html.match(/aria-label="Zahlungen und Rechnungsdaten"/g)).toHaveLength(1);
-        expect(html.indexOf("Rechnungsdaten</span>")).toBeLessThan(html.indexOf("Fragen zu Workfare Pay"));
+        expect(html.indexOf("Rechnungsdaten</span>")).toBeLessThan(html.indexOf("Fragen zu JobBridge Pay"));
         expect(html).toContain("Robin Muster");
         expect(html).not.toContain("<input");
         expect(html).not.toContain("Gut zu wissen");

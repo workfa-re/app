@@ -19,7 +19,7 @@ interface GuardianConsentModalProps {
 export function guardianInvitationCopy(consentRequired: boolean, direction: FamilyInvitationDirection, additional = false) {
     if (direction === "guardian_to_child") return {
         title: "Dein Kind einladen",
-        description: "Dein Kind nimmt die Einladung im eigenen Workfare-Konto an. Ist es unter 18, bestätigst du anschließend hier die Elternfreigabe.",
+        description: "Dein Kind nimmt die Einladung im eigenen JobBridge-Konto an. Ist es unter 18, bestätigst du anschließend hier die Elternfreigabe.",
     };
     if (!consentRequired) return {
         title: additional ? "Familie erweitern" : "Mit deiner Familie verbinden",

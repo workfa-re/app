@@ -20,7 +20,7 @@ export async function readPaymentBody(request: Request, maxBytes = 4_096): Promi
 }
 
 export async function readPaymentJson(request: Request, allowedKeys: readonly string[]) {
-    assertPaymentSameOrigin(request, requirePaymentRuntime());
+    assertPaymentSameOrigin(request, requirePaymentRuntime(process.env, request));
     let body: unknown;
     try { body = JSON.parse(await readPaymentBody(request)); }
     catch (error) { if (error instanceof PaymentFlowError) throw error; throw new PaymentFlowError("invalid_json"); }
@@ -38,7 +38,7 @@ export function paymentError(error: unknown) {
     if (error instanceof PaymentFlowError) return paymentJson({ error: "Der Vorgang konnte nicht abgeschlossen werden. Bitte prüfe deine Angaben oder versuche es erneut.", code: error.code }, error.status);
     // Provider errors can include customer/contact/request data. Never serialize
     // or log them into the browser response or application logs.
-    return paymentJson({ error: "Workfare Pay ist gerade nicht verfügbar. Bitte versuche es später erneut.", code: "payment_unavailable" }, 503);
+    return paymentJson({ error: "JobBridge Pay ist gerade nicht verfügbar. Bitte versuche es später erneut.", code: "payment_unavailable" }, 503);
 }
 
 /** Expected UI owner is a concurrency assertion, never a target user identifier. */

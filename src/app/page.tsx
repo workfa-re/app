@@ -5,11 +5,17 @@ import AuthBridge from "@/components/AuthBridge";
 import { getSafeInternalRedirect } from "@/lib/safe-redirect";
 import { guardianReturnPath } from "@/lib/guardian/navigation";
 
-export default async function LandingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+type LandingProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export async function generateMetadata({ searchParams }: LandingProps) {
+  const { authMode } = await searchParams;
+  const title = authMode === "signup" ? "Konto erstellen" : authMode === "signin" ? "Anmelden" : "Web-App";
+  return { title: `${title} | JobBridge` };
+}
+
+export default async function LandingPage({ searchParams }: LandingProps) {
   const resolvedParams = await searchParams;
   const authState = await getAuthState();
   const redirectTo = getSafeInternalRedirect(resolvedParams.redirectTo) ?? undefined;

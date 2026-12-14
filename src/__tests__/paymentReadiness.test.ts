@@ -11,7 +11,7 @@ function snapshot(): PaymentReadinessSnapshot {
     };
 }
 
-describe("distinct Workfare Pay readiness states", () => {
+describe("distinct JobBridge Pay readiness states", () => {
     it("does not impose identity verification when the PSP does not require it", () => {
         expect(assessPaymentReadiness(snapshot())).toMatchObject({ buyerPaymentReady: true, providerIdentityVerified: false,
             identityRequirementSatisfied: true, recipientPayoutReady: true, sandboxScenarioReady: true, livePaymentsEnabled: false, blockers: [] });

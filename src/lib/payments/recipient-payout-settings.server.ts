@@ -338,7 +338,7 @@ export async function handleRecipientPayoutSnapshot(payload: string, signature: 
     const record = await findRecipientByAccount(event.account);
     if (!record || record.accountRef !== event.account || record.mode !== runtime.mode) return;
     await owned(stripe, record.userId, event.account, runtime.mode);
-    // Scheduled payouts have no Workfare operation metadata. They still belong
+    // Scheduled payouts have no JobBridge operation metadata. They still belong
     // to this recipient, and only a fresh retrieval proves their actual status.
     const actual = await stripe.payouts.retrieve(object.id, {}, { stripeAccount: event.account });
     assertStripeModeObject(actual, runtime.mode);

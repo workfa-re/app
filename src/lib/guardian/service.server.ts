@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -74,8 +75,8 @@ async function demoEmailAllowed(email: string) {
     return typeof visit.id === "string" && /^[0-9a-f-]{36}$/.test(visit.id)
         && ["guardian", "seeker", "peer-seeker", "private-provider"].some(persona => email === `demo+${visit.id}.${persona}@example.test`);
 }
-function emailReturnUrl(token?: string) {
-    const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_ORIGIN ?? "");
+async function emailReturnUrl(token?: string) {
+    const origin = new URL(await appReturnOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? process.env.APP_ORIGIN ?? ""));
     if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash
         || (origin.protocol === "http:" && !["localhost", "127.0.0.1"].includes(origin.hostname))) throw new Error("invalid_origin");
     const callback = new URL("/auth/callback", origin);
@@ -96,7 +97,7 @@ export async function requestGuardianEmailOtp(input: { email: unknown; token?: u
         }
         const demo = process.env.WORKFARE_DEMO_ENABLED === "true";
         if (demo && !await demoEmailAllowed(email.data)) return failure("demo_identity_required");
-        const { error } = await client.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: false, emailRedirectTo: emailReturnUrl(token?.success ? token.data : undefined) } });
+        const { error } = await client.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: false, emailRedirectTo: await emailReturnUrl(token?.success ? token.data : undefined) } });
         return error ? failure("unavailable") : { ok: true };
     } catch { return failure("unavailable"); }
 }
@@ -197,7 +198,7 @@ async function sendCommittedConsentReceipt(client: Server, ownerEmail: string, c
         receiptReady = true;
         // A committed retry must not emit duplicate confirmation messages.
         if (result.data.reused || !guardianMailConfigured()) return { receiptReady, receiptSent: false };
-        const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || "");
+        const origin = new URL(await appReturnOrigin(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || ""));
         if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) throw new Error("invalid_origin");
         await sendGuardianLinkedReceipt(result.data.parentEmail, result.data.childName, new URL(`/guardian/permission#receipt=${receipt}`, origin).href, new URL("/guardian/access", origin).href);
         return { receiptReady, receiptSent: true };

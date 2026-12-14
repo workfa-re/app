@@ -33,7 +33,7 @@ type Props = {
 
 export function PaymentQuestions({ recipient, kind }: { recipient: boolean; kind: PaymentSurfaceKind }) {
     return <details className={`${styles.questions} ${styles.utilitySection}`}>
-        <summary className={styles.settingsRow}><span className={`app-glass-control ${styles.rowIcon}`}><CircleHelp size={21} aria-hidden="true" /></span><span>Fragen zu Workfare Pay</span><ChevronRight size={18} className={styles.rowArrow} aria-hidden="true" /></summary>
+        <summary className={styles.settingsRow}><span className={`app-glass-control ${styles.rowIcon}`}><CircleHelp size={21} aria-hidden="true" /></span><span>Fragen zu JobBridge Pay</span><ChevronRight size={18} className={styles.rowArrow} aria-hidden="true" /></summary>
         <div className={styles.answers}>
             <h3>{recipient ? "Wann kommt meine Vergütung an?" : "Wird beim Einrichten etwas abgebucht?"}</h3>
             <p>{recipient ? <>Nach der Zahlung kann die Vergütung zunächst in Bearbeitung sein. Erst verfügbare Beträge werden nach deinem Auszahlungstag oder auf deinen Wunsch an deine Bank überwiesen. Den aktuellen Stand siehst du in der Zahlungsübersicht.{kind === "sandbox" ? " Im Testbetrieb wird kein echtes Geld bewegt." : kind === "local" ? " In der lokalen Simulation wird kein echtes Geld bewegt." : ""}</> : "Nein. Du hinterlegst nur dein Zahlungsmittel. Vor einer Zahlung siehst du Vergütung, Servicegebühr und Gesamtbetrag und bestätigst den Vorgang gesondert."}</p>
@@ -71,7 +71,7 @@ export function PaymentSettings({ snapshot, recipientSnapshot, role, returnTo, r
     }, [provider, result, returnTo, router, snapshot.buyerReady, snapshot.method]);
 
     function renderUtilities(recipientTools?: ReactNode) {
-        return <section className={`${styles.surface} ${styles.utilityGroup}`} aria-label="Workfare Pay verwalten">
+        return <section className={`${styles.surface} ${styles.utilityGroup}`} aria-label="JobBridge Pay verwalten">
             {provider && <>
                 {(snapshot.featureEnabled || snapshot.setupEnabled === true) && <BuyerAccountPanel ownerId={ownerId} kind={snapshot.kind} version={accountVersion} />}
                 <Link href="/app-home/settings/membership" prefetch={false} className={`${styles.settingsRow} ${styles.utilitySection} ${styles.planEntry}`}>
@@ -82,7 +82,7 @@ export function PaymentSettings({ snapshot, recipientSnapshot, role, returnTo, r
             {recipientTools}
             <details className={`${styles.utilitySection} ${styles.outlook}`}>
                 <summary className={styles.settingsRow}><span className={`app-glass-control ${styles.rowIcon}`} aria-hidden="true"><WalletCards size={21} strokeWidth={1.5} /></span><span>Konto &amp; Karte</span><ChevronRight size={18} className={styles.rowArrow} aria-hidden="true" /></summary>
-                <div className={styles.outlookBody}><p>Wir arbeiten an einem eigenen Zahlungskonto mit Workfare Pay Karte. Neuigkeiten findest du hier.</p></div>
+                <div className={styles.outlookBody}><p>Wir arbeiten an einem eigenen Zahlungskonto mit JobBridge Pay Karte. Neuigkeiten findest du hier.</p></div>
             </details>
             {questions}
         </section>;

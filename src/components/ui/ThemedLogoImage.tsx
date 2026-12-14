@@ -15,8 +15,8 @@ type ThemedLogoImageProps = {
 };
 
 // Reuse the original transparent mark in both themes; no baked-in navy disc.
-const darkLogoSrc = "/brand/workfare-mark-light.png";
-const lightLogoSrc = "/brand/workfare-mark-light.png";
+const darkLogoSrc = "/brand/jobbridge-mark-light.png";
+const lightLogoSrc = "/brand/jobbridge-mark-light.png";
 
 export function ThemedLogoImage({
   alt = BRAND_NAME,

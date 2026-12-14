@@ -195,7 +195,7 @@ export function NotificationSettingsForm({
 
             <ChannelSection
                 icon={<BellRing aria-hidden="true" size={19} />}
-                title="In Workfare"
+                title="In JobBridge"
                 description="Hinweise im Benachrichtigungszentrum und in der geöffneten App."
                 enabled={prefs.in_app_enabled}
                 enabledKey="in_app_enabled"

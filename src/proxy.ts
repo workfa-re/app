@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
 
   // Public legal/cancellation access must remain independent of an auth session.
   const path = request.nextUrl.pathname;
-  if (path.startsWith("/legal") || path === "/membership/cancel" || path === "/membership/withdraw" || path === "/api/payments/membership/cancellation") {
+  if (path === "/.well-known/apple-app-site-association" || path.startsWith("/legal") || path === "/membership/cancel" || path === "/membership/withdraw" || path === "/api/payments/membership/cancellation") {
     return response;
   }
 

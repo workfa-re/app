@@ -1,3 +1,4 @@
+import { appOriginForHost } from "@/lib/app-origin";
 import "server-only";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabaseServer";
@@ -33,7 +34,7 @@ export function guardianChildCursor(value: string | null, childId: string, view:
 /** Reuses the tested reverse-proxy host check without enabling or contacting any payment service. */
 export function assertGuardianOverviewOrigin(request: Request, configuredOrigin = process.env.APP_ORIGIN ?? process.env.NEXT_PUBLIC_SITE_URL) {
     try {
-        const origin = new URL(configuredOrigin ?? "");
+        const origin = new URL(appOriginForHost(configuredOrigin ?? "", request.headers.get("host")));
         if (origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash
             || !["https:", "http:"].includes(origin.protocol)
             || origin.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) throw new Error();

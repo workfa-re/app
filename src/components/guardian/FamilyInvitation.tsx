@@ -68,7 +68,7 @@ export function FamilyInvitation({ direction = "child_to_guardian", existing = f
 
     async function share() {
         if (!invitation || !navigator.share) return;
-        try { await navigator.share({ title: "Einladung zu Workfare", url: invitation.url }); }
+        try { await navigator.share({ title: "Einladung zu JobBridge", url: invitation.url }); }
         catch (error) { if (mounted.current && !(error instanceof DOMException && error.name === "AbortError")) setError("Die Einladung konnte nicht geteilt werden. Kopiere stattdessen den Link."); }
     }
 

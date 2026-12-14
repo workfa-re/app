@@ -1,3 +1,4 @@
+import { appOriginForHost } from "@/lib/app-origin";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -8,7 +9,7 @@ import { guardianReturnPath } from "@/lib/guardian/navigation";
 export async function GET(request: NextRequest) {
     const requestUrl = new URL(request.url);
     // Reverse proxies may expose an internal origin in request.url.
-    const publicOrigin = new URL(process.env.NEXT_PUBLIC_SITE_URL || requestUrl.origin).origin;
+    const publicOrigin = appOriginForHost(new URL(process.env.NEXT_PUBLIC_SITE_URL || requestUrl.origin).origin, request.headers.get("host"));
     const code = requestUrl.searchParams.get("code");
     const next = safeInternalRedirectOr(requestUrl.searchParams.get("next"), "/onboarding");
 

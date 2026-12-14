@@ -88,8 +88,8 @@ export function MembershipCancellation({ initialContractReference = "", action =
     return <div className={`legal-experience ${styles.page}`}>
         <div className={styles.layout}>
             <header className="legal-masthead">
-                <Link href="/" className="legal-brand" aria-label="Workfare Startseite"><span className="legal-brand-symbol"><Image src="/brand/workfare-mark-compact.png" width={32} height={20} alt="" /></span><span>Workfare</span></Link>
-                <div className="legal-header-actions"><Link href="/legal/workfare-plan" className="legal-return" aria-label="Bedingungen des Anbieter-Abos"><ArrowLeft size={18} aria-hidden="true" /><span>Bedingungen</span></Link><OnboardingThemeToggle className="legal-theme-toggle" /></div>
+                <Link href="/" className="legal-brand" aria-label="JobBridge Startseite"><span className="legal-brand-symbol"><Image src="/brand/jobbridge-mark-compact.png" width={32} height={20} alt="" /></span><span>JobBridge</span></Link>
+                <div className="legal-header-actions"><Link href="/legal/mitgliedschaft" className="legal-return" aria-label="Bedingungen des Anbieter-Abos"><ArrowLeft size={18} aria-hidden="true" /><span>Bedingungen</span></Link><OnboardingThemeToggle className="legal-theme-toggle" /></div>
             </header>
             <main className={styles.main}>
                 {received ? <section className={styles.card} aria-labelledby={`${id}-received`}>
@@ -109,7 +109,7 @@ export function MembershipCancellation({ initialContractReference = "", action =
                     <p className={styles.note}>{received.input.kind === "withdrawal" ? "Diese Bestätigung dokumentiert den Eingang deines Widerrufs. Wir prüfen die Zuordnung und bearbeiten deine Erklärung anschließend." : "Diese Bestätigung dokumentiert den Eingang deiner Erklärung. Die Zuordnung und das Vertragsende werden anschließend geprüft."}</p>
                     <button type="button" className={styles.primary} onClick={downloadReceipt}><Download size={18} aria-hidden="true" />Bestätigung speichern</button>
                 </section> : <>
-                    <div className={styles.heading}><h1>{withdrawal ? "Vertrag widerrufen" : "Abo kündigen"}</h1><p>Für dein Anbieter-Abo bei Workfare. Ohne Anmeldung.</p></div>
+                    <div className={styles.heading}><h1>{withdrawal ? "Vertrag widerrufen" : "Abo kündigen"}</h1><p>Für dein Anbieter-Abo bei JobBridge. Ohne Anmeldung.</p></div>
                     <form onSubmit={submit} className={styles.card} aria-busy={busy}>
                         <fieldset disabled={busy} className={styles.fields}>
                             <label htmlFor={`${id}-reference`}><span id={`${id}-reference-label`} className={styles.fieldLabel}>Vertragsreferenz</span><input id={`${id}-reference`} name="contractReference" type="text" required maxLength={36} defaultValue={initialContractReference} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-labelledby={`${id}-reference-label`} aria-describedby={`${id}-reference-help`} /><small id={`${id}-reference-help`}>Die Referenz findest du in deiner Bestätigung oder bei deinem Abo.</small></label>

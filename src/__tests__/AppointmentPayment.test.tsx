@@ -117,7 +117,7 @@ describe("appointment payment UI consent and stage contract", () => {
     });
     it("opens a minimal branded completion review without a direct unpaid close action", () => {
         const html = renderToStaticMarkup(<AppointmentCompletionReview appointments={[]} job={{ title: "Gartenarbeit" }} pending={false} error={null} onComplete={vi.fn()} onClose={vi.fn()} />);
-        expect(html).toContain("Auftrag abschließen"); expect(html).toContain("Gartenarbeit"); expect(html).toContain("Workfare");
+        expect(html).toContain("Auftrag abschließen"); expect(html).toContain("Gartenarbeit"); expect(html).toContain("JobBridge");
         expect(html).toContain('role="dialog"'); expect(html).not.toContain("Als abgeschlossen markieren"); expect(html).not.toContain("Abschlussnotiz");
     });
     it("shows the provider the full fee-inclusive total and preserves recipient earnings", () => {

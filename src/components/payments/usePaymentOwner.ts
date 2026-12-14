@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export const PAYMENT_OWNER_CHANGED = "Bitte öffne Workfare Pay nach deiner Anmeldung erneut.";
+export const PAYMENT_OWNER_CHANGED = "Bitte öffne JobBridge Pay nach deiner Anmeldung erneut.";
 
 /** An auth change invalidates pending UI results as well as subsequent starts. */
 export function usePaymentOwner(ownerId: string | undefined) {

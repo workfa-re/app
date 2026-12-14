@@ -14,6 +14,8 @@ export const dynamic = "force-dynamic";
 
 type Search = { returnTo?: string; session_id?: string; resume_setup?: string; recipientHosted?: string };
 
+export const metadata = { title: "Zahlungen" };
+
 export default async function PaymentsPage({
     searchParams,
 }: {

@@ -84,7 +84,7 @@ function WaitlistContent() {
             <WaitlistShell onBack={handleBack}>
                 <OnboardingHeading
                     title="Wähle zuerst deine Stadt."
-                    subtitle="Prüfe die Verfügbarkeit in deiner Region. Wenn Workfare dort noch nicht gestartet ist, kannst du dich auf die Warteliste setzen lassen."
+                    subtitle="Prüfe die Verfügbarkeit in deiner Region. Wenn JobBridge dort noch nicht gestartet ist, kannst du dich auf die Warteliste setzen lassen."
                 />
                 <Link href="/?authMode=signup" className="onboarding-primary">
                     Stadt auswählen <ArrowRight size={20} aria-hidden="true" />
@@ -100,7 +100,7 @@ function WaitlistContent() {
                     <CheckCircle2 size={32} aria-hidden="true" />
                     <OnboardingHeading
                         title="Du stehst auf der Warteliste."
-                        subtitle={`Wir melden uns per E-Mail bei dir, sobald Workfare in ${city} startet.`}
+                        subtitle={`Wir melden uns per E-Mail bei dir, sobald JobBridge in ${city} startet.`}
                     />
                 </div>
             </WaitlistShell>
@@ -111,7 +111,7 @@ function WaitlistContent() {
         <WaitlistShell onBack={isSubmitting ? undefined : handleBack}>
             <OnboardingHeading
                 title={`${city} ist noch nicht gestartet.`}
-                subtitle="Trag dich auf die Warteliste ein. Wir informieren dich per E-Mail, sobald Workfare bei dir verfügbar ist."
+                subtitle="Trag dich auf die Warteliste ein. Wir informieren dich per E-Mail, sobald JobBridge bei dir verfügbar ist."
             />
 
             <form onSubmit={handleSubmit} className="onboarding-waitlist-form" aria-label={`Warteliste für ${city}`}>

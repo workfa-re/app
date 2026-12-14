@@ -12,7 +12,7 @@ const ownerId = "11111111-1111-4111-8111-111111111111";
 const snapshot: MembershipSnapshot = { ownerId, kind: "live", offer: MEMBERSHIP_DEFAULT_OFFER, membership: { status: "none", entitled: false, currentPeriodEnd: null, cancelAtPeriodEnd: false, contractReference: null }, checkoutAvailable: true, manageAvailable: false };
 const render = (value: MembershipSnapshot | null = snapshot, props: Partial<Parameters<typeof MembershipView>[0]> = {}) => renderToStaticMarkup(<MembershipView snapshot={value} loading={false} busy={null} error={null} message={null} confirmation={null} onAction={vi.fn()} onReload={vi.fn()} onConfirmation={vi.fn()} {...props} />);
 
-describe("Workfare Plan display boundary", () => {
+describe("JobBridge Mitgliedschaft display boundary", () => {
     it("requires exact ownership and a complete paid-membership snapshot", () => {
         expect(validMembershipSnapshot(snapshot, ownerId)).toBe(true);
         expect(validMembershipSnapshot({ ...snapshot, ownerId: "22222222-2222-4222-8222-222222222222" }, ownerId)).toBe(false);
@@ -50,7 +50,7 @@ describe("membership page content", () => {
         expect(html).toContain("Monatlich kündbar, automatische Verlängerung");
         expect(html).not.toMatch(/Für Jobanbieter|Alle Jobs und Funktionen|Ein Beitrag\. Jeden Monat\.|Endpreis/);
         expect(html).toContain("Servicegebühr je neuem Job"); expect(html).toContain("12 %"); expect(html).toContain("6 %"); expect(html).not.toMatch(/Prozentpunkte|Grundanteil|Gebühren erklärt|Lohnt sich der Plan|Gebühren vergleichen|type="range"/);
-        expect(html).toContain('href="/legal/workfare-plan"'); expect(html).toContain('href="/membership/cancel"'); expect(html).toContain('href="/membership/withdraw"');
+        expect(html).toContain('href="/legal/mitgliedschaft"'); expect(html).toContain('href="/membership/cancel"'); expect(html).toContain('href="/membership/withdraw"');
         expect(html).toContain("14-tägiges Widerrufsrecht bleibt bestehen");
         expect(html).toMatch(/type="checkbox"/); expect(html).not.toMatch(/type="checkbox"[^>]*checked=""/);
         expect(html).toContain("Geplant. Noch nicht Bestandteil deines Abos");
@@ -58,7 +58,7 @@ describe("membership page content", () => {
         expect(html).toContain("Demnächst");
         expect(html).not.toMatch(/Jobvorlagen|Sammelübersichten|Gemeinsam organisieren/);
         expect(html).not.toMatch(/kostenlos testen|Premium|Plus/);
-        expect(html).toContain('aria-label="Workfare Pay mit Stripe"'); expect(html).not.toContain("Über Stripe");
+        expect(html).toContain('aria-label="JobBridge Pay mit Stripe"'); expect(html).not.toContain("Über Stripe");
         expect(html).not.toContain("Sichere Abwicklung über Stripe");
     });
     it("does not expose an enabled purchase for an unavailable offer", () => {
@@ -66,17 +66,17 @@ describe("membership page content", () => {
         const button = (html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find(value => value.includes("Zahlungspflichtig abonnieren"));
         expect(html).toContain("Die Buchung ist noch nicht freigeschaltet");
         expect(html).toMatch(/disabled=""[^>]*>[\s\S]*?Zahlungspflichtig abonnieren/);
-        expect(button ?? html).not.toContain("Dein Plan ist aktiv");
+        expect(button ?? html).not.toContain("Deine Mitgliedschaft ist aktiv");
     });
     it("separates unpaid subscription status from an entitlement", () => {
         const html = render({ ...snapshot, membership: { ...snapshot.membership, status: "past_due" }, checkoutAvailable: false, manageAvailable: true });
-        expect(html).toContain("noch nicht als bezahlt bestätigt"); expect(html).not.toContain("Dein Plan ist aktiv");
+        expect(html).toContain("noch nicht als bezahlt bestätigt"); expect(html).not.toContain("Deine Mitgliedschaft ist aktiv");
         expect(html).toContain("Buchungsstand prüfen"); expect(html).toContain("Rechnungen &amp; Zahlungsmittel");
     });
     it("shows cancellation end date and explicit reversible confirmation", () => {
         const active = { ...snapshot, membership: { ...snapshot.membership, status: "active" as const, entitled: true, currentPeriodEnd: "2026-11-25T10:00:00Z", contractReference: "44444444-4444-4444-8444-444444444444" }, checkoutAvailable: false, manageAvailable: true };
         const html = render(active, { confirmation: "cancel" });
-        expect(html).toContain("Plan zum Laufzeitende kündigen?"); expect(html).toContain("Kündigung bestätigen");
+        expect(html).toContain("Mitgliedschaft zum Laufzeitende kündigen?"); expect(html).toContain("Kündigung bestätigen");
         expect(html).toContain("25. November 2026"); expect(html).not.toContain("Zahlungspflichtig abonnieren");
         const canceled = render({ ...active, membership: { ...active.membership, cancelAtPeriodEnd: true } });
         expect(canceled).toContain("Aktiv bis"); expect(canceled).toContain("Kündigung zurücknehmen"); expect(canceled).not.toContain("Nächste Verlängerung am");
@@ -85,8 +85,8 @@ describe("membership page content", () => {
         expect(canceled).toContain('href="/membership/withdraw?contract=44444444-4444-4444-8444-444444444444"');
     });
     it("keeps a failed or loading status distinct from an active plan", () => {
-        expect(render(null, { loading: true })).toContain("Dein Plan wird geladen");
+        expect(render(null, { loading: true })).toContain("Deine Mitgliedschaft wird geladen");
         const html = render(null, { error: "Stand nicht bestätigt" });
-        expect(html).toContain('role="alert"'); expect(html).not.toContain("Dein Plan ist aktiv"); expect(html).not.toContain("Zahlungspflichtig abonnieren");
+        expect(html).toContain('role="alert"'); expect(html).not.toContain("Deine Mitgliedschaft ist aktiv"); expect(html).not.toContain("Zahlungspflichtig abonnieren");
     });
 });

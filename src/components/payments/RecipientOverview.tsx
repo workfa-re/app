@@ -122,11 +122,11 @@ function FirstEarnings({ summary }: { summary: RecipientPaymentSummary }) {
 
 export function RecipientOverviewView({ summary, loading, error, onRetry, compact = false, busy = false }: ViewProps) {
     const funds = summary?.funds;
-    return <section className={`${styles.surface}${compact ? ` ${styles.compact}` : ""}`} aria-label={compact ? "Deine Vergütung mit Workfare Pay" : "Deine Zahlungsübersicht"} aria-busy={loading} onPointerMove={followGlassPointer}>
+    return <section className={`${styles.surface}${compact ? ` ${styles.compact}` : ""}`} aria-label={compact ? "Deine Vergütung mit JobBridge Pay" : "Deine Zahlungsübersicht"} aria-busy={loading} onPointerMove={followGlassPointer}>
         <div className={styles.heading}>
             {compact ? <div className={styles.brand}><span className={`app-glass-control ${styles.brandIcon}`} aria-hidden="true"><WalletCards size={17} strokeWidth={1.5} /></span><div className={styles.brandText}><PayWordmark />{summary && <PaymentEnvironment kind={summary.kind} compact className={styles.environment} />}</div></div>
                 : <h2 className={styles.title}>Deine Zahlungsübersicht</h2>}
-            {compact ? <Link href="/app-home/settings/payments" className={`app-glass-control ${styles.open}`} aria-label="Workfare Pay öffnen"><ArrowUpRight size={19} aria-hidden="true" /></Link>
+            {compact ? <Link href="/app-home/settings/payments" className={`app-glass-control ${styles.open}`} aria-label="JobBridge Pay öffnen"><ArrowUpRight size={19} aria-hidden="true" /></Link>
                 : <button type="button" className={`app-glass-control ${styles.open}`} onClick={onRetry} disabled={loading || busy} aria-label="Zahlungsübersicht aktualisieren"><RefreshCw size={18} aria-hidden="true" /></button>}
         </div>
         {loading ? <div className={styles.pending} role="status"><span className={styles.loadingAmount}>—</span><span>Zahlungsübersicht wird geladen …</span></div>
@@ -145,7 +145,7 @@ export function RecipientOverviewView({ summary, loading, error, onRetry, compac
                     {summary.payouts?.inTransitCents !== null && summary.payouts?.inTransitCents !== undefined && summary.payouts.inTransitCents > 0 && <p className={styles.caption}><Amount value={summary.payouts.inTransitCents} /> auf dem Weg zu deinem Bankkonto</p>}
                     {!funds && <p className={styles.note}>{summary.fundsUnavailableReason === "minor_review_required" ? "Bankauszahlungen für Minderjährige sind noch nicht freigegeben."
                         : summary.fundsUnavailableReason === "local_simulation" ? "Diese Vorschau enthält kein Bankguthaben."
-                        : summary.fundsUnavailableReason === "provider_unavailable" ? "Dein Guthaben bei Workfare Pay konnte gerade nicht geladen werden." : "Dein Auszahlungsstand erscheint nach der Einrichtung."}</p>}
+                        : summary.fundsUnavailableReason === "provider_unavailable" ? "Dein Guthaben bei JobBridge Pay konnte gerade nicht geladen werden." : "Dein Auszahlungsstand erscheint nach der Einrichtung."}</p>}
                     {funds && !summary.payouts && summary.fundsUnavailableReason === "provider_unavailable" && <p className={styles.note}>Der Auszahlungsverlauf ist gerade nicht verfügbar.</p>}
                     {summary.payouts?.coverage === "recent_only" && <p className={styles.note}>Die Gesamtsumme deiner Auszahlungen ist gerade nicht verfügbar.</p>}
                 </>}

@@ -6,6 +6,8 @@ import { getAppHomeContext } from "@/lib/app-shell";
 import { supabaseServer } from "@/lib/supabaseServer";
 import styles from "@/components/settings/Settings.module.css";
 
+export const metadata = { title: "Mitteilungen einstellen" };
+
 export default async function NotificationSettingsPage() {
     const context = await getAppHomeContext();
     const supabase = await supabaseServer();
@@ -24,7 +26,7 @@ export default async function NotificationSettingsPage() {
             </Link>
             <header className={styles.header}>
                 <h1>Benachrichtigungen</h1>
-                <p>Wähle, welche persönlichen Hinweise du in Workfare und per E-Mail erhalten möchtest.</p>
+                <p>Wähle, welche persönlichen Hinweise du in JobBridge und per E-Mail erhalten möchtest.</p>
             </header>
             <div className={styles.notificationContent}>
                 <NotificationSettingsForm

@@ -3,7 +3,7 @@ import { MembershipCancellation } from "@/components/membership-cancellation/Mem
 import { cancellationContractReference } from "@/components/membership-cancellation/cancellation-receipt";
 
 export const metadata: Metadata = {
-    title: "Abo kündigen | Workfare",
+    title: "Abo kündigen",
     robots: { index: false, follow: true },
 };
 

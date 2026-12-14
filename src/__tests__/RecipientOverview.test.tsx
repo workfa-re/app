@@ -32,7 +32,7 @@ describe("recipient financial overview", () => {
         expect(full).not.toMatch(/class="[^"]*wordmark/);
         const home = render(summary, { compact: true });
         expect(home).toMatch(/class="[^"]*wordmark/);
-        expect(home).toContain("Workfare Pay öffnen");
+        expect(home).toContain("JobBridge Pay öffnen");
         expect(home).not.toContain("<h2");
         expect(home).toContain("lucide-wallet-cards");
     });
@@ -48,7 +48,7 @@ describe("recipient financial overview", () => {
     it("keeps home compact with only available funds and lifetime earnings", () => {
         const html = render(summary, { compact: true });
         expect(html).toContain('href="/app-home/settings/payments"');
-        expect(html).toContain("Workfare Pay öffnen");
+        expect(html).toContain("JobBridge Pay öffnen");
         expect(html).not.toContain("bezahlte Termine");
         expect(html).toContain("Testbetrieb");
         expect(html).not.toContain("Letzte Vorgänge");
@@ -131,9 +131,9 @@ describe("recipient financial overview", () => {
         expect(html).toContain("Preis vorgeschlagen");
         expect(html).toContain("lucide-file-text"); expect(html).not.toContain("lucide-arrow-down-left");
     });
-    it("uses Workfare Pay wording when the available balance cannot be confirmed", () => {
+    it("uses JobBridge Pay wording when the available balance cannot be confirmed", () => {
         const html = render({ ...summary, funds: null, payouts: null, fundsUnavailableReason: "provider_unavailable" });
-        expect(html).toContain("Dein Guthaben bei Workfare Pay konnte gerade nicht geladen werden.");
+        expect(html).toContain("Dein Guthaben bei JobBridge Pay konnte gerade nicht geladen werden.");
         expect(html).not.toMatch(/Stripe-(?:Guthaben|Kunden)stand/);
     });
     it("keeps bank payouts in transit separate from unsettled payments and paid-out totals", () => {
@@ -204,7 +204,7 @@ describe("financial response validation", () => {
     });
 });
 
-describe("settlement information inside Workfare", () => {
+describe("settlement information inside JobBridge", () => {
     it("explains bank processing without requesting another approval or duplicating the balance", () => {
         const html = render(summary);
         expect(html).toContain("Die Beträge in Bearbeitung werden für deine Bankauszahlung verarbeitet.");

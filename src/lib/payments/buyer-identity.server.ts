@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -68,7 +69,7 @@ export async function requestBuyerEmailChange(input: unknown, expectedOwnerId: s
         throw new PaymentFlowError(permission.error?.message?.includes("RECIPIENT_GUARDIAN_EMAIL_CHANGE_REQUIRES_REVIEW")
             ? "account_email_family_review_required" : "email_change_unavailable", 409);
     }
-    const redirect = new URL("/auth/callback", runtime.origin);
+    const redirect = new URL("/auth/callback", await appReturnOrigin(runtime.origin));
     redirect.searchParams.set("next", "/app-home/settings/payments");
     const changed = await client.auth.updateUser({ email: email.data }, { emailRedirectTo: redirect.toString() });
     if (changed.error) throw new PaymentFlowError(changed.error.status === 429 ? "email_change_rate_limited" : "email_change_unavailable", changed.error.status === 429 ? 429 : 409);

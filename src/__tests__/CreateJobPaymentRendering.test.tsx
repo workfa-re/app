@@ -44,7 +44,7 @@ describe("job publication payment setup entry", () => {
     });
 });
 
-describe("Workfare Pay settings entry", () => {
+describe("JobBridge Pay settings entry", () => {
     it.each([
         ["job_provider", "Zahlungsmittel verwalten"],
         ["job_seeker", "Informationen zur Auszahlung"],
@@ -52,7 +52,7 @@ describe("Workfare Pay settings entry", () => {
     ] as const)("uses appropriate copy for %s without changing the main navigation", (accountType, description) => {
         const html = renderToStaticMarkup(<SettingsSurface accountType={accountType} mobileNavPreference="bottom" themePreference="system" />);
         expect(html).toContain('href="/app-home/settings/payments"');
-        expect(html).toContain("Workfare Pay");
+        expect(html).toContain("JobBridge Pay");
         expect(html).toContain(description);
         expect(html).not.toContain('role="tab"');
     });

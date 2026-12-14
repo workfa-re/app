@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 import Stripe from "stripe";
 import { z } from "zod";
@@ -103,7 +104,7 @@ export function createStripeSandboxAdapter(environment: PaymentsEnvironment = pr
             if (returnTo !== null && !sanitizePaymentReturnPath(returnTo)) throw new PaymentFlowError("invalid_return_path");
             const stripe = await sdk();
             await customerForSetup(stripe, customerId, userId);
-            const success = new URL(PAYMENT_SETTINGS_PATH, runtime.origin);
+            const success = new URL(PAYMENT_SETTINGS_PATH, await appReturnOrigin(runtime.origin));
             success.searchParams.set("session_id", setupId);
             success.searchParams.set("setup", "success");
             if (returnTo) success.searchParams.set("returnTo", returnTo);
@@ -131,14 +132,14 @@ export function createStripeSandboxAdapter(environment: PaymentsEnvironment = pr
                 if (existing.id !== existingSessionId) reject();
                 return embeddedSession(existing, customerId, userId, setupId, mode);
             }
-            const returnUrl = new URL(PAYMENT_SETTINGS_PATH, runtime.origin);
+            const returnUrl = new URL(PAYMENT_SETTINGS_PATH, await appReturnOrigin(runtime.origin));
             returnUrl.searchParams.set("session_id", setupId);
             const metadata = { workfare_pay_setup: setupId, workfare_pay_user: userId };
             const session = await stripe.checkout.sessions.create({
                 mode: "setup", ui_mode: "embedded_page", customer: customerId, currency: "eur",
                 allowed_payment_method_types: ["card"], client_reference_id: setupId,
                 metadata, setup_intent_data: { metadata }, locale: "de", wallet_options: { link: { display: "never" } },
-                branding_settings: { display_name: "Workfare", font_family: "inter", border_style: "rounded",
+                branding_settings: { display_name: "JobBridge", font_family: "inter", border_style: "rounded",
                     background_color: theme === "dark" ? "#101010" : "#f7f7f7", button_color: theme === "dark" ? "#f2f2f2" : "#202020" },
                 // Card setup completes in place. A bank authentication flow may
                 // return here, where the server verifies the stored setup again.

@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("Workfare Pay mutation routes", () => {
+describe("JobBridge Pay mutation routes", () => {
     it("keeps disabled mode closed before touching the payment service", async () => {
         vi.stubEnv("WORKFARE_PAY_MODE", "disabled");
         expect((await start(request("setup", { consent: true }))).status).toBe(503);

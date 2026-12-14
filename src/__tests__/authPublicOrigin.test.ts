@@ -79,3 +79,19 @@ describe("authentication redirects behind a reverse proxy", () => {
     expect(response.cookies.get("fixture-auth")).toMatchObject({ value: "", maxAge: 0 });
   });
 });
+
+describe("parallel JobBridge app domains", () => {
+  it.each(["my.jobbridge.app", "app.workfa.re"])("keeps the session on %s", async host => {
+    const headers = { host, "x-forwarded-host": host, "x-forwarded-proto": "https" };
+    const callback = await GET(new NextRequest("https://localhost:3000/auth/callback?code=fixture", { headers }));
+    const logout = await POST(new NextRequest("https://localhost:3000/auth/logout", { method: "POST", headers }));
+    for (const response of [callback, logout]) {
+      expect(new URL(response.headers.get("location")!).origin).toBe("https://" + host);
+    }
+  });
+  it("does not switch a preview to the live application", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.example");
+    const response = await GET(new NextRequest("https://localhost:3000/auth/callback", { headers: { host: "my.jobbridge.app" } }));
+    expect(new URL(response.headers.get("location")!).origin).toBe("https://preview.example");
+  });
+});

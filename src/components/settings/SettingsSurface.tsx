@@ -19,7 +19,7 @@ export function SettingsSurface({ mobileNavPreference, themePreference, accountT
         <div className={styles.page}>
             <header className={styles.header}>
                 <h1>Einstellungen</h1>
-                <p>Richte Workfare so ein, wie es für dich passt.</p>
+                <p>Richte JobBridge so ein, wie es für dich passt.</p>
             </header>
 
             <div className={styles.preferenceGrid}>
@@ -29,7 +29,7 @@ export function SettingsSurface({ mobileNavPreference, themePreference, accountT
                 </SettingsGroup>
 
                 <SettingsGroup id="navigation" title="Navigation" icon={Compass}
-                    description="Wähle, wie du Workfare auf dem Handy bedienst.">
+                    description="Wähle, wie du JobBridge auf dem Handy bedienst.">
                     <MobileNavPreferenceControl initialPreference={mobileNavPreference} />
                 </SettingsGroup>
             </div>
@@ -41,7 +41,7 @@ export function SettingsSurface({ mobileNavPreference, themePreference, accountT
                         description="Persönliche Daten, Sichtbarkeit und Verifizierung" />
                     <SettingsLinkRow href="/app-home/settings/notifications" icon={Bell} title="Benachrichtigungen"
                         description="Persönliche Hinweise und E-Mails" />
-                    <SettingsLinkRow href="/app-home/settings/payments" icon={CreditCard} title="Workfare Pay"
+                    <SettingsLinkRow href="/app-home/settings/payments" icon={CreditCard} title="JobBridge Pay"
                         description={accountType === "job_provider" ? "Zahlungsmittel verwalten" : accountType === "job_seeker" ? "Informationen zur Auszahlung" : "Zahlungsmittel und Auszahlung"} />
                     <SettingsLinkRow href="/guardian/access" icon={Users} title="Familie"
                         description="Einladungen und Elternfreigaben" />

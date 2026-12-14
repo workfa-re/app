@@ -6,7 +6,7 @@ import { legalDocuments } from "@/components/legal/legal-documents";
 export const dynamic = "force-static";
 
 export const metadata = {
-  title: "Rechtliches | Workfare",
+  title: "Rechtliches",
 };
 
 export default function LegalOverviewPage() {

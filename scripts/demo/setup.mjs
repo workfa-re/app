@@ -52,6 +52,7 @@ const schemaNames = [
   "../../database/migrations/20261025114413_payout_status_ordering.sql",
   "../../database/migrations/20261025125848_provider_memberships.sql",
   "../../database/migrations/20261025125908_membership_fee_tariffs.sql",
+  "../../database/migrations/20261214193000_jobbridge_product_labels.sql",
   "cleanup-schedule.sql",
 ];
 const config = `project_id = "${PROJECT}"
@@ -90,7 +91,7 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 [auth.email.template.magic_link]
-subject = "Dein Workfare-Zugang"
+subject = "Dein JobBridge-Zugang"
 content_path = "./supabase/templates/magic-link.html"
 [edge_runtime]
 enabled = false

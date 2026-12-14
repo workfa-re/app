@@ -4,6 +4,8 @@ import { normalizeMobileNavPreference } from "@/lib/mobile-nav-preference";
 import { normalizeThemePreference } from "@/lib/theme-preference";
 import { AppRouteReady } from "@/components/layout/AppNavigationProvider";
 
+export const metadata = { title: "Einstellungen" };
+
 export default async function SettingsPage() {
     const { profile } = await requireCompleteProfile();
     const mobileNavPreference = normalizeMobileNavPreference(profile.mobile_nav_preference);

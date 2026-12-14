@@ -80,7 +80,7 @@ export async function dockerConnection() {
 
 export function assertOwnedContainer(item, service) {
   if (!SERVICES.includes(service) || item?.Name !== `/${nameOf(service)}` || item?.Config?.Labels?.[LABEL] !== PROJECT) {
-    throw new Error("Refusing a container outside the dedicated Workfare demo project.");
+    throw new Error("Refusing a container outside the dedicated JobBridge demo project.");
   }
   if (["host", "none"].includes(item.HostConfig?.NetworkMode) || item.HostConfig?.NetworkMode?.startsWith("container:")) {
     throw new Error("Demo containers must use their own bridge network.");

@@ -111,3 +111,19 @@ describe("Pay route proxy integration", () => {
         expect(response.status).toBe(200); expect(response.headers.get("set-cookie")).toContain("; HttpOnly; SameSite=Lax; Secure");
     });
 });
+
+describe("parallel JobBridge payment origins", () => {
+    const host = "my.jobbridge.app";
+    const current = "https://" + host;
+    const target = { host, "x-forwarded-host": host, origin: current, "content-type": "application/json" };
+    it("validates the new domain with the existing live checks", () => {
+        const req = request(undefined, target);
+        const selected = requirePaymentRuntime(environment, req);
+        expect(selected.origin).toBe(current);
+        expect(() => assertPaymentSameOrigin(req, selected)).not.toThrow();
+    });
+    it.each([{ origin }, { "x-forwarded-host": "app.workfa.re" }, { host: "my.jobbridge.app.example" }])("rejects mismatched domains %o", mismatch => {
+        const req = request(undefined, { ...target, ...mismatch });
+        expect(() => assertPaymentSameOrigin(req, requirePaymentRuntime(environment, req))).toThrow();
+    });
+});

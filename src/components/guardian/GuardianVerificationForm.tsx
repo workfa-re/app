@@ -45,9 +45,9 @@ export function validGuardianVerificationContext(value: unknown, ownerId: string
 }
 function contextError(error: unknown) {
     if (error instanceof PaymentRequestError) {
-        if (error.code === "recipient_bank_setup_required") return "Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen Workfare Pay. Danach kannst du die Auszahlung hier freigeben.";
+        if (error.code === "recipient_bank_setup_required") return "Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen JobBridge Pay. Danach kannst du die Auszahlung hier freigeben.";
         if (error.code === "guardian_profile_correction_required") return "Für die Auszahlung benötigen wir eure vollständigen Namen. Bitte kontaktiere den Support, damit die Angaben sicher korrigiert werden.";
-        if (error.code === "invalid_guardian_details") return "Bitte prüfe die Namen und Anschriften. Die Namen müssen mit euren Workfare-Profilen übereinstimmen.";
+        if (error.code === "invalid_guardian_details") return "Bitte prüfe die Namen und Anschriften. Die Namen müssen mit euren JobBridge-Profilen übereinstimmen.";
         if (error.code === "explicit_consent_required") return "Bitte bestätige die Zahlungsbedingungen für dein Kind, bevor du fortfährst.";
         if (error.code === "recipient_address_required") return "Bitte ergänze die erforderliche Wohnanschrift und bestätige die Angaben erneut.";
         if (["recipient_additional_verification_required", "guardian_native_remediation_required"].includes(error.code ?? "")) return "Für die Auszahlung fehlen weitere Angaben. Bitte prüfe den aktuellen Stand.";
@@ -105,7 +105,7 @@ export function GuardianVerificationForm({ ownerId, childId, onClose, onUpdated,
     if (ownerChanged) return <p role="alert" className={styles.error}>{PAYMENT_OWNER_CHANGED}</p>;
     const visibleContext = context?.ownerId === ownerId && context.childId === childId ? context : null;
     return <section className={styles.nativeVerification} aria-labelledby="guardian-verification-heading" aria-busy={busy}>
-        <div className={styles.verificationHeading}><div><span className={styles.verificationEyebrow}>Workfare Pay</span><h3 id="guardian-verification-heading">Auszahlung freigeben</h3></div><button type="button" className={`${styles.iconButton} ${styles.glass}`} aria-label="Freigabe schließen" disabled={busy} onClick={onClose}><X size={18} /></button></div>
+        <div className={styles.verificationHeading}><div><span className={styles.verificationEyebrow}>JobBridge Pay</span><h3 id="guardian-verification-heading">Auszahlung freigeben</h3></div><button type="button" className={`${styles.iconButton} ${styles.glass}`} aria-label="Freigabe schließen" disabled={busy} onClick={onClose}><X size={18} /></button></div>
         {!visibleContext && busy && <p role="status" className={styles.fieldHint}><Loader2 size={16} className={styles.spinner} /> Angaben werden geladen …</p>}
         {visibleContext && <GuardianVerificationView key={`${ownerId}:${childId}:${revision}`} context={visibleContext} busy={busy} submitted={submitted} retryLocked={retryLocked} onSave={input => void save(input)} onAdditionalVerification={onAdditionalVerification} />}
         {error && <GuardianVerificationError message={error} busy={busy} canReload={canReloadError} onReload={() => void load()} />}

@@ -15,7 +15,7 @@ export function GuardianBanner({ guardianStatus, consentRequired = true }: { gua
     const title = linked ? consentRequired ? "Elternfreigabe hinterlegt" : "Mit deiner Familie verbunden"
         : pending ? consentRequired ? "Elternfreigabe ausstehend" : "Einladung ausstehend"
         : consentRequired ? "Elternfreigabe ergänzen" : "Deine Familie verbinden";
-    const description = linked ? consentRequired ? "Ein Elternteil hat deiner Nutzung von Workfare zugestimmt." : "Deine freiwillige Familienverknüpfung ist aktiv."
+    const description = linked ? consentRequired ? "Ein Elternteil hat deiner Nutzung von JobBridge zugestimmt." : "Deine freiwillige Familienverknüpfung ist aktiv."
         : pending ? consentRequired ? "Die erforderliche Zustimmung steht noch aus. Dein Elternteil kann sie im Familienbereich bestätigen." : "Dein Einladungslink wartet auf die Bestätigung."
         : consentRequired ? "Für Bewerbungen mit 14 bis 17 Jahren brauchst du die Zustimmung deiner gesetzlichen Vertretung." : "Wenn du möchtest, kannst du ein Elternteil mit deinem Konto verbinden.";
     const Icon = linked ? CheckCircle2 : consentRequired ? ShieldCheck : Users;

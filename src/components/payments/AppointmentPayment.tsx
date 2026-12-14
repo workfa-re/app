@@ -162,7 +162,7 @@ export async function captureCompletionPayment(order: PaymentOrder, scope: Appoi
 }
 function friendlyError(error: unknown) {
     const code = error instanceof PaymentRequestError ? error.code : "";
-    if (["PAYMENT_ORDER_BUYER_REQUIRED", "payment_order_buyer_required"].includes(code)) return "Bitte hinterlege zuerst ein Zahlungsmittel in Workfare Pay.";
+    if (["PAYMENT_ORDER_BUYER_REQUIRED", "payment_order_buyer_required"].includes(code)) return "Bitte hinterlege zuerst ein Zahlungsmittel in JobBridge Pay.";
     if (["PAYMENT_ORDER_RECIPIENT_REQUIRED", "payment_order_recipient_not_ready"].includes(code)) return "Die Auszahlungseinrichtung deines Gegenübers ist noch nicht bereit.";
     if (code === "PAYMENT_ORDER_AUTHORIZATION_WINDOW") return "Die Zahlung kannst du ab 24 Stunden vor dem Termin freigeben.";
     if (["PAYMENT_ORDER_TERMS_CHANGED", "PAYMENT_ORDER_ACTIVE_EXISTS"].includes(code)) return "Der Termin oder Preisstand hat sich geändert. Bitte lade den aktuellen Stand.";
@@ -258,7 +258,7 @@ export function AppointmentCompletionReview({ appointments, job, pending, error,
             <button type="button" className={`app-glass-control ${styles.completionClose}`} aria-label="Abschluss schließen" onClick={onClose} disabled={busy}><X size={18} aria-hidden="true" /></button></div>
         {job.title && <p className={styles.completionTitle}>{job.title}</p>}
         {allPaid && <p className={styles.hint} role="status">Die Zahlung ist bestätigt.{pending ? " Der Auftrag wird abgeschlossen …" : ""}</p>}
-        {!shared || !shared.available ? <p className={styles.hint} role="alert">Workfare Pay ist gerade nicht verfügbar. Bitte öffne den Abschluss später erneut.</p>
+        {!shared || !shared.available ? <p className={styles.hint} role="alert">JobBridge Pay ist gerade nicht verfügbar. Bitte öffne den Abschluss später erneut.</p>
             : !currentAppointments.length ? <p className={styles.hint}>Vereinbare zuerst einen Termin für diesen Auftrag.</p>
                 : <div className={styles.completionTerms}>{currentAppointments.map(appointment => <PaymentTerm key={appointment.id}
                     appointment={appointment} job={job} shared={shared} completion onBusyChange={onBusyChange} />)}</div>}
@@ -278,9 +278,9 @@ export function AppointmentPaymentAmounts({ earnings, fee = 0, provider, feePoli
                 <div className={styles.feeBreakdown}>
                     {bundle && "baseCents" in bundle ? <>
                         <dl className={styles.amountLine}><dt>Abwicklung & Betrieb<span> · 6 % + 0,49 €</span></dt><dd>{formatAppointmentMoney(bundle.baseCents)}</dd></dl>
-                        <dl className={styles.amountLine}><dt>Workfare-Anteil<span>{feePolicy === MEMBER_SERVICE_FEE_POLICY ? " · entfällt mit Workfare Plan" : " · 6 %"}</span></dt><dd>{formatAppointmentMoney(bundle.workfareCents)}</dd></dl>
+                        <dl className={styles.amountLine}><dt>JobBridge-Anteil<span>{feePolicy === MEMBER_SERVICE_FEE_POLICY ? " · entfällt mit JobBridge Mitgliedschaft" : " · 6 %"}</span></dt><dd>{formatAppointmentMoney(bundle.workfareCents)}</dd></dl>
                         <p>Allgemeine Servicegebühr, unabhängig vom gewählten Zahlungsmittel.</p>
-                    </> : <><dl className={styles.amountLine}><dt>Workfare-Servicegebühr{feePolicy === LIVE_SERVICE_FEE_POLICY ? <span> · 5 %</span> : <span> (Testtarif)</span>}</dt><dd>{formatAppointmentMoney(fee)}</dd></dl><p>Die Zahlungsabwicklung ist in dieser Gebühr enthalten.</p></>}
+                    </> : <><dl className={styles.amountLine}><dt>JobBridge-Servicegebühr{feePolicy === LIVE_SERVICE_FEE_POLICY ? <span> · 5 %</span> : <span> (Testtarif)</span>}</dt><dd>{formatAppointmentMoney(fee)}</dd></dl><p>Die Zahlungsabwicklung ist in dieser Gebühr enthalten.</p></>}
                 </div>
             </details>
             <dl className={`${styles.amountLine} ${styles.total}`}><dt>Gesamt</dt><dd>{formatAppointmentMoney(earnings + fee)}</dd></dl>
@@ -386,7 +386,7 @@ function PaymentTerm({ appointment, job, shared, completion = false, onBusyChang
         finally { locked.current = false; if (mounted.current) setPending(false); }
     }
     if (!order && appointment.status !== "scheduled" && !focusedOrderId) return null;
-    return <section className={styles.payment} data-payment-appointment={appointment.id} aria-label="Workfare Pay für diesen Termin" aria-busy={pending}>
+    return <section className={styles.payment} data-payment-appointment={appointment.id} aria-label="JobBridge Pay für diesen Termin" aria-busy={pending}>
         <div className={styles.heading}><WalletCards size={17} aria-hidden="true" /><h4 ref={headingRef} tabIndex={-1}>{completion ? <time dateTime={appointment.starts_at}>{Number.isFinite(Date.parse(appointment.starts_at)) ? APPOINTMENT_TIME.format(new Date(appointment.starts_at)) : "Vereinbarter Termin"}</time> : <PayWordmark />}</h4><button type="button" className={styles.refresh} aria-label="Zahlungsstand aktualisieren" onClick={() => void refreshStatus()} disabled={pending || shared.loading}><RefreshCw size={15} aria-hidden="true" /></button></div>
         {shared.loading ? <p className={styles.hint} role="status">Zahlungsstand wird geladen …</p> : shared.error ? <p className={styles.hint} role="alert">{shared.error}<button type="button" className={styles.textButton} onClick={() => void shared.refresh()}>Erneut laden</button></p> : <>
             {focusedOrderId && !order ? <p className={styles.hint}>Dieser Zahlungsstand ist nicht mehr verfügbar.</p> : order ? <>
@@ -397,7 +397,7 @@ function PaymentTerm({ appointment, job, shared, completion = false, onBusyChang
                 {order.state === "awaiting_confirmation" && shared.isProvider && <p className={styles.hint}>Dein Gegenüber bestätigt den Preis im Chat. Danach kannst du bezahlen.</p>}
                 {order.state === "ready" && !shared.isProvider && <p className={styles.hint}>Der Preis ist bestätigt. Dein Auftraggeber kann jetzt bezahlen.</p>}
                 {order.state === "authorized" && !displayedIntent && <p className={styles.hint}>{shared.isProvider ? "Du kannst die erledigte Arbeit jetzt bezahlen." : "Dein Auftraggeber kann die Zahlung jetzt abschließen."}</p>}
-                {order.state === "paid" && <p className={styles.hint}>{shared.isProvider ? "Die vereinbarte Vergütung wurde bezahlt." : "Der Bankauszahlungsstand steht in Workfare Pay."}</p>}
+                {order.state === "paid" && <p className={styles.hint}>{shared.isProvider ? "Die vereinbarte Vergütung wurde bezahlt." : "Der Bankauszahlungsstand steht in JobBridge Pay."}</p>}
                 {!order.termsCurrent && !["paid", "refunded", "canceled"].includes(order.state) && <p className={styles.hint}>Der Termin hat sich geändert. Dieser Preisstand muss zuerst storniert werden.</p>}
                 {order.state === "review_required" && <p className={styles.hint}>Bitte wende dich an den Support, bevor du weitere Zahlungsaktionen ausführst.</p>}
                 {!displayedIntent && !proposalOpen && primary && <div className={styles.controls}><button type="button" className={`app-glass-control ${styles.primary}`} onClick={() => open(primary)}>{nextLabel}<ArrowRight size={15} aria-hidden="true" /></button></div>}

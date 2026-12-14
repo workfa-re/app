@@ -200,7 +200,7 @@ export function ProfileChip({ profile, className, isStaff, accountEmail }: Profi
 
                         </Link>
 
-                        {isStaff && (
+                        {isStaff && ADMIN_PORTAL_URL && (
                             <a href={ADMIN_PORTAL_URL} target="_blank" rel="noopener noreferrer" role="menuitem"
                                 onClick={() => setIsOpen(false)} className={styles.item}>
                                 <Shield size={18} aria-hidden="true" />

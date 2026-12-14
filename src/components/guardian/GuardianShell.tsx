@@ -18,11 +18,11 @@ export function GuardianShell({ children, title, description, eyebrow, wide = fa
     const dark = resolvedTheme === "dark";
     return <div className={`app-portal-surface ${styles.theme} ${styles.page}`}>
         <header className={styles.siteHeader}>
-            <Link href="/guardian/access" prefetch={false} className={styles.brand} aria-label="Workfare Familienbereich">
+            <Link href="/guardian/access" prefetch={false} className={styles.brand} aria-label="JobBridge Familienbereich">
                 <span className={`${styles.orb} ${styles.glass}`}>
-                    <Image src="/brand/workfare-mark-compact.png" width={29} height={19} alt="" priority />
+                    <Image src="/brand/jobbridge-mark-compact.png" width={29} height={19} alt="" priority />
                 </span>
-                <span>Workfare</span>
+                <span>JobBridge</span>
             </Link>
             <button type="button" className={`${styles.iconButton} ${styles.glass}`}
                 aria-label={dark ? "Helles Farbschema aktivieren" : "Dunkles Farbschema aktivieren"}

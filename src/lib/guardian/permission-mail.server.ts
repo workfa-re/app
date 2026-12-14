@@ -28,8 +28,8 @@ export async function sendGuardianCode(email: string, code: string) {
         await transport.sendMail({
             from: process.env.WORKFARE_GUARDIAN_MAIL_FROM,
             to: email,
-            subject: "Dein Bestätigungscode · Workfare",
-            text: `Dein Code für die Elternfreigabe lautet: ${code}\n\nEr gilt 10 Minuten. Gib ihn nur in der von dir geöffneten Workfare-Elternfreigabe ein. Es wird kein Konto angelegt. Wenn du diese E-Mail nicht angefordert hast, ignoriere sie.`,
+            subject: "Dein Bestätigungscode · JobBridge",
+            text: `Dein Code für die Elternfreigabe lautet: ${code}\n\nEr gilt 10 Minuten. Gib ihn nur in der von dir geöffneten JobBridge-Elternfreigabe ein. Es wird kein Konto angelegt. Wenn du diese E-Mail nicht angefordert hast, ignoriere sie.`,
             disableFileAccess: true, disableUrlAccess: true,
             headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" },
         });
@@ -41,8 +41,8 @@ export async function sendGuardianReceipt(email: string, receiptUrl: string) {
     const transport = guardianTransport();
     try {
         await transport.sendMail({ from: process.env.WORKFARE_GUARDIAN_MAIL_FROM, to: email,
-            subject: "Deine Elternfreigabe · Workfare",
-            text: `Deine Zustimmung zur Nutzung von Workfare wurde hinterlegt. Es wurde kein Konto angelegt.\n\nÜber diesen persönlichen Link kannst du deine Zustimmung einsehen und jederzeit widerrufen:\n${receiptUrl}\n\nBewahre diese E-Mail auf und teile den Link nicht. Die Zustimmung umfasst keine Zahlungsfreigabe bei Stripe und keinen vollständigen Zugriff auf private Chats.`,
+            subject: "Deine Elternfreigabe · JobBridge",
+            text: `Deine Zustimmung zur Nutzung von JobBridge wurde hinterlegt. Es wurde kein Konto angelegt.\n\nÜber diesen persönlichen Link kannst du deine Zustimmung einsehen und jederzeit widerrufen:\n${receiptUrl}\n\nBewahre diese E-Mail auf und teile den Link nicht. Die Zustimmung umfasst keine Zahlungsfreigabe bei Stripe und keinen vollständigen Zugriff auf private Chats.`,
             disableFileAccess: true, disableUrlAccess: true,
             headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
     } finally { transport.close(); }
@@ -53,14 +53,14 @@ export async function sendGuardianLinkedReceipt(email: string, childName: string
     const transport = guardianTransport();
     try {
         await transport.sendMail({ from: process.env.WORKFARE_GUARDIAN_MAIL_FROM, to: email,
-            subject: "Deine Elternfreigabe · Workfare",
+            subject: "Deine Elternfreigabe · JobBridge",
             text: [
-                `Du hast die Elternfreigabe für ${childName || "dein Kind"} bei Workfare erteilt.`,
+                `Du hast die Elternfreigabe für ${childName || "dein Kind"} bei JobBridge erteilt.`,
                 "Die Zustimmung gilt für Bewerbungen und den Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten. Gesetzliche Grenzen und gegebenenfalls weitere notwendige Einwilligungen bleiben bestehen.",
                 `Über deinen persönlichen Link kannst du die Freigabe ansehen und jederzeit widerrufen:\n${receiptUrl}`,
                 `Oder melde dich mit deiner E-Mail-Adresse und deinem Passwort in deinem Familienkonto an:\n${familyUrl}`,
                 "Bewahre diese E-Mail auf und teile deinen persönlichen Link nicht. Die Freigabe bestätigt keine Identität und ersetzt keine erforderliche Zahlungs- oder Auszahlungseinrichtung.",
-                "Workfare",
+                "JobBridge",
             ].join("\n\n"),
             disableFileAccess: true, disableUrlAccess: true,
             headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });

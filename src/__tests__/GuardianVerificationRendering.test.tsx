@@ -12,7 +12,7 @@ const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "
 afterEach(() => vi.unstubAllGlobals());
 
 describe("native parent payout confirmation", () => {
-    it("keeps parents inside Workfare with known identities and only current missing requirements", () => {
+    it("keeps parents inside JobBridge with known identities and only current missing requirements", () => {
         const html = render();
         expect(text(html)).toContain("Ein eigener Stripe-Zugang ist nicht nötig");
         expect(html).toContain("Alex Beispiel"); expect(html).toContain("Kim Beispiel");
@@ -21,7 +21,7 @@ describe("native parent payout confirmation", () => {
         expect(html).not.toContain("Mein Kind wohnt an derselben Adresse");
         expect(html).not.toMatch(/<iframe|Kontoverbindung|Unternehmen|Gewerbe|Stripe-Konto erstellen|name="(?:iban|birthdate|email|document)"/);
     });
-    it("does not treat prior Workfare permission as current Stripe agreement acceptance", () => {
+    it("does not treat prior JobBridge permission as current Stripe agreement acceptance", () => {
         const html = render();
         expect(html).toContain('type="checkbox"'); expect(html).not.toContain('checked=""');
         expect(html).toMatch(/type="submit"[^>]*disabled=""/);

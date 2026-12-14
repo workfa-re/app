@@ -15,9 +15,9 @@ export function GuardianWorkspaceOffer({ workspace }: { workspace: Workspace }) 
     return <section className={`${styles.workspaceOffer} ${styles.glass}`} aria-labelledby="guardian-provider-heading">
         <div>
             <h2 id="guardian-provider-heading">Auch eigene Jobs anbieten?</h2>
-            <p>Dein Elternkonto ist eingerichtet. Ergänze dein Anbieterprofil, um Workfare selbst zu nutzen.</p>
+            <p>Dein Elternkonto ist eingerichtet. Ergänze dein Anbieterprofil, um JobBridge selbst zu nutzen.</p>
         </div>
-        <Link href={workspace.providerSetupHref} prefetch={false} className={`${styles.action} ${styles.glass}`}>{workspace.access === "provider_incomplete" ? "Einrichtung fortsetzen" : "Workfare nutzen"}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link href={workspace.providerSetupHref} prefetch={false} className={`${styles.action} ${styles.glass}`}>{workspace.access === "provider_incomplete" ? "Einrichtung fortsetzen" : "JobBridge nutzen"}<ArrowUpRight size={16} aria-hidden="true" /></Link>
     </section>;
 }
 
@@ -49,7 +49,7 @@ export function GuardianAccountSettings({ email, passwordConfigured, busy, notic
     return <details className={`${styles.accountSettings} ${styles.details}`} open={requiredSetup || undefined}>
         <summary><KeyRound size={17} strokeWidth={1.6} aria-hidden="true" /><span>Anmeldung &amp; Passwort</span><ChevronRight size={16} aria-hidden="true" /></summary>
         <div className={styles.accountSettingsBody}>
-            <p className={styles.fieldHint}>Dein Familienkonto gehört zu <strong>{email}</strong>. Du meldest dich über die normale Workfare-Anmeldung mit E-Mail und Passwort an.</p>
+            <p className={styles.fieldHint}>Dein Familienkonto gehört zu <strong>{email}</strong>. Du meldest dich über die normale JobBridge-Anmeldung mit E-Mail und Passwort an.</p>
             {editing && passwordConfigured === false ? <form className={styles.form} onSubmit={submit} aria-busy={busy}>
                 <label className={styles.field}>Neues Passwort<input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required disabled={busy} placeholder="Mindestens 10 Zeichen" /></label>
                 <label className={styles.field}>Passwort wiederholen<input name="passwordConfirmation" type="password" autoComplete="new-password" minLength={10} maxLength={128} required disabled={busy} aria-invalid={mismatch || undefined} onInput={() => setMismatch(false)} /></label>

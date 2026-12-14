@@ -1,3 +1,4 @@
+import { appOriginForHost } from "@/lib/app-origin";
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -28,7 +29,8 @@ async function cancellationRpc<T>(name:string,args:Record<string,unknown>):Promi
     if(error){const code=error.message?.match(/\bMEMBERSHIP_[A-Z_]+\b/)?.[0]??"membership_cancellation_unavailable";throw new PaymentFlowError(code,code==="MEMBERSHIP_RATE_LIMITED"?429:409);}return data as T;
 }
 export async function readMembershipDeclaration(request:Request){
-    assertPaymentSameOrigin(request,membershipDeclarationRuntime());
+    const configured = membershipDeclarationRuntime();
+    assertPaymentSameOrigin(request, { ...configured, origin: appOriginForHost(configured.origin, request.headers.get("host")) });
     let input:unknown;try{input=JSON.parse(await readPaymentBody(request,4096));}catch(error){if(error instanceof PaymentFlowError)throw error;throw new PaymentFlowError("invalid_json",400);}
     return input;
 }

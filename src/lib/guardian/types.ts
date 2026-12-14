@@ -1,5 +1,5 @@
 export const GUARDIAN_DECLARATION_VERSION = "workfare-guardian-2026-10-24-v1";
-export const GUARDIAN_DECLARATION_TEXT = "Ich bin für dieses Kind gesetzlich vertretungsberechtigt und stimme seiner Nutzung von Workfare sowie Bewerbungen und dem Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten zu. Gesetzliche Grenzen und gegebenenfalls weitere erforderliche Einwilligungen bleiben bestehen. Diese Zustimmung umfasst weder eine Zahlungsfreigabe bei Stripe noch eine vollständige Einsicht in private Chats.";
+export const GUARDIAN_DECLARATION_TEXT = "Ich bin für dieses Kind gesetzlich vertretungsberechtigt und stimme seiner Nutzung von JobBridge sowie Bewerbungen und dem Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten zu. Gesetzliche Grenzen und gegebenenfalls weitere erforderliche Einwilligungen bleiben bestehen. Diese Zustimmung umfasst weder eine Zahlungsfreigabe bei Stripe noch eine vollständige Einsicht in private Chats.";
 export const FAMILY_DECLARATION_TEXT = "Ich möchte diese freiwillige Familienverknüpfung herstellen. Sie ist keine Elternfreigabe für die volljährige Person und gibt keinen vollständigen Zugriff auf private Chats oder Zahlungsdaten.";
 export type GuardianRelationshipType = "mother" | "father" | "legal_guardian";
 export type FamilyInvitationDirection = "child_to_guardian" | "guardian_to_child";

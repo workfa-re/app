@@ -39,7 +39,7 @@ export function formatRequestedEnd(value: string | null): string {
 export function cancellationReceiptText(input: CancellationInput, receipt: CancellationReceipt): string {
     const withdrawal = input.kind === "withdrawal";
     return [
-        withdrawal ? "Workfare – Eingangsbestätigung deines Widerrufs" : "Workfare – Eingangsbestätigung deiner Kündigung",
+        withdrawal ? "JobBridge – Eingangsbestätigung deines Widerrufs" : "JobBridge – Eingangsbestätigung deiner Kündigung",
         "",
         `Eingegangen: ${formatCancellationTimestamp(receipt.receivedAt)}`,
         `Eingangsreferenz: ${receipt.reference}`,
@@ -55,6 +55,6 @@ export function cancellationReceiptText(input: CancellationInput, receipt: Cance
         withdrawal ? "Diese Bestätigung dokumentiert den Eingang deines Widerrufs. Wir prüfen die Zuordnung und bearbeiten deine Erklärung anschließend."
             : "Diese Bestätigung dokumentiert den Eingang deiner Erklärung. Die Zuordnung und das Vertragsende werden anschließend geprüft.",
         "",
-        "Workfare",
+        "JobBridge",
     ].join("\n");
 }

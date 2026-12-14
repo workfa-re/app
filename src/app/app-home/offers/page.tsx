@@ -88,6 +88,8 @@ async function fetchApplicationSummaries(jobIds: string[]): Promise<Record<strin
     return summarizeProviderApplications(data as ApplicationSummaryRow[]);
 }
 
+export const metadata = { title: "Meine Angebote" };
+
 export default async function OffersPage({
     searchParams,
 }: {

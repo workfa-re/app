@@ -1,4 +1,4 @@
-export const MEMBERSHIP_NAME = "Workfare Plan";
+export const MEMBERSHIP_NAME = "JobBridge Mitgliedschaft";
 export const MEMBERSHIP_TERMS_VERSION = "workfare-plan-v1";
 export const MEMBERSHIP_DEFAULT_OFFER = Object.freeze({
     name: MEMBERSHIP_NAME,

@@ -26,7 +26,7 @@ const acceptance = (args: Record<string, unknown>) => {
     if (!acceptances.has(key)) acceptances.set(key, { ownerId: parent, childId: child, accountRef, consentId: consent, inputHash: args.p_input_hash, declarationVersion: "workfare-pay-guardian-2026-10-24-v1", date: new Date().toISOString(), ip: args.p_ip, userAgent: args.p_user_agent });
     return acceptances.get(key);
 };
-const evidence = () => ({ date: new Date().toISOString(), ip: "203.0.113.10", userAgent: "Workfare native fixture" });
+const evidence = () => ({ date: new Date().toISOString(), ip: "203.0.113.10", userAgent: "JobBridge native fixture" });
 
 beforeEach(() => {
     vi.resetAllMocks(); acceptances.clear();
@@ -66,7 +66,7 @@ describe("native parent-only representative setup", () => {
         await saveNativeGuardianSetup(value, other, parent, evidence());
         expect(api.save.mock.calls[0][3].child).not.toHaveProperty("address");
     });
-    it.each([undefined, false, "true", 1])("does not reuse the Workfare permission as a fresh Stripe terms acceptance (%j)", async accepted => {
+    it.each([undefined, false, "true", 1])("does not reuse the JobBridge permission as a fresh Stripe terms acceptance (%j)", async accepted => {
         await expect(saveNativeGuardianSetup({ ...input(), consent: accepted }, operation, parent, evidence())).rejects.toMatchObject({ code: "explicit_consent_required" });
         expect(api.rpc).not.toHaveBeenCalled(); expect(api.save).not.toHaveBeenCalled();
     });
@@ -230,7 +230,7 @@ describe("native guardian authorization and concurrency", () => {
 
 describe("native representative HTTP boundaries", () => {
     const endpoint = "https://app.workfa.re/api/payments/guardian/verification";
-    const post = (body: unknown = input(), headers: Record<string, string> = {}) => new Request(endpoint, { method: "POST", headers: { origin: "https://app.workfa.re", "content-type": "application/json", "x-workfare-owner": parent, "idempotency-key": operation, "cf-connecting-ip": "203.0.113.10", "user-agent": "Workfare native fixture", ...headers }, body: JSON.stringify(body) });
+    const post = (body: unknown = input(), headers: Record<string, string> = {}) => new Request(endpoint, { method: "POST", headers: { origin: "https://app.workfa.re", "content-type": "application/json", "x-workfare-owner": parent, "idempotency-key": operation, "cf-connecting-ip": "203.0.113.10", "user-agent": "JobBridge native fixture", ...headers }, body: JSON.stringify(body) });
     it("permits same-origin GET without a JSON Origin header and returns no-cache data", async () => {
         const response = await GET(new Request(`${endpoint}?childId=${child}`, { headers: { "x-workfare-owner": parent } }));
         expect(response.status).toBe(200); expect(response.headers.get("cache-control")).toBe("no-store"); expect((await response.json()).ownerId).toBe(parent);
@@ -253,7 +253,7 @@ describe("native representative HTTP boundaries", () => {
     it("records the request's fresh acceptance evidence on an explicit parent POST", async () => {
         const response = await POST(post());
         expect(response.status).toBe(200); expect(response.headers.get("cache-control")).toBe("no-store"); expect(response.headers.get("referrer-policy")).toBe("no-referrer");
-        expect(api.save.mock.calls[0][4]).toMatchObject({ ip: "203.0.113.10", userAgent: "Workfare native fixture" });
+        expect(api.save.mock.calls[0][4]).toMatchObject({ ip: "203.0.113.10", userAgent: "JobBridge native fixture" });
         expect(Math.abs(Date.now() - Date.parse(api.save.mock.calls[0][4].date))).toBeLessThan(60_000);
     });
     it("bounds body input and never echoes raw errors or identity data", async () => {

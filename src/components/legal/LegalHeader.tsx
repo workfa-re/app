@@ -13,9 +13,9 @@ export function LegalHeader() {
 
   return <>
     <header className="legal-masthead">
-      <Link href="/" className="legal-brand" aria-label="Workfare Startseite">
-        <span className="legal-brand-symbol"><Image src="/brand/workfare-mark-compact.png" width={32} height={20} alt="" priority /></span>
-        <span>Workfare</span>
+      <Link href="/" className="legal-brand" aria-label="JobBridge Startseite">
+        <span className="legal-brand-symbol"><Image src="/brand/jobbridge-mark-compact.png" width={32} height={20} alt="" priority /></span>
+        <span>JobBridge</span>
       </Link>
       <div className="legal-header-actions">
         <Link href={overview ? "/" : "/legal"} className="legal-return" aria-label={overview ? "Zurück zur App" : "Zur Übersicht Rechtliches"}>

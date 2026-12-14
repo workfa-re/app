@@ -1,5 +1,6 @@
 "use client";
 
+import { appOriginForHost } from "@/lib/app-origin";
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, type MotionProps } from "framer-motion";
 import { OnboardingFrame, OnboardingHeading as CardHeader, OnboardingChoice as ChoiceTile } from "./onboarding/OnboardingFrame";
@@ -553,7 +554,7 @@ export function OnboardingWizard({
     setErrorType(null);
     setErrorMsg(null);
     try {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "");
+      const siteUrl = appOriginForHost(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin, window.location.host);
       const callback = new URL("/auth/callback", siteUrl);
       const familyReturn = guardianReturnPath(safeRedirectTo);
       callback.searchParams.set("next", familyReturn ? `/auth/update-password?redirectTo=${encodeURIComponent(familyReturn)}` : "/auth/update-password");
@@ -860,7 +861,7 @@ export function OnboardingWizard({
 
                 <CardHeader
                   title={passwordResetOpen ? "Passwort zurücksetzen" : mode === "signup" ? "Konto erstellen" : "Anmelden"}
-                  subtitle={passwordResetOpen ? "Wir senden dir einen Link an deine E-Mail-Adresse." : mode === "signup" ? familySetup ? "Dein Familienkonto: Lege deine Zugangsdaten fest und bestätige deine E-Mail." : "Lege deine Zugangsdaten fest. Danach bestätigst du deine E-Mail." : "Schön, dass du wieder bei Workfare bist."}
+                  subtitle={passwordResetOpen ? "Wir senden dir einen Link an deine E-Mail-Adresse." : mode === "signup" ? familySetup ? "Dein Familienkonto: Lege deine Zugangsdaten fest und bestätige deine E-Mail." : "Lege deine Zugangsdaten fest. Danach bestätigst du deine E-Mail." : "Schön, dass du wieder bei JobBridge bist."}
                 />
                 <form
                   onSubmit={(e) => {

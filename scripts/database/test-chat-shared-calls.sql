@@ -30,7 +30,7 @@ begin
      room:=(info->>'meetingId')::uuid;
      perform public.chat_meeting('invite',room,p_contact=>f.guest);
      perform public.chat_meeting('invite',room,p_contact=>f.guest);
-     assert (select count(*)=1 from public.chat_direct_messages where content='Zum Anruf beitreten'||chr(10)||'https://app.workfa.re/app-home/meeting/'||room);
+     assert (select count(*)=1 from public.chat_direct_messages where content='Zum Anruf beitreten'||chr(10)||'https://my.jobbridge.app/app-home/meeting/'||room);
      denied:=false;begin perform public.chat_rtc_transport(call_id,f.other);exception when raise_exception then denied:=true;end; assert denied;
      perform set_config('request.jwt.claim.sub',f.guest::text,true);
      assert public.chat_meeting('join',room)->>'meetingId'=room::text;

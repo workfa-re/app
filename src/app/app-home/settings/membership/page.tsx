@@ -6,6 +6,8 @@ import { MembershipPage } from "@/components/membership/MembershipPage";
 export const dynamic = "force-dynamic";
 type Search = { membership?: string; session_id?: string };
 
+export const metadata = { title: "Mitgliedschaft" };
+
 export default async function MembershipSettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
     const [context, search] = await Promise.all([getAppHomeContext(), searchParams]);
     if (context.effectiveView.viewRole !== "job_provider") redirect("/app-home/settings/payments");

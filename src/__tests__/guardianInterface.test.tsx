@@ -110,11 +110,11 @@ describe("purpose-bound guardian access and consent UI", () => {
         expect(text(html)).toContain("Gesetzliche Grenzen und weitere erforderliche Einwilligungen gelten weiterhin.");
         expect(html.indexOf("Vollständige Erklärung lesen")).toBeLessThan(html.indexOf('type="submit"'));
         expect(html).not.toMatch(/<details[^>]* open/);
-        expect(guardianReviewCopy(invitation).declaration).toBe("Ich bin für dieses Kind gesetzlich vertretungsberechtigt und stimme seiner Nutzung von Workfare sowie Bewerbungen und dem Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten zu. Gesetzliche Grenzen und gegebenenfalls weitere erforderliche Einwilligungen bleiben bestehen. Diese Zustimmung umfasst weder eine Zahlungsfreigabe bei Stripe noch eine vollständige Einsicht in private Chats.");
+        expect(guardianReviewCopy(invitation).declaration).toBe("Ich bin für dieses Kind gesetzlich vertretungsberechtigt und stimme seiner Nutzung von JobBridge sowie Bewerbungen und dem Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten zu. Gesetzliche Grenzen und gegebenenfalls weitere erforderliche Einwilligungen bleiben bestehen. Diese Zustimmung umfasst weder eine Zahlungsfreigabe bei Stripe noch eine vollständige Einsicht in private Chats.");
     });
     it("uses the existing provider onboarding for a parent's optional account upgrade", () => {
         const html = renderToStaticMarkup(<GuardianWorkspaceOffer workspace={context.workspace} />);
-        expect(html).toContain('href="/onboarding?purpose=provider"'); expect(html).toContain("Workfare nutzen");
+        expect(html).toContain('href="/onboarding?purpose=provider"'); expect(html).toContain("JobBridge nutzen");
         expect(html).toContain("Dein Elternkonto ist eingerichtet"); expect(html).not.toContain("verifiziert");
         expect(renderToStaticMarkup(<GuardianWorkspaceOffer workspace={{ ...context.workspace, access: "provider_incomplete" }} />)).toContain("Einrichtung fortsetzen");
     });
@@ -127,7 +127,7 @@ describe("purpose-bound guardian access and consent UI", () => {
     it("migrates legacy passwordless accounts into the shared password login", () => {
         const html = renderToStaticMarkup(<GuardianAccountSettings email={context.email} passwordConfigured={false} busy={false} notice={null} onSavePassword={noop} onReauthenticate={noop} />);
         expect(html).toContain("Anmeldung &amp; Passwort"); expect(html).toContain("Passwort festlegen");
-        expect(html).toContain("normale Workfare-Anmeldung"); expect(html).not.toContain('type="password"');
+        expect(html).toContain("normale JobBridge-Anmeldung"); expect(html).not.toContain('type="password"');
         expect(actions.setGuardianAccessPassword).not.toHaveBeenCalled();
         const configured = renderToStaticMarkup(<GuardianAccountSettings email={context.email} passwordConfigured busy={false} notice="Dein Passwort ist gespeichert." onSavePassword={noop} onReauthenticate={noop} />);
         expect(configured).toContain('href="/auth/forgot-password"'); expect(configured).not.toContain("Passwort festlegen"); expect(configured).toContain('role="status"');
@@ -183,15 +183,15 @@ describe("purpose-bound guardian access and consent UI", () => {
         const html=renderToStaticMarkup(<GuardianConnections relationships={[{...connection,status:"active",consented:true}]} busy={false} onApprove={noop} onRevoke={noop}/>);
         expect(text(html)).not.toContain("Elternfreigabe hinterlegt");
         expect(text(html)).not.toContain("Bankverbindung und Auszahlungen verwaltet dein Kind.");
-        expect(text(html)).toContain("Workfare Pay");
+        expect(text(html)).toContain("JobBridge Pay");
         expect(html).not.toMatch(/Stand prüfen|gesetzliche Vertretung konnte|Auszahlung einrichten|Stripe|<iframe|<input/);
         expect(html).not.toContain(' open=""');
     });
     it("reserves payout accompaniment for an adult with actual approval of a minor", () => {
         const render=(patch:Partial<GuardianConnection>)=>renderToStaticMarkup(<GuardianConnections relationships={[{...connection,status:"active",consented:true,...patch}]} busy={false} onApprove={noop} onRevoke={noop}/>);
-        expect(render({actorRole:"child"})).not.toContain("Workfare Pay");
-        expect(render({consentRequired:false})).not.toContain("Workfare Pay");
-        expect(render({consented:false})).not.toContain("Workfare Pay");
+        expect(render({actorRole:"child"})).not.toContain("JobBridge Pay");
+        expect(render({consentRequired:false})).not.toContain("JobBridge Pay");
+        expect(render({consented:false})).not.toContain("JobBridge Pay");
     });
     it("lets the linked adult complete missing consent on an active legacy relationship without offering redundant approval", () => {
         const render = (patch: Partial<GuardianConnection>) => renderToStaticMarkup(<GuardianConnections relationships={[{ ...connection, status: "active", ...patch }]} busy={false} onApprove={noop} onRevoke={noop} />);
@@ -229,7 +229,7 @@ describe("purpose-bound guardian access and consent UI", () => {
     });
     it("uses the same branded light/dark shell while loading without declaring an auth result", () => {
         const html = renderToStaticMarkup(<GuardianLoading />);
-        expect(html).toContain("Workfare"); expect(html).toContain('aria-label="Helles Farbschema aktivieren"'); expect(html).toContain('role="status"');
+        expect(html).toContain("JobBridge"); expect(html).toContain('aria-label="Helles Farbschema aktivieren"'); expect(html).toContain('role="status"');
         expect(html).not.toMatch(/bg-\[#07090f\]|freigeschaltet|Konto verifiziert|Für deine Familie/);
     });
     it("prepares a private invitation only after an explicit action and encodes token parameters safely", () => {

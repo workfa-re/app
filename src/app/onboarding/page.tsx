@@ -8,6 +8,8 @@ import { guardianReturnPath } from "@/lib/guardian/navigation";
 import { hasCompleteProviderAddress } from "@/lib/provider-address";
 
 // server component
+export const metadata = { title: "Konto einrichten" };
+
 export default async function OnboardingPage(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }> // Next.js 15+ compatible
 }) {

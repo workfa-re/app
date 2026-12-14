@@ -5,7 +5,7 @@ import { readMinorBankSetup,startMinorBankSetup } from "@/lib/payments/minor-ban
 export const runtime="nodejs";
 export async function GET(request:Request){
     try{
-        const runtime=requirePaymentRuntime();
+        const runtime=requirePaymentRuntime(process.env, request);
         assertPaymentRequestHost(request,runtime);
         const origin=request.headers.get("origin"),site=request.headers.get("sec-fetch-site");
         if(origin!==null&&origin!==runtime.origin||site!==null&&!["same-origin","none"].includes(site))throw new PaymentFlowError("same_origin_required",403);

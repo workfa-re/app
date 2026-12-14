@@ -170,7 +170,7 @@ function LiveNotification({ item, onDismiss, onActivate }: {
         <button type="button" className={styles.liveContent} onClick={onActivate}
             aria-label={`${presentation.title}. ${presentation.body}. ${presentation.actionLabel}`}>
             <span className={styles.liveIcon}><Icon aria-hidden="true" size={20} strokeWidth={1.6} /></span>
-            <span className={styles.liveCopy}><span className={styles.liveMeta}>Workfare <span>Jetzt</span></span>
+            <span className={styles.liveCopy}><span className={styles.liveMeta}>JobBridge <span>Jetzt</span></span>
                 <strong>{presentation.title}</strong>{presentation.body && <span className={styles.liveBody}>{presentation.body}</span>}</span>
             <ChevronRight size={16} strokeWidth={1.6} aria-hidden="true" />
         </button>

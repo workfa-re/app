@@ -40,7 +40,7 @@ function Connection({ connection, ownerId, busy, onApprove, onRevoke }: {
         </div> : null}
         {approvedMinor && childAccess !== "profile_only" && childAccess !== "unavailable" && <>
             <details className={`${styles.details} ${styles.payoutDetails}`} onToggle={event => setPayoutOpen(event.currentTarget.open)}>
-                <summary><span>Workfare Pay</span><ChevronRight size={15} aria-hidden="true" /></summary>
+                <summary><span>JobBridge Pay</span><ChevronRight size={15} aria-hidden="true" /></summary>
                 {payoutOpen && <div className={styles.stack}>
                     <GuardianPayoutAction childId={connection.childId} />
                 </div>}

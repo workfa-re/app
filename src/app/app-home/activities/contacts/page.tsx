@@ -6,6 +6,8 @@ import { ContactsWorkspace, type OpenThread } from "@/components/activity/Contac
 
 type Query = Promise<{ thread?: string | string[] }>;
 
+export const metadata = { title: "Kontakte" };
+
 export default async function ContactsPage({ searchParams }: { searchParams: Query }) {
     const [{ sessionUserId }, { thread }] = await Promise.all([getAppHomeContext(), searchParams]);
     let selected: OpenThread | null = null;

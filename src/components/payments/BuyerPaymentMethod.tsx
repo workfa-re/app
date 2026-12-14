@@ -186,7 +186,7 @@ export function BuyerPaymentMethod({ initial, returnTo, resumeSetupId, onChanged
     }
 
     const method = snapshot.method;
-    if (ownerChanged) return <section className={styles.surface}><p className={styles.error} role="alert">{PAYMENT_OWNER_CHANGED}</p><a className={`app-glass-control ${styles.action}`} href="/app-home/settings/payments">Workfare Pay neu öffnen</a></section>;
+    if (ownerChanged) return <section className={styles.surface}><p className={styles.error} role="alert">{PAYMENT_OWNER_CHANGED}</p><a className={`app-glass-control ${styles.action}`} href="/app-home/settings/payments">JobBridge Pay neu öffnen</a></section>;
     return <section className={`${styles.surface} ${styles.methodSurface}`} data-state={editing ? "editing" : ready ? "ready" : unknown ? "unknown" : "empty"} data-menu-open={menu || undefined} data-embedded={setup?.kind === "embedded" && !unknown || undefined} aria-labelledby="payment-method-title" aria-busy={Boolean(busy)}>
         <div className={styles.sectionHeading}><h2 id="payment-method-title" ref={headingRef} tabIndex={-1}>Zahlungsmittel</h2>
             {editing && <div className={styles.headerTools}>{setup?.kind === "embedded" && <StripeReloadButton controls={stripeControls} disabled={Boolean(busy)} />}<button type="button" className={`app-glass-control ${styles.close}`} aria-label="Einrichtung schließen" disabled={Boolean(busy)} onClick={() => setup?.kind === "local" ? void finishLocal("cancel") : closeEditor()}><X size={19} /></button></div>}
@@ -221,8 +221,8 @@ export function BuyerPaymentMethod({ initial, returnTo, resumeSetupId, onChanged
         </div>}
 
         {editing && !setup && <form ref={editorRef} className={styles.editor} onSubmit={start}>
-            <p className={styles.editorIntro}>{ready ? "Workfare Pay nutzt Stripe. Deine bisherige Karte bleibt bis zum bestätigten Austausch hinterlegt." : "Workfare Pay nutzt Stripe. Heute wird nichts abgebucht."}</p>
-            <label className={styles.consent} htmlFor={consentId}><input ref={consentRef} type="checkbox" id={consentId} checked={consent} onChange={event => setConsent(event.target.checked)} disabled={Boolean(busy)} /><span>{snapshot.kind === "local" ? "Ich möchte den Ablauf mit einem Test-Zahlungsmittel ausprobieren. Es findet keine Zahlung statt." : "Stripe darf mein Zahlungsmittel für künftige Workfare-Aufträge speichern. Jede Zahlung bestätige ich gesondert."}</span></label>
+            <p className={styles.editorIntro}>{ready ? "JobBridge Pay nutzt Stripe. Deine bisherige Karte bleibt bis zum bestätigten Austausch hinterlegt." : "JobBridge Pay nutzt Stripe. Heute wird nichts abgebucht."}</p>
+            <label className={styles.consent} htmlFor={consentId}><input ref={consentRef} type="checkbox" id={consentId} checked={consent} onChange={event => setConsent(event.target.checked)} disabled={Boolean(busy)} /><span>{snapshot.kind === "local" ? "Ich möchte den Ablauf mit einem Test-Zahlungsmittel ausprobieren. Es findet keine Zahlung statt." : "Stripe darf mein Zahlungsmittel für künftige JobBridge-Aufträge speichern. Jede Zahlung bestätige ich gesondert."}</span></label>
             <div className={styles.editorActions}><button type="submit" className={`app-glass-control ${styles.action}`} disabled={!consent || Boolean(busy)}>{busy === "start" ? <Loader2 size={17} className={styles.spinner} /> : <ArrowRight size={17} />}Sicher einrichten</button><button type="button" className={styles.quietButton} onClick={closeEditor} disabled={Boolean(busy)}>Abbrechen</button></div>
         </form>}
 

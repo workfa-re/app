@@ -6,7 +6,7 @@ import { guardianMailConfigured, sendGuardianCode, sendGuardianReceipt, sendGuar
 describe("private guardian SMTP adapter", () => {
     beforeEach(() => {
         vi.resetAllMocks(); vi.stubEnv("WORKFARE_DEMO_ENABLED", "false");
-        vi.stubEnv("WORKFARE_GUARDIAN_MAIL_FROM", "Workfare <freigabe@example.invalid>");
+        vi.stubEnv("WORKFARE_GUARDIAN_MAIL_FROM", "JobBridge <freigabe@example.invalid>");
         vi.stubEnv("WORKFARE_GUARDIAN_SMTP_URL", "smtp://postmaster%40example.invalid:fake-disposable-password@smtp.eu.mailgun.org:587");
         mock.create.mockReturnValue({ sendMail: mock.send, close: mock.close }); mock.send.mockResolvedValue({ accepted: ["parent@example.invalid"] });
     });
@@ -14,7 +14,7 @@ describe("private guardian SMTP adapter", () => {
     it("uses private domain SMTP credentials with mandatory TLS and bounded timeouts", async () => {
         expect(guardianMailConfigured()).toBe(true); await sendGuardianCode("parent@example.invalid", "12345678");
         expect(mock.create).toHaveBeenCalledWith(expect.objectContaining({ host: "smtp.eu.mailgun.org", port: 587, secure: false, requireTLS: true, tls: { minVersion: "TLSv1.2" }, auth: { user: "postmaster@example.invalid", pass: "fake-disposable-password" }, socketTimeout: 10_000 }));
-        expect(mock.send.mock.calls[0][0]).toMatchObject({ to: "parent@example.invalid", from: "Workfare <freigabe@example.invalid>", disableFileAccess: true, disableUrlAccess: true, headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
+        expect(mock.send.mock.calls[0][0]).toMatchObject({ to: "parent@example.invalid", from: "JobBridge <freigabe@example.invalid>", disableFileAccess: true, disableUrlAccess: true, headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
         expect(mock.send.mock.calls[0][0].text).toContain("\n\n"); expect(mock.close).toHaveBeenCalledOnce();
     });
     it("supports a US-domain SMTP host with direct TLS on 465 without forcing the wrong region", async () => {

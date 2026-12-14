@@ -13,7 +13,7 @@ const PRODUCTION_PROJECT_REF = "fqaditikccbxivpxukxp";
 
 function configurationError(message: string): never {
   // Never include environment values: a malformed URL may contain credentials.
-  throw new Error(`Invalid Workfare demo environment: ${message}`);
+  throw new Error(`Invalid JobBridge demo environment: ${message}`);
 }
 
 function readBaseUrl(value: string | undefined, variable: string): URL {

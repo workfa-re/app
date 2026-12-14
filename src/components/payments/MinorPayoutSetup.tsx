@@ -105,7 +105,7 @@ export function MinorPayoutSetup({ ownerId, onUpdated }: { ownerId: string; onUp
         } finally { if (current(ticket)) { locked.current = false; setBusy(false); } }
     }
 
-    if (!UUID.test(ownerId) || ownerChanged) return <section className={styles.surface}><p role="alert" className={styles.error}>{PAYMENT_OWNER_CHANGED}</p><Link href="/app-home/settings/payments" className={`app-glass-control ${styles.action}`}>Workfare Pay neu öffnen</Link></section>;
+    if (!UUID.test(ownerId) || ownerChanged) return <section className={styles.surface}><p role="alert" className={styles.error}>{PAYMENT_OWNER_CHANGED}</p><Link href="/app-home/settings/payments" className={`app-glass-control ${styles.action}`}>JobBridge Pay neu öffnen</Link></section>;
     const visible = context?.ownerId === ownerId ? context : null;
     const selected = visible?.guardians.some(guardian => guardian.guardianId === guardianId);
     return <section className={styles.surface} aria-labelledby="minor-bank-heading" aria-busy={busy}>
@@ -143,5 +143,5 @@ function ParentPayoutNextStep() {
         try { await navigator.clipboard.writeText(new URL("/guardian/access", window.location.origin).href); setStatus("copied"); }
         catch { setStatus("failed"); }
     }
-    return <div className={bankStyles.parentStep}><p>Bitte dein Elternteil, im Familienbereich „Workfare Pay ansehen“ zu öffnen und die noch erforderlichen Angaben zu ergänzen.</p><button type="button" className={`app-glass-control ${styles.action}`} onClick={() => void copy()}>{status === "copied" ? "Link kopiert" : "Link für deine Eltern kopieren"}</button>{status === "copied" && <span role="status">Du kannst den Link jetzt an dein Elternteil weitergeben.</span>}{status === "failed" && <p role="status">Der Link konnte nicht kopiert werden. <Link href="/guardian/access">Familienbereich öffnen</Link></p>}</div>;
+    return <div className={bankStyles.parentStep}><p>Bitte dein Elternteil, im Familienbereich „JobBridge Pay ansehen“ zu öffnen und die noch erforderlichen Angaben zu ergänzen.</p><button type="button" className={`app-glass-control ${styles.action}`} onClick={() => void copy()}>{status === "copied" ? "Link kopiert" : "Link für deine Eltern kopieren"}</button>{status === "copied" && <span role="status">Du kannst den Link jetzt an dein Elternteil weitergeben.</span>}{status === "failed" && <p role="status">Der Link konnte nicht kopiert werden. <Link href="/guardian/access">Familienbereich öffnen</Link></p>}</div>;
 }

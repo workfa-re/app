@@ -52,7 +52,7 @@ export function getNotificationPresentation(item: NotificationItem): {
     const route = getNotificationRoute(item.data);
     const originalTitle = cleanText(item.title);
     const title = originalTitle && originalTitle.length <= 90 && !/^(info|information|benachrichtigung)$/i.test(originalTitle)
-        ? originalTitle : EVENT_TITLES[event] ?? (category === "account" ? "Hinweis zu deinem Konto" : "Neu bei Workfare");
+        ? originalTitle : EVENT_TITLES[event] ?? (category === "account" ? "Hinweis zu deinem Konto" : "Neu bei JobBridge");
     const fullBody = cleanText(item.body);
     const body = contextText(data) || fullBody;
     const fallbackPriority = event === "security" || event === "membership_payment_failed" || event === "appointment_request_pending" || event === "conversation_request_pending" ? 1
@@ -63,7 +63,7 @@ export function getNotificationPresentation(item: NotificationItem): {
         fullBody,
         category,
         actionLabel: category === "message" ? "Nachricht öffnen"
-            : category === "payment" ? event.startsWith("membership_") ? "Workfare Plan öffnen" : event.startsWith("payout_") ? "Auszahlung ansehen" : "Zahlung ansehen"
+            : category === "payment" ? event.startsWith("membership_") ? "JobBridge Mitgliedschaft öffnen" : event.startsWith("payout_") ? "Auszahlung ansehen" : "Zahlung ansehen"
             : category === "appointment" ? "Termin ansehen"
                 : category === "application" ? "Zusammenarbeit öffnen"
                     : category === "job" ? "Job ansehen"

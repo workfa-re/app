@@ -13,6 +13,8 @@ type SecurityEvent = {
   created_at: string;
 };
 
+export const metadata = { title: "Anmeldung und Sicherheit" };
+
 export default async function SecuritySettingsPage() {
   const context = await getAppHomeContext();
   const supabase = await supabaseServer();

@@ -27,9 +27,9 @@ describe("minimal trustworthy payment surfaces", () => {
         expect(reload).toHaveBeenCalledExactlyOnceWith();
         expect(renderToStaticMarkup(control)).toContain('aria-label="Stripe-Bereich neu laden"');
     });
-    it("keeps the Workfare name intact with a separate Pay descriptor", () => {
+    it("keeps the JobBridge name intact with a separate Pay descriptor", () => {
         const html = renderToStaticMarkup(<h1><PayWordmark /></h1>);
-        expect(html).toContain(">Workfare</span>"); expect(html).toContain(">Pay</span>"); expect(html).not.toMatch(/JobBridge|Workfair/);
+        expect(html).toContain(">JobBridge</span>"); expect(html).toContain(">Pay</span>"); expect(html).not.toMatch(/Workfare|Workfair/);
     });
     it("offers an explicit route out of failed or stalled Stripe authentication without claiming success", () => {
         const html = renderToStaticMarkup(<StripeEmbedHelp failed onRetry={vi.fn()} onClose={vi.fn()} />);

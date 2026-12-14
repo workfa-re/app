@@ -71,7 +71,7 @@ describe("restricted Stripe sandbox setup adapter", () => {
         const [params, options] = api.sessionCreate.mock.calls[0];
         expect(params).toMatchObject({ mode: "setup", ui_mode: "embedded_page", redirect_on_completion: "if_required", customer: customerId,
             allowed_payment_method_types: ["card"], metadata, setup_intent_data: { metadata },
-            branding_settings: { display_name: "Workfare", font_family: "inter", border_style: "rounded", background_color: "#f7f7f7", button_color: "#202020" },
+            branding_settings: { display_name: "JobBridge", font_family: "inter", border_style: "rounded", background_color: "#f7f7f7", button_color: "#202020" },
             wallet_options: { link: { display: "never" } } });
         expect(params).not.toHaveProperty("success_url");
         expect(params).not.toHaveProperty("cancel_url");

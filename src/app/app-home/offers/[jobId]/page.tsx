@@ -29,6 +29,8 @@ import { getPaymentSettingsHref } from "@/lib/payments/return-path";
 
 type JobRow = Database["public"]["Tables"]["jobs"]["Row"];
 
+export const metadata = { title: "Jobdetails" };
+
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
     const { jobId } = await params;
     const { profile } = await requireCompleteProfile();

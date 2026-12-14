@@ -556,11 +556,11 @@ BEGIN
   INSERT INTO public.regions_live
     (id, city, postal_code, federal_state, country, is_live, brand_prefix, display_name)
   VALUES
-    (v_local_market, 'Musterstadt', '00000', 'Beispielland', 'DE', true, 'Workfare', 'Musterstadt'),
-    (v_extended_market, 'Beispielort', '00001', 'Beispielland', 'DE', true, 'Workfare', 'Beispielort')
+    (v_local_market, 'Musterstadt', '00000', 'Beispielland', 'DE', true, 'JobBridge', 'Musterstadt'),
+    (v_extended_market, 'Beispielort', '00001', 'Beispielland', 'DE', true, 'JobBridge', 'Beispielort')
   ON CONFLICT (id) DO NOTHING;
   IF (SELECT count(*) FROM public.regions_live
-      WHERE id IN (v_local_market, v_extended_market) AND country = 'DE' AND is_live AND brand_prefix = 'Workfare') <> 2 THEN
+      WHERE id IN (v_local_market, v_extended_market) AND country = 'DE' AND is_live AND brand_prefix IN ('JobBridge', 'Workfare')) <> 2 THEN
     RAISE EXCEPTION 'Shared demo market catalog is inconsistent.' USING ERRCODE = '55000';
   END IF;
 
@@ -586,9 +586,12 @@ BEGIN
       'demo+' || p_session_id::text || '.' || v_role || '@example.test', p_seed_at,
       CASE WHEN v_role='guardian' THEN NULL ELSE v_local_market END, 'system', 'top', v_item->>'company_name',
       CASE WHEN v_role = 'company' THEN 'demo+' || p_session_id::text || '.company@example.test' END,
-      CASE WHEN v_role = 'company' THEN 'Vollständig erfundene Organisation für die Workfare-Demo.' END,
+      CASE WHEN v_role = 'company' THEN 'Vollständig erfundene Organisation für die JobBridge-Demo.' END,
       v_item->>'bio', v_item->>'interests', v_item->>'skills', v_item->>'availability',
-      v_item->>'street', v_item->>'house_number', CASE WHEN v_role='guardian' THEN NULL ELSE '00000' END, NULL, NULL, NULL,
+      v_item->>'street', v_item->>'house_number', CASE WHEN v_role='guardian' THEN NULL ELSE '00000' END, NULL,
+      -- Synthetic coordinates only. Approved demo providers need a complete location.
+      CASE WHEN v_item->>'account_type'='job_provider' THEN 0 END,
+      CASE WHEN v_item->>'account_type'='job_provider' THEN 0 END,
       p_seed_at - interval '30 days', p_seed_at
     ) ON CONFLICT (id) DO UPDATE SET
       full_name = EXCLUDED.full_name, birthdate = EXCLUDED.birthdate,
@@ -601,7 +604,7 @@ BEGIN
       company_message = EXCLUDED.company_message, bio = EXCLUDED.bio, interests = EXCLUDED.interests,
       skills = EXCLUDED.skills, availability_note = EXCLUDED.availability_note,
       street = EXCLUDED.street, house_number = EXCLUDED.house_number, zip = EXCLUDED.zip,
-      avatar_url = NULL, lat = NULL, lng = NULL;
+      avatar_url = NULL, lat = EXCLUDED.lat, lng = EXCLUDED.lng;
 
     UPDATE public.profiles SET
       provider_verification_status = CASE WHEN v_item->>'account_type' = 'job_provider'
@@ -824,7 +827,7 @@ BEGIN
   FOREACH v_role IN ARRAY ARRAY['seeker', 'private-provider', 'company'] LOOP
     INSERT INTO public.notifications (id, user_id, type, title, body, data, category, dedupe_key, created_at)
     VALUES (demo_private.seed_entity_id(p_session_id, 'notification:welcome:' || v_role),
-      (p_identities->>v_role)::uuid, 'info', 'Willkommen in deiner Workfare-Demo',
+      (p_identities->>v_role)::uuid, 'info', 'Willkommen in deiner JobBridge-Demo',
       'Du kannst die Plattform mit diesen erfundenen Beispieldaten ausprobieren. Deine Änderungen gehören nur zu dieser Sitzung.',
       '{"route":"/app-home/settings"}'::jsonb, 'system', 'demo:welcome', p_seed_at - interval '5 minutes');
   END LOOP;

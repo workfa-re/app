@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getPaymentSettingsSnapshot } from "@/lib/payments/repository.server";
 
+export const metadata = { title: "Job bearbeiten" };
+
 export default async function EditJobPage({
     params, searchParams,
 }: {

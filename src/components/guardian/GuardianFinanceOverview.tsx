@@ -32,7 +32,7 @@ export function validGuardianFinanceSnapshot(value: unknown, ownerId: string, ch
 }
 
 function failureMessage(failure: unknown) {
-    if (failure instanceof PaymentRequestError && failure.code === "recipient_bank_setup_required") return "Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen Workfare Pay.";
+    if (failure instanceof PaymentRequestError && failure.code === "recipient_bank_setup_required") return "Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen JobBridge Pay.";
     if (failure instanceof PaymentRequestError && ["guardian_consent_required", "RECIPIENT_GUARDIAN_BINDING_MISMATCH"].includes(failure.code ?? "")) return "Prüfe bitte die aktuelle Elternfreigabe und die Zuordnung der Auszahlungseinrichtung.";
     return "Die Zahlungsübersicht konnte gerade nicht geladen werden.";
 }

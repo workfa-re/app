@@ -46,7 +46,7 @@ describe("notification payloads and presentation", () => {
     ] as const)("opens %s in membership management with a clear payment action", (event, priority) => {
         expect(getNotificationPresentation({ ...item, type: event, event_type: event,
             data: { route: "/app-home/settings/membership" } }))
-            .toMatchObject({ category: "payment", priority, actionLabel: "Workfare Plan öffnen", route: "/app-home/settings/membership" });
+            .toMatchObject({ category: "payment", priority, actionLabel: "JobBridge Mitgliedschaft öffnen", route: "/app-home/settings/membership" });
     });
 
     it("keeps existing useful individual titles and validates destinations", () => {

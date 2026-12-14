@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
     try {
-        const current = requirePaymentRuntime(), url = new URL(request.url);
+        const current = requirePaymentRuntime(process.env, request), url = new URL(request.url);
         assertPaymentRequestHost(request, current);
         const origin = request.headers.get("origin"), site = request.headers.get("sec-fetch-site");
         if (origin !== null && origin !== current.origin || site !== null && !["same-origin", "none"].includes(site)) throw new PaymentFlowError("same_origin_required", 403);

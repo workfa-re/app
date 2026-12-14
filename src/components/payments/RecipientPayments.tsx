@@ -192,7 +192,7 @@ function RecipientPaymentsContent({ initial, returnTo, ownerId, hostedReturned =
         restoreFocus();
     }
 
-    if (ownerChanged) return <section className={styles.surface}><p className={styles.error} role="alert">{PAYMENT_OWNER_CHANGED}</p><a className={`app-glass-control ${styles.action}`} href="/app-home/settings/payments">Workfare Pay neu öffnen</a></section>;
+    if (ownerChanged) return <section className={styles.surface}><p className={styles.error} role="alert">{PAYMENT_OWNER_CHANGED}</p><a className={`app-glass-control ${styles.action}`} href="/app-home/settings/payments">JobBridge Pay neu öffnen</a></section>;
     const overviewSlot = <div key="overview" className={overviewStyles.overviewSlot}>{!session && !editing && ownerId && snapshot && snapshot.kind !== "disabled" && <RecipientOverview key={ownerId} ownerId={ownerId} kind={snapshot.kind}
             busy={busy || statusUnknown}
             onPayouts={canReadFinancials ? () => void start("payouts_list") : undefined} />}</div>;

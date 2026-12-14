@@ -46,13 +46,13 @@ function BillingIdentity({ details, ownerId, disabled, isOwnerCurrent }: { detai
             const result = await changeBuyerAccountEmail(ownerId, email);
             if (!mounted.current || !isOwnerCurrent()) return;
             if (result === "changed") { window.location.reload(); return; }
-            setEditing(false); setFeedback(result === "pending" ? "Bestätige die Änderung über die E-Mails von Workfare. Bis dahin bleibt deine bisherige Adresse gültig." : "Diese E-Mail-Adresse ist bereits mit deinem Konto verknüpft.");
+            setEditing(false); setFeedback(result === "pending" ? "Bestätige die Änderung über die E-Mails von JobBridge. Bis dahin bleibt deine bisherige Adresse gültig." : "Diese E-Mail-Adresse ist bereits mit deinem Konto verknüpft.");
         } catch (failure) { if (mounted.current && isOwnerCurrent()) setError(failure instanceof Error ? failure.message : "Bitte versuche es erneut."); }
         finally { locked.current = false; if (mounted.current) setPending(false); }
     }
     return <div className={account.linkedIdentity}>
-        <div className={account.linkedField}><span>Name</span><strong>{details?.name || "Dein Profilname"}</strong><small>Mit deinem Workfare-Profil verknüpft.</small></div>
-        <div className={account.linkedField}><div className={account.linkedFieldHeading}><span>E-Mail</span><button type="button" className={styles.textAction} disabled={disabled || pending} onClick={() => { setEmail(details?.email ?? ""); setEditing(value => !value); setFeedback(null); setError(null); }}>Ändern</button></div><strong>{details?.email || "Deine Konto-E-Mail"}</strong><small>Mit deinem Workfare-Konto verknüpft. Nach Bestätigung wird sie auch für Zahlungen übernommen.</small></div>
+        <div className={account.linkedField}><span>Name</span><strong>{details?.name || "Dein Profilname"}</strong><small>Mit deinem JobBridge-Profil verknüpft.</small></div>
+        <div className={account.linkedField}><div className={account.linkedFieldHeading}><span>E-Mail</span><button type="button" className={styles.textAction} disabled={disabled || pending} onClick={() => { setEmail(details?.email ?? ""); setEditing(value => !value); setFeedback(null); setError(null); }}>Ändern</button></div><strong>{details?.email || "Deine Konto-E-Mail"}</strong><small>Mit deinem JobBridge-Konto verknüpft. Nach Bestätigung wird sie auch für Zahlungen übernommen.</small></div>
         {editing && <form className={account.emailForm} onSubmit={submit}><label htmlFor={`${id}-email`}>Neue E-Mail-Adresse<input id={`${id}-email`} type="email" autoComplete="email" required maxLength={254} value={email} disabled={pending || disabled} onChange={event => setEmail(event.target.value)} /></label><div className={account.formActions}><button type="button" className={styles.textAction} disabled={pending} onClick={() => setEditing(false)}>Abbrechen</button><button type="submit" className={`app-glass-control ${styles.action}`} disabled={pending || disabled}>{pending ? <Loader2 size={16} className={account.spinner} /> : null}Bestätigung anfordern</button></div></form>}
         {feedback && <p role="status" className={account.identityFeedback}>{feedback}</p>}{error && <p role="alert" className={styles.error}>{error}</p>}
     </div>;
@@ -97,7 +97,7 @@ export async function saveBuyerAccountBilling(ownerId: string, input: BuyerBilli
     if (!response.ok) {
         if (response.status === 401) throw new Error("Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.");
         if (object(data) && data.code === "invalid_billing_details") throw new Error("Bitte prüfe deine Rechnungsdaten. Eine ergänzte Adresse muss vollständig sein.");
-        if (object(data) && data.code === "billing_sync_unconfirmed") throw new Error("Workfare Pay konnte die Speicherung noch nicht bestätigen. Versuche es erneut; deine Eingaben bleiben erhalten.");
+        if (object(data) && data.code === "billing_sync_unconfirmed") throw new Error("JobBridge Pay konnte die Speicherung noch nicht bestätigen. Versuche es erneut; deine Eingaben bleiben erhalten.");
         throw new Error("Die Rechnungsdaten konnten nicht gespeichert werden. Deine Eingaben bleiben erhalten.");
     }
     if (!object(data) || data.ok !== true || data.ownerId !== ownerId || !billingResponse(data.billing)) throw new Error("Die Speicherung konnte nicht bestätigt werden. Bitte lade den aktuellen Stand erneut.");

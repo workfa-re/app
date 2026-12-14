@@ -1,4 +1,4 @@
-export const PAYMENT_PRODUCT_NAME = "Workfare Pay" as const;
+export const PAYMENT_PRODUCT_NAME = "JobBridge Pay" as const;
 
 export type PaymentsEnvironment = Readonly<Record<string, string | undefined>>;
 export type PaymentsConfigurationIssue = "sandbox_only" | "missing_test_key" | "live_key_forbidden" | "invalid_test_key" | "live_not_enabled" | "live_server_key_required";
@@ -31,7 +31,7 @@ export function inspectPaymentsConfiguration(environment: PaymentsEnvironment = 
 
 export class PaymentsSetupError extends Error {
     constructor(readonly code: "disabled" | PaymentsConfigurationIssue | "live_object_forbidden" | "network_disabled") {
-        super(`Workfare Pay sandbox unavailable: ${code}`);
+        super(`JobBridge Pay sandbox unavailable: ${code}`);
         this.name = "PaymentsSetupError";
     }
 }

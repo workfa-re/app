@@ -5,7 +5,7 @@ import { BRAND_EMAIL } from "@/lib/constants";
 export const dynamic = "force-static";
 
 export const metadata = {
-  title: "Impressum | Workfare",
+  title: "Impressum",
 };
 
 export default function ImpressumPage() {
@@ -18,7 +18,7 @@ export default function ImpressumPage() {
       <div className="legal-stack">
         <LegalPanel title="Rezan Aaron Yalçin">
           <div className="legal-address">
-            <p>Projekt: Workfare</p>
+            <p>Projekt: JobBridge</p>
             <p>Am neuen Wasserwerk 3</p>
             <p>53359 Rheinbach</p>
             <p>Deutschland</p>

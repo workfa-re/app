@@ -23,7 +23,7 @@ import { assertStripeTestObject, createSandboxStripeClient } from "@/lib/payment
 
 const sandboxEnvironment = () => ({ WORKFARE_PAY_MODE: "sandbox", STRIPE_SECRET_KEY: "sk_test_fixtureOnly" });
 
-describe("Workfare Pay sandbox configuration", () => {
+describe("JobBridge Pay sandbox configuration", () => {
     beforeEach(() => vi.clearAllMocks());
 
     it("stays disabled by default, including when a key happens to exist", () => {
@@ -56,7 +56,7 @@ describe("Workfare Pay sandbox configuration", () => {
 
     it.each(["sk_test_fixtureOnly", "rk_test_fixtureOnly"])("accepts only an explicit sandbox credential shape and keeps it private", (key) => {
         const status = inspectPaymentsConfiguration({ WORKFARE_PAY_MODE: "sandbox", STRIPE_SECRET_KEY: key });
-        expect(status).toEqual({ productName: "Workfare Pay", status: "sandbox", secretKeyPresent: true, issues: [], livePaymentsEnabled: false });
+        expect(status).toEqual({ productName: "JobBridge Pay", status: "sandbox", secretKeyPresent: true, issues: [], livePaymentsEnabled: false });
         expect(JSON.stringify(status)).not.toContain(key);
     });
 

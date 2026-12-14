@@ -18,7 +18,7 @@ function invalid(overrides: Record<string, unknown>) {
     return { ...quoteInput(), ...overrides } as PaymentQuoteInput;
 }
 
-describe("offline Workfare Pay cent quote", () => {
+describe("offline JobBridge Pay cent quote", () => {
     it("preserves the recipient amount and deducts fee VAT before direct costs", () => {
         const result = quoteSandboxPayment(quoteInput());
         expect(result).toMatchObject({

@@ -141,7 +141,7 @@ export function createNativeGuardianStripeAdapter(context: {
                 const update = { identity: { individual: { given_name: input.child.givenName, surname: input.child.surname,
                     ...(fields.childAddressRequired && input.child.address ? { address: stripeAddress(input.child.address) } : {}) },
                     attestations: { terms_of_service: { account: acceptance } } },
-                    defaults: { profile: { product_description: "Gelegentliche, altersgerechte Nachbarschaftshilfe über Workfare." } },
+                    defaults: { profile: { product_description: "Gelegentliche, altersgerechte Nachbarschaftshilfe über JobBridge." } },
                     include: ["configuration.recipient", "requirements", "identity", "defaults"] as Stripe.V2.Core.AccountUpdateParams["include"] };
                 const updated = await stripe.v2.core.accounts.update(accountRef, update,
                     { idempotencyKey: `workfare:guardian-account:${accountRef}:${operationId}:${fingerprint(update)}` });

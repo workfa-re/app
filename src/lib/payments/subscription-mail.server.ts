@@ -44,17 +44,17 @@ export async function sendMembershipCancellationReceipt(
         await transport.sendMail({
             from,
             to: email,
-            messageId:`<workfare-plan-cancellation-${reference}-${details.phase}@workfa.re>`,
+            messageId:`<jobbridge-membership-cancellation-${reference}-${details.phase}@jobbridge.app>`,
             subject:
                 details.kind === "withdrawal"
-                    ? "Dein Widerruf ist eingegangen · Workfare Plan"
+                    ? "Dein Widerruf ist eingegangen · JobBridge Mitgliedschaft"
                     : details.confirmedUntil && !details.reviewRequired
-                      ? "Dein Workfare Plan endet · Kündigungsbestätigung"
-                      : "Deine Kündigung ist eingegangen · Workfare Plan",
+                      ? "Deine JobBridge Mitgliedschaft endet · Kündigungsbestätigung"
+                      : "Deine Kündigung ist eingegangen · JobBridge Mitgliedschaft",
             text: [
                 details.kind === "withdrawal"
-                    ? "Wir haben deine Widerrufserklärung zu Workfare Plan erhalten."
-                    : "Wir haben deine Kündigungserklärung zu Workfare Plan erhalten.",
+                    ? "Wir haben deine Widerrufserklärung zur JobBridge Mitgliedschaft erhalten."
+                    : "Wir haben deine Kündigungserklärung zur JobBridge Mitgliedschaft erhalten.",
                 `Eingang: ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "long", timeZone: "Europe/Berlin" }).format(new Date(receivedAt))}`,
                 `Bestätigungsnummer: ${reference}`,
                 `Vertragsnummer: ${contractReference}`,
@@ -63,10 +63,10 @@ export async function sendMembershipCancellationReceipt(
                 `Gewünschter Zeitpunkt: ${details.requestedEnd ?? "Zum frühestmöglichen Zeitpunkt"}`,
                 details.reason ? `Begründung: ${details.reason}` : null,
                 details.confirmedUntil && !details.reviewRequired
-                    ? `Dein Workfare Plan endet am ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Berlin" }).format(new Date(details.confirmedUntil))}. Danach verlängert er sich nicht mehr.`
+                    ? `Deine JobBridge Mitgliedschaft endet am ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Berlin" }).format(new Date(details.confirmedUntil))}. Danach verlängert er sich nicht mehr.`
                     : "Dies bestätigt den Eingang deiner Erklärung. Den rechtlich wirksamen Beendigungszeitpunkt und gegebenenfalls eine Erstattung prüfen wir anhand deines Vertrags.",
                 "Du kannst diese Nachricht als Nachweis speichern.",
-                "Workfare",
+                "JobBridge",
             ]
                 .filter(Boolean)
                 .join("\n\n"),

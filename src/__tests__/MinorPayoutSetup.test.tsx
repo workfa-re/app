@@ -51,7 +51,7 @@ describe("minor supplies their own bank after parent approval", () => {
     it("gives a concrete parent next step for an actually outstanding representative requirement", () => {
         const html = render({ hasPayoutMethod: true, requiresGuardianAction: true });
         expect(html).toContain("fehlen noch Angaben deines Elternteils bei Stripe");
-        expect(html).toContain("Workfare Pay ansehen"); expect(html).toContain("Link für deine Eltern kopieren");
+        expect(html).toContain("JobBridge Pay ansehen"); expect(html).toContain("Link für deine Eltern kopieren");
         expect(html).not.toContain("Bankfeld"); expect(html).not.toContain("Stripe prüft die Angaben");
         expect(render({ hasPayoutMethod: true, ready: true, reasonCode: null, requiresGuardianAction: true })).not.toContain("Link für deine Eltern kopieren");
         expect(render({ hasPayoutMethod: true, requiresGuardianAction: false })).not.toContain("Link für deine Eltern kopieren");
@@ -138,19 +138,19 @@ describe("IBAN tokenization and uncertain bank saves", () => {
     });
     it("does not tokenize or send anything after an owner switch", async () => {
         const attempt = new InitialBankAttempt(), input = setup(); input.isCurrentOwner = () => false;
-        await expect(attempt.save(input)).rejects.toThrow("Bitte öffne Workfare Pay");
+        await expect(attempt.save(input)).rejects.toThrow("Bitte öffne JobBridge Pay");
         expect(input.createToken).not.toHaveBeenCalled(); expect(input.onSave).not.toHaveBeenCalled();
     });
     it("drops a token returned after the owner changed while Stripe was responding", async () => {
         const attempt = new InitialBankAttempt(), input = setup(); let current = true;
         input.isCurrentOwner = () => current; input.createToken.mockImplementation(async () => { current = false; return validToken; });
-        await expect(attempt.save(input)).rejects.toThrow("Bitte öffne Workfare Pay");
+        await expect(attempt.save(input)).rejects.toThrow("Bitte öffne JobBridge Pay");
         expect(input.onSave).not.toHaveBeenCalled(); expect(attempt.hasToken).toBe(false);
     });
     it("clears an uncertain token on unmount and cannot submit it again", async () => {
         const attempt = new InitialBankAttempt(), input = setup(); input.onSave.mockRejectedValueOnce(new Error("network"));
         await expect(attempt.save(input)).rejects.toThrow("network"); attempt.dispose();
-        expect(attempt.hasToken).toBe(false); await expect(attempt.save(input)).rejects.toThrow("Bitte öffne Workfare Pay"); expect(input.onSave).toHaveBeenCalledTimes(1);
+        expect(attempt.hasToken).toBe(false); await expect(attempt.save(input)).rejects.toThrow("Bitte öffne JobBridge Pay"); expect(input.onSave).toHaveBeenCalledTimes(1);
     });
     it.each([
         { token: { ...validToken.token, id: "tok_card" } }, { token: { ...validToken.token, livemode: false } },

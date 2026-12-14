@@ -80,7 +80,7 @@ const input = () => ({
     guardian: { givenName: "Paula", surname: "Beispiel", address: address() },
     child: { givenName: "Noah", surname: "Beispiel", address: address() },
 });
-const evidence = () => ({ ip: "192.0.2.1", userAgent: "Workfare offline fixture", date: new Date().toISOString() });
+const evidence = () => ({ ip: "192.0.2.1", userAgent: "JobBridge offline fixture", date: new Date().toISOString() });
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -251,7 +251,7 @@ describe("native guardian writes keep payment and identity responsibilities sepa
         expect(childRef).toBe(accountRef);
         expect(update.identity.individual).toEqual({ given_name: "Noah", surname: "Beispiel", address: { line1: "Beispielweg 1", city: "Rheinbach", postal_code: "53359", country: "DE" } });
         expect(update.identity.attestations.terms_of_service.account).toEqual({ date: proof.date, ip: proof.ip, user_agent: proof.userAgent });
-        expect(update.defaults.profile.product_description).toContain("Workfare");
+        expect(update.defaults.profile.product_description).toContain("JobBridge");
         expect(update.defaults.profile).not.toHaveProperty("business_url");
         expect(api.accountCreate).not.toHaveBeenCalled();
         expect(api.attach).not.toHaveBeenCalled();
@@ -428,10 +428,10 @@ describe("verified account capabilities and genuine v2 guardian evidence", () =>
     const timestamp = Date.now();
     const accepted = new Date(timestamp - 1_000).toISOString();
     const readyAccount = () => ({ ...account(), requirements: { entries: [] },
-        identity: { ...account().identity, attestations: { terms_of_service: { account: { date: accepted, ip: "192.0.2.1", user_agent: "Workfare test" } } } },
+        identity: { ...account().identity, attestations: { terms_of_service: { account: { date: accepted, ip: "192.0.2.1", user_agent: "JobBridge test" } } } },
         configuration: { recipient: { applied: true, capabilities: { stripe_balance: { stripe_transfers: { status: "active" }, payouts: { status: "active" } } } } },
     });
-    const acceptedGuardian = () => ({ ...guardianPerson(), additional_terms_of_service: { account: { date: accepted, ip: "192.0.2.1", user_agent: "Workfare test" } } });
+    const acceptedGuardian = () => ({ ...guardianPerson(), additional_terms_of_service: { account: { date: accepted, ip: "192.0.2.1", user_agent: "JobBridge test" } } });
     const page = () => ({ data: [acceptedGuardian()], next_page_url: null });
     async function proof(persons: unknown = page(), recipient: unknown = readyAccount()) {
         const { guardianEvidenceFromV2Persons } = await import("@/lib/payments/recipient-guardian-evidence.server");

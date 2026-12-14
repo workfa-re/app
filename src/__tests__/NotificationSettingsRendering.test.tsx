@@ -12,7 +12,7 @@ function renderSettings(initialLoadError = false) {
 describe("notification channel settings", () => {
     it("distinguishes active in-app preferences from channels without an enabled sender", () => {
         const html = renderSettings();
-        expect(html).toContain("In Workfare");
+        expect(html).toContain("In JobBridge");
         expect(html).toContain("Der E-Mail-Versand ist noch nicht freigeschaltet.");
         expect(html).toContain("Push-Mitteilungen");
         expect(html).toContain("JobBridge-App");

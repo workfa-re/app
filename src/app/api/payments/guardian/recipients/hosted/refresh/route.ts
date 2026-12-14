@@ -4,7 +4,7 @@ import { PaymentFlowError,assertPaymentRequestHost,requirePaymentRuntime } from 
 export const runtime="nodejs";
 export async function GET(request:Request){
     try{
-        const paymentRuntime=requirePaymentRuntime();assertPaymentRequestHost(request,paymentRuntime);
+        const paymentRuntime=requirePaymentRuntime(process.env, request);assertPaymentRequestHost(request,paymentRuntime);
         const {origin}=paymentRuntime,url=new URL(request.url),sent=request.headers.get("origin");
         if(url.search || (sent!==null && sent!==origin))throw new PaymentFlowError("same_origin_required",403);
         if(request.headers.get("sec-fetch-site")==="cross-site" && (request.headers.get("sec-fetch-mode")!=="navigate" || request.headers.get("sec-fetch-dest")!=="document"))throw new PaymentFlowError("same_origin_required",403);

@@ -55,6 +55,8 @@ async function fetchDiscoveryDetails(options: DiscoveryFetchOptions, ids: string
     return { ok: true as const, data: results.flatMap(result => result.ok ? result.data : []) };
 }
 
+export const metadata = { title: "Jobs finden" };
+
 export default async function JobsPage({
     searchParams,
 }: {

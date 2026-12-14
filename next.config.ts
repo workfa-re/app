@@ -28,6 +28,9 @@ function localStripeSandbox(supabaseOrigin: string) {
 }
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [{ source: "/brand/workfare-wordmark.png", destination: "/jobbridge-icon-512.png", permanent: false }];
+  },
   devIndicators: false,
   agentRules: false,
   async headers() {
@@ -42,7 +45,7 @@ const nextConfig: NextConfig = {
     const demoEnabled = process.env.WORKFARE_DEMO_ENABLED === "true";
     const publicDemoEnabled = process.env.NEXT_PUBLIC_WORKFARE_DEMO_ENABLED === "true";
     if (demoEnabled !== publicDemoEnabled) {
-      throw new Error("Workfare demo server and public activation flags must match.");
+      throw new Error("JobBridge demo server and public activation flags must match.");
     }
 
     if (!demoEnabled) {
@@ -66,7 +69,7 @@ const nextConfig: NextConfig = {
         || (value !== url.origin && value !== `${url.origin}/`)) throw new Error();
       supabaseOrigin = url.origin;
     } catch {
-      throw new Error("Workfare demo requires a canonical Supabase base URL.");
+      throw new Error("JobBridge demo requires a canonical Supabase base URL.");
     }
     const isDevelopment = process.env.NODE_ENV !== "production";
     const stripeSandbox = localStripeSandbox(supabaseOrigin);
@@ -77,7 +80,7 @@ const nextConfig: NextConfig = {
     const stripeConnections = stripeSandbox ? " https://api.stripe.com https://checkout.stripe.com" : "";
     const stripeImages = stripeSandbox ? " https://js.stripe.com https://checkout.stripe.com https://connect-js.stripe.com" : "";
     const realtimeOrigin = supabaseOrigin.replace(/^http/, "ws");
-    const parents = ["https://workfa.re", "https://www.workfa.re"];
+    const parents = ["https://jobbridge.app", "https://workfa.re", "https://www.workfa.re"];
     if (isDevelopment) parents.push("http://localhost:3000", "http://127.0.0.1:3000");
     const policy = [
       "default-src 'self'",

@@ -45,7 +45,7 @@ describe("parent-led recipient setup", () => {
     it("guides the parent to the child's bank step before offering verification", () => {
         const onStart = vi.fn();
         const html = renderToStaticMarkup(<GuardianPayoutActionView entry={child} pending={false} onStart={onStart} onRefresh={vi.fn()} />);
-        expect(text(html)).toContain("Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen Workfare Pay.");
+        expect(text(html)).toContain("Dein Kind hinterlegt zuerst seine Bankverbindung im eigenen JobBridge Pay.");
         expect(text(html)).toContain("Stand aktualisieren");
         expect(text(html)).not.toMatch(/Auszahlung (?:freigeben|einrichten)|Einrichtung fortsetzen/);
         expect(html).not.toMatch(/<input|<iframe|Einrichtung abgeschlossen/); expect(onStart).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("parent-led recipient setup", () => {
     it.each([[
         "recipient_identity_unconfirmed", "Vervollständige deine persönlichen Angaben bei Stripe."
     ],[
-        "recipient_identity_mismatch", "Die Identitätsangaben bei Stripe müssen mit deinem Workfare-Profil übereinstimmen."
+        "recipient_identity_mismatch", "Die Identitätsangaben bei Stripe müssen mit deinem JobBridge-Profil übereinstimmen."
     ]])("explains %s without exposing identity data or claiming rejection",async(code,message)=>{
         vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,status:409,json:async()=>({code,error:"private provider identity details"})}));
         await expect(paymentRequest("/api/payments/guardian/recipients/sync",{childId},undefined,ownerId)).rejects.toMatchObject({code,message});

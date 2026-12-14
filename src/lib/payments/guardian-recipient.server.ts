@@ -1,3 +1,4 @@
+import { appReturnOrigin } from "@/lib/app-return-origin.server";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -76,7 +77,7 @@ export async function startGuardianRecipient(input:{childId:unknown;consent:unkn
             const clientSecret=await adapter.createSession(childId.data,accountRef,"onboarding",{guardianVerification:true});
             return {payload:{ownerId:userId,childId:childId.data,kind:"live" as const,component:"onboarding" as const,clientSecret,publishableKey:publishableKey!},cookie:null};
         }
-        const link=await adapter.createHostedOnboarding(childId.data,accountRef,urls(runtime.origin,childId.data),randomUUID(),childId.data);
+        const link=await adapter.createHostedOnboarding(childId.data,accountRef,urls(await appReturnOrigin(runtime.origin),childId.data),randomUUID(),childId.data);
         return {payload:{ownerId:userId,kind:"live" as const,...link,requiresExternalBrowser:true as const},cookie:cookie(userId,childId.data,accountRef)};
     } catch(error){minorProviderError(error);}
 }
@@ -102,6 +103,6 @@ export async function refreshGuardianRecipient(header:string|null) {
     const record=privateRecipient.safeParse(await rpc("pay_guardian_recipient_get",{p_guardian_id:userId,p_child_id:child.data}));
     if(!record.success || record.data.userId!==child.data || record.data.minorBinding.guardianId!==userId) throw new PaymentFlowError("recipient_guardian_unavailable",503);
     readHostedConsent(value.slice(separator+1),userId,`${record.data.accountRef}:${child.data}`,secret());
-    try {return await createRecipientStripeAdapter().createHostedOnboarding(child.data,record.data.accountRef,urls(runtime.origin,child.data),randomUUID(),child.data);}
+    try {return await createRecipientStripeAdapter().createHostedOnboarding(child.data,record.data.accountRef,urls(await appReturnOrigin(runtime.origin),child.data),randomUUID(),child.data);}
     catch(error){minorProviderError(error);}
 }
