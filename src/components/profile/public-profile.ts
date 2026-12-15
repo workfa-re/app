@@ -45,14 +45,14 @@ function clean(value: string | null | undefined) {
     return value?.trim() || null;
 }
 
-function countryName(value: string | null | undefined) {
-    const country = clean(value);
-    if (!country || !/^[a-z]{2}$/i.test(country)) return country;
-    try {
-        return new Intl.DisplayNames("de", { type: "region", fallback: "none" }).of(country.toUpperCase()) || country;
-    } catch {
-        return country;
-    }
+const memberMonth = new Intl.DateTimeFormat("de-DE", {
+    month: "long", year: "numeric", timeZone: "Europe/Berlin",
+});
+
+export function profileMemberSince(value: string | null | undefined) {
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? memberMonth.format(date) : null;
 }
 
 export function profileTags(value: string | null | undefined) {
@@ -80,7 +80,6 @@ export function toPublicProfile(profile: VisibleProfile, isStaff = false, now = 
     const isProvider = role === "job_provider";
     const fullName = clean(profile.full_name);
     const companyName = isProvider ? clean(profile.company_name) : null;
-    const createdAt = profile.created_at ? new Date(profile.created_at) : null;
 
     return {
         id: profile.id,
@@ -90,9 +89,8 @@ export function toPublicProfile(profile: VisibleProfile, isStaff = false, now = 
         roleLabel: isProvider ? "Jobanbieter" : role === "job_seeker" ? "Jobsuchend" : "JobBridge-Profil",
         avatarUrl: clean(profile.avatar_url),
         bio: clean(profile.bio),
-        location: [clean(profile.city), countryName(profile.country)].filter(Boolean).join(", ") || null,
-        memberSince: createdAt && !Number.isNaN(createdAt.getTime())
-            ? new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "Europe/Berlin" }).format(createdAt) : null,
+        location: clean(profile.city),
+        memberSince: profileMemberSince(profile.created_at),
         ageYears: isProvider ? null : profileAgeYears(profile, now),
         skills: isProvider ? [] : profileTags(profile.skills),
         interests: isProvider ? [] : profileTags(profile.interests),

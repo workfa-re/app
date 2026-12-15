@@ -15,12 +15,14 @@ export default async function ProfilePage() {
         profile.account_type === "job_seeker" ? expertise() : null,
     ]);
 
-    const lastSignInAt = session.user.last_sign_in_at;
-
     return (
         <ProfileEditForm
             key={profile.id}
-            profile={{ ...profile, email: session.user.email ?? profile.email }}
+            profile={{
+                ...profile,
+                email: session.user.email ?? profile.email,
+                availability_note: profile.account_type === "job_provider" ? profile.availability_note : null,
+            }}
             pendingEmail={session.user.email_change_sent_at ? session.user.new_email : undefined}
             expertData={expertData}
             isStaff={systemRoles.length > 0}
@@ -30,7 +32,6 @@ export default async function ProfilePage() {
             guardianLoadError={guardianResult.error ?? null}
             wardsLoadError={wardsResult.error ?? null}
             emailConfirmed={Boolean(session.user.email_confirmed_at)}
-            lastLogin={lastSignInAt ? { created_at: lastSignInAt } : null}
         />
     );
 }

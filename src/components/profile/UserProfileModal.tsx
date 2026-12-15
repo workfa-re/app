@@ -4,6 +4,7 @@ import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@
 import { ArrowLeft, CalendarDays, Eye, MapPin, ShieldCheck, UserRound, X } from "lucide-react";
 import { Fragment, useId, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
+import { StaffBadge } from "@/components/ui/StaffBadge";
 import { toPublicProfile, type VisibleProfile } from "./public-profile";
 import styles from "./UserProfileModal.module.css";
 import { ChatMuteControl, type ProfileChat } from "./ChatMuteControl";
@@ -66,7 +67,7 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                         {visible.personName && <p className={styles.personName}>{visible.personName}</p>}
                                         <div className={styles.badges}>
                                             <p className={styles.role}>{visible.roleLabel}</p>
-                                            {visible.isStaff && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />JobBridge-Team</p>}
+                                            {visible.isStaff && <StaffBadge />}
                                             {visible.isVerifiedProvider && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />Adresse geprüft</p>}
                                         </div>
                                     </div>
@@ -77,8 +78,8 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                         <dd>{visible.location}</dd>
                                     </div>}
                                     {visible.memberSince && <div>
-                                        <dt><CalendarDays size={17} strokeWidth={1.6} aria-hidden="true" /><span className={styles.srOnly}>Mitglied seit</span></dt>
-                                        <dd>Dabei seit {visible.memberSince}</dd>
+                                        <dt><CalendarDays size={17} strokeWidth={1.6} aria-hidden="true" /><span className={styles.srOnly}>Mitgliedschaft</span></dt>
+                                        <dd>Mitglied seit {visible.memberSince}</dd>
                                     </div>}
                                     {visible.ageYears !== null && <div>
                                         <dt><UserRound size={17} strokeWidth={1.6} aria-hidden="true" /><span className={styles.srOnly}>Alter</span></dt>

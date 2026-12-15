@@ -1,0 +1,34 @@
+.badge {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 5px;
+    min-height: 23px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #1048a6;
+    background: linear-gradient(160deg, #f3f8ff, #e1edff);
+    box-shadow: inset 0 0 0 1px rgb(26 92 200 / .12), inset 0 2px 1px rgb(255 255 255 / .8);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -.012em;
+    line-height: 1.35;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.mark {
+    width: 17px;
+    height: 11px;
+    background: #1362fa;
+    mask: url(/brand/jobbridge-mark-compact.png) center / contain no-repeat;
+}
+:global(.dark) .badge {
+    color: #c3dbff;
+    background: linear-gradient(160deg, rgb(92 155 255 / .19), rgb(73 138 255 / .09));
+    box-shadow: inset 0 0 0 1px rgb(147 191 255 / .18);
+}
+:global(.dark) .mark { background: #91baff; }
+@media (forced-colors: active) {
+    .badge { border: 1px solid CanvasText; color: CanvasText; }
+    .mark { background: CanvasText; forced-color-adjust: none; }
+}

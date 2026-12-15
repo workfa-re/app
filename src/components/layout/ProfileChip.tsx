@@ -184,7 +184,7 @@ export function ProfileChip({ profile, className, isStaff, accountEmail }: Profi
                         <div className={styles.identity} role="presentation">
                             <div className={styles.identityHeading}>
                                 <p className={styles.name}>{name}</p>
-                                {isStaff && <StaffBadge className={styles.staffBadge} />}
+                                {isStaff && <StaffBadge compact />}
                             </div>
                             <p className={styles.email}>{accountEmail || "Keine E-Mail hinterlegt"}</p>
                             <div className={styles.role}>

@@ -37,6 +37,9 @@ try {
   const receipt=await json(service(`SELECT public.demo_seed_session(${args([visit.id,JSON.stringify(identities)])}::jsonb)`));
   check(receipt.counts,{profiles:5,shared_regions:2,guardian_relationships:2,guardian_consents:2,jobs:14,applications:8,messages:24,engagements:4,agreements:4,appointments:5,application_events:15,notifications:14},'existing scenario counts are preserved');
   check(receipt.template_version,'workfare-family-purpose-v3','future seed records the purpose-account scenario');
+  check(await json(`SELECT json_build_array(count(*) FILTER (WHERE account_type='job_seeker' AND availability_note IS NULL),
+    count(*) FILTER (WHERE account_type='job_provider' AND availability_note IS NOT NULL))
+    FROM profiles WHERE id IN (${args(Object.values(identities))})`),[2,2],'only providers have availability notes');
   const context=await json(actor(identities.guardian,'SELECT public.get_guardian_access_context(NULL)'));
   check(context.workspace.access,'family_only','Sam starts with only the family workspace');
   check(context.relationships.length,2,'both generated family relationships are retained');
@@ -49,6 +52,20 @@ try {
   visits.push({visit,identities,receipt});
  }
  const [first,second]=visits;
+ // Recreate pre-migration notes only inside the disposable schema copy.
+ const cleanup=await readFile(new URL('../../infrastructure/database/migrations/20261215221927_remove_seeker_availability.sql',import.meta.url),'utf8');
+ await execute(`ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_seeker_no_availability;
+   UPDATE public.profiles SET availability_note='Mittwochs' WHERE account_type='job_seeker';`);
+ const snapshot=`SELECT jsonb_agg(jsonb_build_array(id,account_type,availability_note) ORDER BY id) FROM public.profiles`;
+ const original=await json(snapshot);
+ check(original.filter(([,role,note])=>role==='job_seeker' && note!==null).length,4,'legacy fixture has four seeker notes');
+ await execute(`BEGIN;${cleanup}ROLLBACK;`);
+ check(await json(snapshot),original,'a rolled back cleanup restores all notes');
+ await execute(cleanup);
+ check(await json(snapshot),original.map(([id,role,note])=>[id,role,role==='job_seeker'?null:note]),'cleanup preserves all other accounts and provider notes');
+ const noteUpdate=(id,value)=>actor(id,`UPDATE public.profiles SET availability_note=${quote(value)} WHERE id=${quote(id)} RETURNING to_json(availability_note)`);
+ await assert.rejects(execute(noteUpdate(first.identities.seeker,'Samstags')),/profiles_seeker_no_availability/);
+ check(await json(noteUpdate(first.identities['private-provider'],'Samstags')),'Samstags','providers can still change their note');
  const own=await json(actor(first.identities.guardian,'SELECT public.get_guardian_access_context(NULL)'));
  check(own.relationships.every(item=>[first.identities.seeker,first.identities['peer-seeker']].includes(item.childId)),true,'parent cannot see another generated visit family');
  const before=await json(`SELECT jsonb_agg(to_jsonb(c) ORDER BY id) FROM guardian_consents c WHERE linked_guardian_id=${quote(first.identities.guardian)}`);

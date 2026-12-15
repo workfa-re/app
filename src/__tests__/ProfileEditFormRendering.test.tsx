@@ -48,8 +48,13 @@ beforeEach(() => { state.search = ""; state.preview = null; });
 describe("own profile overview and editing contract", () => {
     it("starts as a readable overview with inline edit entries and no editable fields or save action", () => {
         const html = renderProfile();
-        expect(html).toContain('aria-label="Dein Konto"');
-        for (const name of ["Adresse", "Öffentliches Profil", "E-Mail", "Verfügbarkeit"]) {
+        expect(html).toContain('aria-labelledby="private-profile-heading"');
+        expect(text(html).match(/Anna Schneider/g)).toHaveLength(1);
+        expect(text(html).match(/Mitglied seit April 2026/g)).toHaveLength(1);
+        for (const removed of ["Dein Konto", "Vollständiger Name", "Land", "Deutschland", "Letzte Anmeldung", "Verfügbarkeit", seeker.availability_note]) {
+            expect(html).not.toContain(removed);
+        }
+        for (const name of ["Adresse", "Öffentliches Profil", "E-Mail"]) {
             expect(html).toContain(`aria-label="${name} bearbeiten"`);
         }
         expect(html).toContain("Öffentliche Vorschau");
@@ -67,13 +72,29 @@ describe("own profile overview and editing contract", () => {
         expect(html).not.toContain('aria-label="Profilabschnitte"');
     });
 
-    it("keeps contact, full address and availability out of the public card", () => {
+    it("marks only staff and hides a missing membership date", () => {
+        expect(renderProfile()).not.toContain("Offizielles JobBridge-Team");
+        const html = renderProfile({ isStaff: true, profile: { ...seeker, created_at: "invalid" } });
+        expect(section(html, "public-profile-heading")).toContain('title="Offizielles JobBridge-Team"');
+        expect(html).not.toContain("Mitglied seit");
+    });
+
+    it("retains the private availability editor only for providers", () => {
+        const html = renderProfile({ profile: provider });
+        const personal = section(html, "private-profile-heading");
+        expect(personal).toContain('aria-label="Verfügbarkeit bearbeiten"');
+        expect(personal).toContain(seeker.availability_note);
+        expect(section(html, "public-profile-heading")).not.toContain(seeker.availability_note);
+        expect(html).not.toContain("Letzte Anmeldung");
+    });
+
+    it("keeps contact and full address out of the public card", () => {
         const html = renderProfile();
         const publicCard = text(section(html, "public-profile-heading"));
         const privateCard = section(html, "private-profile-heading");
         expect(publicCard).toContain("Ich helfe gerne im Garten.");
         expect(publicCard).toContain("Gartenarbeit");
-        for (const privateValue of [seeker.email, seeker.street, seeker.house_number, seeker.zip, seeker.availability_note]) {
+        for (const privateValue of [seeker.email, seeker.street, seeker.house_number, seeker.zip]) {
             expect(publicCard).not.toContain(privateValue);
             expect(privateCard).toContain(privateValue);
         }
@@ -83,7 +104,7 @@ describe("own profile overview and editing contract", () => {
         expect(privateCard).not.toContain("<details");
     });
 
-    it("supports the seeker location deep link with one save bar and private availability", () => {
+    it("supports the seeker location deep link with only the location save bar", () => {
         state.search = "focus=location";
         const html = renderProfile();
         expect(html).not.toContain("<textarea");
@@ -126,7 +147,7 @@ describe("own profile overview and editing contract", () => {
         renderProfile();
         expect(state.preview).toMatchObject({ preview: true, isDraft: false, profile: { city: "Rheinbach" } });
         const visible = toPublicProfile(state.preview!.profile as Parameters<typeof toPublicProfile>[0]);
-        expect(visible.location).toBe("Rheinbach, Deutschland");
+        expect(visible.location).toBe("Rheinbach");
         const previewInput = state.preview!.profile;
         for (const key of ["email", "street", "house_number", "birthdate", "zip", "lat", "lng", "availability_note"]) {
             expect(previewInput).not.toHaveProperty(key);
@@ -218,7 +239,8 @@ describe("profile trust and linked accounts", () => {
         expect(company).toContain("Ansprechperson");
         expect(company).toContain("office@example.invalid");
         const empty = text(renderProfile({ profile: { ...provider, full_name: null, email: undefined, city: null, street: null, house_number: null, zip: null, bio: null, availability_note: null, provider_verification_status: "none", provider_verified_at: null }, guardians: [] }));
-        expect(empty).toContain("Dein Konto");
+        expect(empty).toContain("Persönliche Daten");
+        expect(empty).not.toContain("Dein Konto");
         expect(empty).toContain("Nicht hinterlegt");
         expect(empty).not.toContain("Adresse geprüft");
     });
