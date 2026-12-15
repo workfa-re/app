@@ -1,4 +1,5 @@
 "use client";
+import { CategoryArtwork } from "@/components/jobs/CategoryArtwork";
 
 import { ChatCallButton } from "@/components/calls/ChatCalls";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -13,7 +14,6 @@ import {
     CheckCircle2,
     Clock3,
     Flag,
-    BriefcaseBusiness,
     Info,
     MessageCircleWarning,
     RotateCcw,
@@ -1138,7 +1138,7 @@ export function ApplicationChat({
                         setDetailsOpen(true);
                     }} />
                     <button ref={detailsTriggerRef} type="button" className="activity-details-button" data-job-active={conversationState === "open" && isPrimary && WRITABLE_ACTIVITY_STATUSES.has(status)} onClick={() => { appointmentTargetGenerationRef.current++; setPaymentFocus(null); setAppointmentFocusKey(0); setSearchOpen(false); setDetailsOpen(true); }} aria-expanded={detailsOpen} aria-label="Jobdetails und Aktionen öffnen" title="Jobdetails und Aktionen">
-                        <BriefcaseBusiness size={19} aria-hidden="true" />
+                        <CategoryArtwork categoryId={liveApplication?.job?.category} className="chat-job-drawing" />
                     </button>
                 </div>
             </header>

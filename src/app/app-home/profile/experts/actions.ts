@@ -1,0 +1,52 @@
+"use server";
+import sharp from "sharp";
+import { revalidatePath } from "next/cache";
+import { expertise } from "@/lib/experts.server";
+import { isSubject, levels, subjectIds, type Expertise } from "@/lib/experts";
+
+export async function saveExpertise(input: {
+    subjects: string[];
+    method: "call" | "certificate";
+    level: number;
+    image?: string;
+}): Promise<Expertise> {
+    if (
+        !Array.isArray(input?.subjects) ||
+        !input.subjects.length ||
+        input.subjects.length > subjectIds.length ||
+        !input.subjects.every(isSubject)
+    )
+        return { error: "invalid" };
+    let image: string | undefined;
+    if (input.method === "certificate") {
+        if (!input.image || input.image.length > 800000 || typeof input.image !== "string")
+            return { error: "image" };
+        try {
+            const source = sharp(Buffer.from(input.image, "base64"), { limitInputPixels: 5_000_000 });
+            const meta = await source.metadata();
+            if (meta.format !== "jpeg" || (meta.pages ?? 1) !== 1) return { error: "image" };
+            const clean = await source
+                .rotate()
+                .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+                .jpeg({ quality: 84 })
+                .toBuffer();
+            if (clean.length > 600000) return { error: "image" };
+            image = clean.toString("base64");
+        } catch {
+            return { error: "image" };
+        }
+    } else if (input.method !== "call" || !levels.includes(input.level)) return { error: "invalid" };
+    const result = await expertise("submit", {
+        subjects: input.subjects,
+        method: input.method,
+        level: input.level,
+        image,
+    });
+    if (!result.error) revalidatePath("/app-home/profile", "layout");
+    return result;
+}
+export async function withdrawExpertise(id: string): Promise<Expertise> {
+    const result = await expertise("withdraw", { id });
+    if (!result.error) revalidatePath("/app-home/profile", "layout");
+    return result;
+}

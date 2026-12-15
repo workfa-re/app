@@ -21,6 +21,7 @@ export type JobDraftData = {
         isDefault?: boolean;
     };
     category?: string;
+    tutor?: {subject:string;level:string};
     paymentType?: string;
     jobKind?: "one_time" | "recurring";
     recurrenceRule?: "weekly" | "biweekly" | "monthly" | "flexible";

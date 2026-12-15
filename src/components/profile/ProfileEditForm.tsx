@@ -21,9 +21,12 @@ import { ProviderVerificationModal } from "./ProviderVerificationModal";
 import { GuardianConsentModal } from "@/components/GuardianConsentModal";
 import { getGuardians, getWards, type LinkedAccount } from "@/app/actions/guardian";
 import { buildProfileUpdate, createProfileDraft, type ProfileDraft } from "./profile-form";
+import { ExpertEntry } from "@/components/experts/ExpertEntry";
+import type { Expertise } from "@/lib/experts";
 import styles from "./ProfileEditForm.module.css";
 
 type ProfileEditFormProps = {
+    expertData?: Expertise | null;
     profile: Profile;
     className?: string;
     isStaff?: boolean;
@@ -47,7 +50,7 @@ function tags(value: string) {
     return [...new Set(value.split(",").map(part => part.trim()).filter(Boolean))];
 }
 
-export function ProfileEditForm({ profile, className, isStaff = false, guardians = [], guardianAccess = null, wards = [], guardianLoadError = null, wardsLoadError = null, emailConfirmed = false, lastLogin = null }: ProfileEditFormProps) {
+export function ProfileEditForm({ profile, expertData, className, isStaff = false, guardians = [], guardianAccess = null, wards = [], guardianLoadError = null, wardsLoadError = null, emailConfirmed = false, lastLogin = null }: ProfileEditFormProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [avatarURL, setAvatarURL] = useState(profile.avatar_url ?? null);
@@ -181,6 +184,7 @@ export function ProfileEditForm({ profile, className, isStaff = false, guardians
             </aside>
             <form className={styles.form} onSubmit={save} aria-label="Dein Profil bearbeiten">
                 <fieldset disabled={saving} className={styles.fields}>
+                    {expertData && !editing && <ExpertEntry data={expertData}/>}
                     <section className={styles.panel} aria-labelledby="public-profile-heading">
                         <div className={styles.sectionHeading}><h2 id="public-profile-heading">Öffentliches Profil</h2><span className={styles.visibility}><Eye aria-hidden="true" />Für andere sichtbar</span></div>
                         {editing ? <div className={styles.formGrid}>

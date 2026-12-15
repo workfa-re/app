@@ -1,4 +1,5 @@
 "use client";
+import { TutorFields } from "@/components/experts/Tutoring";
 
 import { JobPhotoPicker } from "./JobPhotoPicker";
 import { createJob, type CreateJobActionState } from "@/app/app-home/offers/actions";
@@ -89,6 +90,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [wage, setWage] = useState("");
+    const [tutor, setTutor] = useState({subject:"",level:""});
     const [categoryId, setCategoryId] = useState<string>("");
     const [paymentType, setPaymentType] = useState<PaymentType>("hourly");
     const [useCustomLocation, setUseCustomLocation] = useState(!defaultLocation);
@@ -136,6 +138,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
             if (draft.title) setTitle(draft.title);
             if (draft.description) setDescription(draft.description);
             if (draft.wage) setWage(draft.wage);
+            if (draft.tutor) setTutor(draft.tutor);
             if (draft.category) setCategoryId(draft.category);
             if (draft.paymentType) setPaymentType(draft.paymentType as "hourly" | "fixed");
             if (draft.reach === "extended") setReach("extended");
@@ -161,6 +164,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
             description,
             wage,
             category: categoryId,
+            tutor,
             paymentType,
             jobKind: "one_time",
             location: useCustomLocation && location ? {
@@ -174,7 +178,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
             } : undefined,
             isDefaultLocation: !useCustomLocation,
             reach,
-        }), [title, description, wage, categoryId, paymentType, location, useCustomLocation, reach, photos, ownerId]);
+        }), [title, description, wage, categoryId, tutor, paymentType, location, useCustomLocation, reach, photos, ownerId]);
 
     // Keep the normal debounce; leaving for payment explicitly flushes it below.
     useEffect(() => {
@@ -226,7 +230,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                         </span>
                         <button
                             type="button"
-                            onClick={() => { clearDraft(); setPhotos([]); setTitle(""); setDescription(""); setWage(""); setCategoryId(""); setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation); setReach("internal_rheinbach"); setDraftSaveError(null); }}
+                            onClick={() => { clearDraft(); setPhotos([]); setTitle(""); setDescription(""); setWage(""); setCategoryId(""); setTutor({subject:"",level:""}); setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation); setReach("internal_rheinbach"); setDraftSaveError(null); }}
                             className={styles.discard}
                         >
                             <Trash2 size={12} />
@@ -283,6 +287,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                     </div>
                 </div>
 
+                {categoryId === "tutoring" && <TutorFields value={tutor} onChange={setTutor}/>}
                 <div ref={titleRef} className={cn(sectionClass, "scroll-mt-8")}>
                     <label htmlFor="title" className={fieldLabelClass}>Titel des Jobs *</label>
                     <input

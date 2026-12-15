@@ -13,13 +13,13 @@ describe("one application workspace", () => {
     });
     it("separates job discovery from messages without changing existing routes", () => {
         expect(getAppNavItems(null).slice(0, 2).map(({ label, href }) => ({ label, href }))).toEqual([
-            { label: "Jobs finden", href: "/app-home/jobs" },
+            { label: "Start", href: "/app-home/jobs" },
             { label: "Nachrichten", href: "/app-home/activities" },
         ]);
     });
     it("separates provider job management from messages", () => {
         expect(getAppNavItems({ account_type: "job_provider" } as Profile).slice(0, 2).map(({ label, href }) => ({ label, href }))).toEqual([
-            { label: "Meine Jobs", href: "/app-home/offers" },
+            { label: "Start", href: "/app-home/offers" },
             { label: "Nachrichten", href: "/app-home/activities" },
         ]);
     });

@@ -154,7 +154,7 @@ export default async function ActivityPage({
                 *,
                 job:jobs!inner(
                     id, title, description, status, posted_by, wage_hourly, payment_type,
-                    public_location_label, category, job_kind, recurrence_rule,
+                    public_location_label, category, tutor_subject, tutor_level, job_kind, recurrence_rule,
                     continuity_preferred, completed_at
                 )
             `)

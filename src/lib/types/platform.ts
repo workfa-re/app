@@ -58,6 +58,9 @@ export type JobsListItem = {
     is_staff?: boolean;
   } | null;
   category?: string | null;
+  tutor_subject?: string | null;
+  tutor_level?: number | null;
+  expertEligible?: boolean;
   address_reveal_policy?: string | null;
   application_status?: ApplicationStatus | null;
   application_id?: string | null;

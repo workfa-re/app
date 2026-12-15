@@ -1,3 +1,4 @@
+import { ExpertBadge } from "@/components/experts/Tutoring";
 import { requireCompleteProfile } from "@/lib/auth";
 import { getJobByIdService } from "@/lib/services/jobs";
 import { redirect } from "next/navigation";
@@ -95,7 +96,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
             <article>
                 <div className={styles.scroll}>
                 <header className={styles.header}>
-                    <div className={styles.eyebrow}><span>{category?.label || "Sonstiges"}</span><span>{statusInfo.label}</span></div>
+                    <div className={styles.eyebrow}>{job.category==="tutoring" ? <ExpertBadge scope={job}/> : <span>{category?.label || "Sonstiges"}</span>}<span>{statusInfo.label}</span></div>
                     <div className={styles.titleRow}><h1 className={styles.title}>{job.title}</h1><p className={styles.compensation}><span className={styles.amount}>{compensation.amount || "Vergütung offen"}</span>{compensation.amount && <span className={styles.unit}>{compensation.unit}</span>}</p></div>
                     <div className={styles.facts}><span><Clock size={16} aria-hidden="true" />{jobKindLabel}</span><span><MapPin size={16} aria-hidden="true" />{job.public_location_label || "Ort nicht angegeben"}</span><span><Globe2 size={16} aria-hidden="true" />{reachLabel}</span>{Number.isFinite(new Date(job.created_at).getTime()) && <span><Calendar size={16} aria-hidden="true" />Erstellt am {formatDate(job.created_at)}</span>}</div>
                 </header>

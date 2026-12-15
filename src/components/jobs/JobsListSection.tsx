@@ -33,7 +33,7 @@ export const JobsListSection = memo(function JobsListSection({
 }: SectionProps) {
     return (
         <div className={cn("jobs-section space-y-6", hiddenOnMobile ? "hidden lg:block" : "")}>
-            <div className="jobs-section-heading-row flex items-center">
+            {title && <div className="jobs-section-heading-row flex items-center">
                 <h2 className={cn(styles.sectionHeading, "jobs-section-heading flex min-w-0 items-center gap-2.5 text-2xl font-bold tracking-[-0.01em]", isWhiteTitle ? "text-white" : colorClass)}>
                     {Icon && (
                         <div className={cn("jobs-section-icon rounded-lg border p-2", isWhiteTitle ? "border-white/10 bg-white/10 text-indigo-400" : "border-white/10 bg-white/5")}>
@@ -42,7 +42,7 @@ export const JobsListSection = memo(function JobsListSection({
                     )}
                     <span className="truncate">{title}</span>
                 </h2>
-            </div>
+            </div>}
 
             <div className={cn(styles.list, "jobs-card-grid")}>
                 {jobs.length === 0 ? (

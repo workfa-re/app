@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowDownToLine, ArrowRight, ArrowUpRight, ChevronRight, FileClock, FileText, RefreshCw, WalletCards } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
@@ -123,6 +124,7 @@ function FirstEarnings({ summary }: { summary: RecipientPaymentSummary }) {
 export function RecipientOverviewView({ summary, loading, error, onRetry, compact = false, busy = false }: ViewProps) {
     const funds = summary?.funds;
     return <section className={`${styles.surface}${compact ? ` ${styles.compact}` : ""}`} aria-label={compact ? "Deine Vergütung mit JobBridge Pay" : "Deine Zahlungsübersicht"} aria-busy={loading} onPointerMove={followGlassPointer}>
+        {compact && <Image className={styles.sketch} unoptimized src="/illustrations/pay-bridge.svg" width={360} height={134} alt="" />}
         <div className={styles.heading}>
             {compact ? <div className={styles.brand}><span className={`app-glass-control ${styles.brandIcon}`} aria-hidden="true"><WalletCards size={17} strokeWidth={1.5} /></span><div className={styles.brandText}><PayWordmark />{summary && <PaymentEnvironment kind={summary.kind} compact className={styles.environment} />}</div></div>
                 : <h2 className={styles.title}>Deine Zahlungsübersicht</h2>}
@@ -138,6 +140,13 @@ export function RecipientOverviewView({ summary, loading, error, onRetry, compac
                     {!compact && <><div><dt>In Bearbeitung</dt><dd><Amount value={funds?.pendingCents} /></dd></div>
                         <div><dt>Bereits ausgezahlt</dt><dd><Amount value={summary.payouts?.paidOutCents} /></dd></div></>}
                 </dl>
+                {compact && !funds && summary.fundsUnavailableReason && <Link href="/app-home/settings/payments" className={styles.compactNote}>
+                    {summary.fundsUnavailableReason === "recipient_setup_required" ? "Auszahlkonto einrichten"
+                        : summary.fundsUnavailableReason === "minor_review_required" ? "Freigabe für Auszahlungen prüfen"
+                        : summary.fundsUnavailableReason === "local_simulation" ? "Vorschau ohne Bankguthaben"
+                        : "Guthaben derzeit nicht verfügbar"}
+                    <ArrowRight size={15} aria-hidden="true"/>
+                </Link>}
                 {!compact && <>
                     {!!funds && funds.pendingCents > 0 && <p className={styles.note}>{funds.pendingAvailableAt
                         ? <>Beträge in Bearbeitung: voraussichtlich auszahlbar am <time dateTime={funds.pendingAvailableAt}>{date.format(new Date(funds.pendingAvailableAt))}</time>.</>

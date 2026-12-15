@@ -9,3 +9,7 @@
 .artwork::before, .badge::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--app-glass-rim); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 @media (prefers-reduced-transparency: reduce) { .artwork, .badge { background: var(--app-ground, Canvas); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (forced-colors: active) { .artwork, .badge { background: Canvas; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } .artwork::before, .badge::before { display: none; } }
+.artwork:not([data-photo]) {background:transparent;box-shadow:none;backdrop-filter:none}
+.artwork:not([data-photo])::before {display:none}
+:global(.dark) .symbol img {filter:invert(1) hue-rotate(177deg) saturate(.7)}
+:global(.app-shell .activity-details-button) .artwork {width:32px;height:32px;flex-basis:32px;border-radius:0}

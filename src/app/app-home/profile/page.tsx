@@ -1,3 +1,4 @@
+import { expertise } from "@/lib/experts.server";
 import { requireCompleteProfile } from "@/lib/auth";
 import { ProfileEditForm } from "@/components/profile/ProfileEditForm";
 import { getGuardians, getWards } from "@/app/actions/guardian";
@@ -7,13 +8,14 @@ export const metadata = { title: "Mein Profil" };
 
 export default async function ProfilePage() {
     const { profile, session, systemRoles } = await requireCompleteProfile();
-    const [guardianResult, wardsResult, guardianAccess] = await Promise.all([getGuardians(), getWards(), getGuardianApplicationAccess()]);
+    const [guardianResult, wardsResult, guardianAccess, expertData] = await Promise.all([getGuardians(), getWards(), getGuardianApplicationAccess(), profile.account_type==="job_seeker" ? expertise() : null]);
 
     const lastSignInAt = session.user.last_sign_in_at;
 
     return (
         <ProfileEditForm
             profile={profile}
+            expertData={expertData}
             isStaff={systemRoles.length > 0}
             guardians={guardianResult.guardians ?? []}
             guardianAccess={guardianAccess}

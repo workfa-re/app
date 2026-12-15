@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Dialog, Transition } from "@headlessui/react";
-import { X, Send, Lock, AlertTriangle, CheckCircle2, WalletCards } from "lucide-react";
+import { Dialog } from "@headlessui/react";
+import { ArrowLeft, Send, Lock, AlertTriangle, CheckCircle2, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
 import styles from "./JobApplicationModal.module.css";
 import { applyToJob } from "@/app/app-home/jobs/actions";
@@ -14,8 +14,8 @@ import { getActivityConversationHref } from "@/lib/activity/navigation";
 import { getRecipientSettingsHref } from "@/lib/payments/recipient-return-path";
 import type { RecipientApplicationGate } from "@/lib/payments/recipient-types";
 
-interface JobApplicationModalProps {
-    isOpen: boolean;
+interface JobApplicationPanelProps {
+    onLoading: (loading:boolean)=>void;
     onClose: () => void;
     jobTitle: string;
     jobId: string;
@@ -24,7 +24,7 @@ interface JobApplicationModalProps {
     recipientGate?: RecipientApplicationGate | null;
 }
 
-export function JobApplicationModal({ isOpen, onClose, jobTitle, jobId, canApply, guardianStatus, recipientGate }: JobApplicationModalProps) {
+export function JobApplicationPanel({ onLoading, onClose, jobTitle, jobId, canApply, guardianStatus, recipientGate }: JobApplicationPanelProps) {
     const router = useRouter();
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
@@ -47,12 +47,11 @@ export function JobApplicationModal({ isOpen, onClose, jobTitle, jobId, canApply
     };
 
     useEffect(() => {
-        if (!isOpen) return;
         const frameId = requestAnimationFrame(() => {
             endPerfMark("job-apply-open");
         });
         return () => cancelAnimationFrame(frameId);
-    }, [isOpen]);
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -63,6 +62,8 @@ export function JobApplicationModal({ isOpen, onClose, jobTitle, jobId, canApply
         }
         if (needsPayout) return;
 
+        if (loading) return;
+        onLoading(true);
         setLoading(true);
         setError(null);
         startPerfMark("job-apply-submit");
@@ -96,145 +97,106 @@ export function JobApplicationModal({ isOpen, onClose, jobTitle, jobId, canApply
             endPerfMark("job-apply-submit");
             setError("Die Bewerbung konnte nicht gespeichert werden. Bitte versuche es erneut.");
         } finally {
+            onLoading(false);
             setLoading(false);
         }
     };
 
     return (
         <>
-            <Transition appear show={isOpen} as={Fragment}>
-                <Dialog as="div" className={"app-portal-surface " + styles.root} onClose={handleClose}>
-                    <Transition.Child
-                        as={Fragment}
-                        enter="ease-out duration-240 motion-reduce:duration-0"
-                        enterFrom="opacity-0"
-                        enterTo="opacity-100"
-                        leave="ease-in duration-160 motion-reduce:duration-0"
-                        leaveFrom="opacity-100"
-                        leaveTo="opacity-0"
-                    >
-                        <div className={styles.backdrop} />
-                    </Transition.Child>
+            <div className={styles.application}>
+                <button type="button" className={styles.back} onClick={handleClose} disabled={loading} autoFocus>
+                    <ArrowLeft size={17} aria-hidden="true"/> Jobdetails
+                </button>
+                {submissionOutcome ? (
+                    <div className={styles.success} role="status" aria-live="polite">
+                        <div className={styles.successMark}>
+                            <CheckCircle2 size={32} aria-hidden="true" />
+                        </div>
+                        <Dialog.Title as="h2" className={styles.title}>
+                            Job für dich reserviert
+                        </Dialog.Title>
+                        <p className={styles.copy}>
+                            Deine Bewerbung ist gespeichert. Das Gespräch mit dem Anbieter öffnet sich jetzt.
+                        </p>
+                        <Link href={submissionOutcome.href} className={styles.submit}>Gespräch öffnen</Link>
+                    </div>
+                ) : (
+                    <>
+                        <Dialog.Title
+                            as="h2"
+                            className={styles.title}
+                        >
+                            {needsPayout ? "Auszahlung einrichten" : "Deine Bewerbung"}
+                        </Dialog.Title>
+                        <p className={styles.jobTitle}>
+                            {jobTitle}
+                        </p>
+                        {needsPayout && <p className={styles.copy}>Hinterlege dein Auszahlkonto. Danach kommst du zu diesem Job zurück und kannst dich bewerben.</p>}
 
-                    <div className={styles.viewport}>
-                        <div className={styles.positioner}>
-                            <Transition.Child
-                                as={Fragment}
-                                enter="ease-out duration-240 motion-reduce:duration-0"
-                                enterFrom="opacity-0 translate-y-3"
-                                enterTo="opacity-100 translate-y-0"
-                                leave="ease-in duration-160 motion-reduce:duration-0"
-                                leaveFrom="opacity-100 translate-y-0"
-                                leaveTo="opacity-0 translate-y-2"
-                            >
-                                <Dialog.Panel className={styles.panel}>
-                                    <div className={styles.closePosition}>
-                                        <button
-                                            type="button"
-                                            onClick={handleClose}
-                                            disabled={loading}
-                                            aria-label="Bewerbungsfenster schließen"
-                                            className={styles.close}
-                                        >
-                                            <X size={20} />
-                                        </button>
-                                    </div>
+                        {!hasGuardianAccess && (
+                            <div className={styles.notice}>
+                                <AlertTriangle className={styles.noticeIcon} size={18} />
+                                <div className="text-sm">
+                                    <h4 className={styles.noticeTitle}>Bestätigung & Jugendschutz</h4>
+                                    <p className={styles.copy}>
+                                        Du benötigst die Bestätigung eines Erziehungsberechtigten, bevor du dich bewerben kannst.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
-                                    {submissionOutcome ? (
-                                        <div className={styles.success} role="status" aria-live="polite">
-                                            <div className={styles.successMark}>
-                                                <CheckCircle2 size={32} aria-hidden="true" />
-                                            </div>
-                                            <Dialog.Title as="h2" className={styles.title}>
-                                                Job für dich reserviert
-                                            </Dialog.Title>
-                                            <p className={styles.copy}>
-                                                Deine Bewerbung ist gespeichert. Das Gespräch mit dem Anbieter öffnet sich jetzt.
-                                            </p>
-                                            <Link href={submissionOutcome.href} className={styles.submit}>Gespräch öffnen</Link>
-                                        </div>
-                                    ) : (
+                        <form onSubmit={handleSubmit} className={styles.form}>
+                            {hasGuardianAccess && !needsPayout && (
+                                <div>
+                                    <label htmlFor="message" className={styles.label}>
+                                        Deine Nachricht (optional)
+                                    </label>
+                                    <textarea
+                                        id="message"
+                                        rows={5}
+                                        className={styles.textarea}
+                                        placeholder="Hallo, ich würde gerne helfen …"
+                                        value={message}
+                                        onChange={(e) => setMessage(e.target.value)}
+                                    />
+                                </div>
+                            )}
+
+                            {error && (
+                                <p className={styles.error} role="alert">
+                                    {error}
+                                </p>
+                            )}
+
+                            <div className="pt-2">
+                                {needsPayout ? <Link href={getRecipientSettingsHref(jobId)} className={styles.submit}>
+                                    <WalletCards size={18} aria-hidden="true" />Auszahlkonto einrichten
+                                </Link> :
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className={styles.submit}
+                                    onClick={(e) => {
+                                        if (!hasGuardianAccess) {
+                                            e.preventDefault();
+                                            setShowGuardianModal(true);
+                                        }
+                                    }}
+                                >
+                                    {loading ? "Wird gespeichert..." : (
                                         <>
-                                            <Dialog.Title
-                                                as="h2"
-                                                className={styles.title}
-                                            >
-                                                {needsPayout ? "Auszahlung einrichten" : "Auf diesen Job bewerben"}
-                                            </Dialog.Title>
-                                            <p className={styles.jobTitle}>
-                                                {jobTitle}
-                                            </p>
-                                            {needsPayout && <p className={styles.copy}>Hinterlege dein Auszahlkonto. Danach kommst du zu diesem Job zurück und kannst dich bewerben.</p>}
-
-                                            {!hasGuardianAccess && (
-                                                <div className={styles.notice}>
-                                                    <AlertTriangle className={styles.noticeIcon} size={18} />
-                                                    <div className="text-sm">
-                                                        <h4 className={styles.noticeTitle}>Bestätigung & Jugendschutz</h4>
-                                                        <p className={styles.copy}>
-                                                            Du benötigst die Bestätigung eines Erziehungsberechtigten, bevor du dich bewerben kannst.
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            <form onSubmit={handleSubmit} className={styles.form}>
-                                                {hasGuardianAccess && !needsPayout && (
-                                                    <div>
-                                                        <label htmlFor="message" className={styles.label}>
-                                                            Deine Nachricht (optional)
-                                                        </label>
-                                                        <textarea
-                                                            id="message"
-                                                            rows={5}
-                                                            className={styles.textarea}
-                                                            placeholder="Hallo, ich würde gerne helfen …"
-                                                            value={message}
-                                                            onChange={(e) => setMessage(e.target.value)}
-                                                        />
-                                                    </div>
-                                                )}
-
-                                                {error && (
-                                                    <p className={styles.error} role="alert">
-                                                        {error}
-                                                    </p>
-                                                )}
-
-                                                <div className="pt-2">
-                                                    {needsPayout ? <Link href={getRecipientSettingsHref(jobId)} className={styles.submit}>
-                                                        <WalletCards size={18} aria-hidden="true" />Auszahlkonto einrichten
-                                                    </Link> :
-                                                    <button
-                                                        type="submit"
-                                                        disabled={loading}
-                                                        className={styles.submit}
-                                                        onClick={(e) => {
-                                                            if (!hasGuardianAccess) {
-                                                                e.preventDefault();
-                                                                setShowGuardianModal(true);
-                                                            }
-                                                        }}
-                                                    >
-                                                        {loading ? "Wird gespeichert..." : (
-                                                            <>
-                                                                {hasGuardianAccess ? <Send size={16} className="mr-2" /> : <Lock size={16} className="mr-2" />}
-                                                                {hasGuardianAccess ? "Bewerben und reservieren" : "Bestätigung starten"}
-                                                            </>
-                                                        )}
-                                                    </button>
-                                                    }
-                                                </div>
-                                            </form>
+                                            {hasGuardianAccess ? <Send size={16} className="mr-2" /> : <Lock size={16} className="mr-2" />}
+                                            {hasGuardianAccess ? "Bewerben und reservieren" : "Bestätigung starten"}
                                         </>
                                     )}
-                                </Dialog.Panel>
-                            </Transition.Child>
-                        </div>
-                    </div>
-                </Dialog>
-            </Transition>
-
+                                </button>
+                                }
+                            </div>
+                        </form>
+                    </>
+                )}
+            </div>
             <GuardianConsentModal
                 isOpen={showGuardianModal}
                 onClose={() => setShowGuardianModal(false)}

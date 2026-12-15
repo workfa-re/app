@@ -12,6 +12,7 @@ const testState = vi.hoisted(() => ({
     jobsListProps: null as Record<string, unknown> | null,
 }));
 
+vi.mock("@/lib/experts.server", () => ({ expertise: async () => ({ canSubmit:true,requests:[] }) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/dal/platform", () => ({
     fetchJobs: testState.fetchJobs,

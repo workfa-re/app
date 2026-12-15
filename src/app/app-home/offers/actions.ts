@@ -1,4 +1,5 @@
 "use server";
+import { readScope } from "@/lib/experts";
 
 import { hasCompleteProviderAddress } from "@/lib/provider-address";
 
@@ -155,6 +156,8 @@ export async function createJob(_prevState: CreateJobActionState, formData: Form
         continuity_preferred: formData.get("continuity_preferred") === "true",
     };
 
+    const scope = readScope(formData);
+    if (rawData.category === "tutoring" && !scope) return { status:"error",error:{message:"Bitte wähle Fach und Klassenstufe."} };
     const validated = createJobSchema.safeParse(rawData);
 
     if (!validated.success) {
@@ -213,6 +216,7 @@ export async function createJob(_prevState: CreateJobActionState, formData: Form
             wage_hourly: validated.data.wage,
             status: jobStatus,
             category: validated.data.category,
+            ...(validated.data.category === "tutoring" && scope ? scope : {}),
             payment_type: validated.data.payment_type,
             public_location_label: publicLocationLabel,
             public_lat: publicCoordinates.lat,

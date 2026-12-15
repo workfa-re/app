@@ -1,0 +1,413 @@
+.page,
+.entry,
+.tutor,
+.mark {
+    --blue: #1654cf;
+    --tint: #edf4ff;
+    --line: color-mix(in srgb, currentColor 11%, transparent);
+    --gray: var(--app-muted, #616976);
+    color: var(--app-ink, #15171b);
+}
+:global(.dark) :is(.page, .entry, .tutor, .mark) {
+    --blue: #92bdff;
+    --tint: #101c2e;
+    --gray: #b3b7be;
+    color: var(--app-ink, #fff);
+}
+.mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--blue) !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+}
+.mark svg,
+.entry svg,
+.text svg,
+.page button svg {
+    flex: none;
+}
+.page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: clamp(4px, 1vw, 12px) 22px 110px;
+    display: grid;
+    gap: 24px;
+    line-height: 1.55;
+}
+.page :is(h1, h2, p),
+.tutor p {
+    margin: 0;
+}
+.page h1 {
+    font-size: clamp(29px, 4vw, 40px);
+    font-weight: 600;
+    letter-spacing: -0.047em;
+    line-height: 1.15;
+    outline: none;
+}
+.page h2 {
+    font-size: clamp(20px, 3vw, 25px);
+    font-weight: 600;
+    letter-spacing: -0.032em;
+    line-height: 1.24;
+}
+.page :is(p, small),
+.tutor p,
+.entry span span {
+    color: var(--gray);
+    font-size: 15px;
+    line-height: 1.55;
+    font-weight: 400;
+}
+.page h1 + p {
+    margin-top: -14px;
+}
+.page small,
+.entry span span {
+    display: block;
+    font-size: 13px;
+}
+.page :is(a, button),
+.entry,
+.upload {
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.page :is(a, button, select):focus-visible,
+.entry:focus-visible,
+.upload:focus-within,
+.tutor select:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+}
+.page button:disabled {
+    opacity: 0.48;
+    cursor: default;
+}
+.entry,
+.tutor,
+.award {
+    border-radius: 24px;
+    background: var(--tint);
+    padding: clamp(18px, 3.8vw, 32px);
+}
+.entry {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+}
+.entry > span {
+    flex: 1;
+}
+.entry img {
+    width: 60px;
+    height: auto;
+}
+.entry strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 18px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+}
+.entry svg,
+.earned svg {
+    color: var(--blue);
+}
+.entry:hover,
+.page .list button:hover:not(:disabled),
+.page .choices button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--blue) 6%, var(--tint));
+}
+.tutor {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 8px;
+}
+.fields label,
+.proof label {
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 550;
+}
+.fields select,
+.page select {
+    background: var(--app-ground, Canvas);
+    color: inherit;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 450;
+}
+.award {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(92px, 18vw, 164px);
+    align-items: center;
+    gap: 12px;
+}
+.award p {
+    margin-top: 8px;
+    max-width: 38ch;
+}
+.award img {
+    width: 100%;
+    height: auto;
+    transform: rotate(6deg);
+}
+.earned {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 18px;
+}
+.earned svg {
+    margin-top: 2px;
+}
+.primary,
+.text,
+.back,
+.upload,
+.choices button,
+.soon span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+.page .primary {
+    min-height: 48px;
+    width: fit-content;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: #1455d8;
+    color: white;
+    font-size: 15px;
+    font-weight: 570;
+    letter-spacing: -0.01em;
+}
+.award .primary {
+    margin-top: 22px;
+}
+.page .primary:hover:not(:disabled) {
+    background: #0b45bc;
+}
+.text,
+.back,
+.page .options .text,
+.error button {
+    justify-self: start;
+    text-align: left;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 540;
+    min-height: 36px;
+}
+.page .text:hover,
+.back:hover,
+.options button:hover,
+.error button:hover {
+    text-decoration: underline;
+}
+.row,
+.soon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+    padding: 18px 0;
+}
+.row strong,
+.earned strong {
+    font-weight: 580;
+    font-size: 16px;
+    letter-spacing: -0.018em;
+}
+.soon {
+    color: var(--gray);
+}
+.options {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    flex-shrink: 0;
+    color: var(--gray);
+    font-size: 14px;
+}
+.options button {
+    min-height: 36px;
+}
+.row .reply {
+    font-size: 14px;
+    color: inherit;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+.page .notice,
+.error {
+    padding: 14px 18px;
+    font-size: 14px;
+    border-radius: 16px;
+    color: var(--blue);
+    background: var(--tint);
+}
+.error {
+    color: var(--danger, #b52e42);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.list,
+.choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.list button,
+.choices button {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 510;
+}
+.list button {
+    justify-content: space-between;
+    text-align: left;
+}
+.list i {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.list button[aria-pressed="true"],
+.choices button[aria-pressed="true"] {
+    color: var(--blue);
+    background: var(--tint);
+    border-color: var(--blue);
+}
+.list button[aria-pressed="true"] i {
+    background: var(--blue);
+    color: var(--tint);
+}
+.proof {
+    display: grid;
+    gap: 14px;
+    padding: clamp(19px, 4vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+}
+.proof .upload {
+    position: relative;
+    display: flex;
+    min-height: 64px;
+    color: var(--blue);
+    background: var(--tint);
+    border-radius: 15px;
+}
+.upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+.preview {
+    max-width: 100%;
+    width: 100%;
+    object-fit: contain;
+    max-height: 300px;
+}
+.bottom {
+    display: flex;
+    justify-content: flex-end;
+}
+@media (max-width: 600px) {
+    .page {
+        gap: 20px;
+        padding-inline: 20px;
+    }
+    .list {
+        gap: 8px;
+    }
+    .list button,
+    .choices button {
+        padding: 10px;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+        gap: 5px;
+    }
+    .page .primary {
+        width: 100%;
+    }
+    .list button {
+        min-height: 48px;
+        padding-block: 7px;
+    }
+    .list button span {
+        overflow-wrap: anywhere;
+    }
+    .row {
+        align-items: start;
+        gap: 7px;
+        flex-direction: column;
+    }
+    .options {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .entry {
+        padding: 16px;
+        gap: 10px;
+    }
+    .award {
+        position: relative;
+        display: block;
+    }
+    .award img {
+        position: absolute;
+        top: 15px;
+        right: 14px;
+        width: 72px;
+    }
+    .award h2,
+    .award p,
+    .earned {
+        padding-right: 76px;
+    }
+    .fields {
+        gap: 9px;
+    }
+    .fields select {
+        padding: 11px 6px;
+    }
+}
+@media (max-width: 370px) {
+    .list,
+    .fields,
+    .choices {
+        grid-template-columns: 1fr;
+    }
+}

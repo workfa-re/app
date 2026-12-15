@@ -1,5 +1,6 @@
 "use client";
 
+import { ExpertBadge } from "@/components/experts/Tutoring";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, CalendarDays, ChevronRight, Clock3, Coins, MapPin, Search, X } from "lucide-react";
@@ -11,6 +12,7 @@ import styles from "./ChatDetails.module.css";
 import { AppointmentPayment } from "@/components/payments/AppointmentPayment";
 
 type DetailJob = {
+    category?: string | null; tutor_subject?: string | null; tutor_level?: number | null;
     title?: string | null; description?: string | null; wage_hourly?: number | null;
     payment_type?: string | null; public_location_label?: string | null;
 };
@@ -162,6 +164,7 @@ export function ChatDetails({
 
                 {props.contactAction}
                 <section className={styles.jobCard} aria-labelledby={jobHeadingId}>
+                    {job.category==="tutoring" && <ExpertBadge scope={job}/>}
                     <h3 id={jobHeadingId}>{jobTitle}</h3>
                     {(!props.stage || props.stage.index < 0) && <span className={styles.status}>{props.stage?.label ?? props.statusLabel}</span>}
                     {props.stage && props.stage.index >= 0 && <>

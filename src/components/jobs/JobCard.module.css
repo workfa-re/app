@@ -76,3 +76,20 @@
 @media (prefers-contrast: more) { .card, .providerActions a { border-color: var(--card-ink, CanvasText); } }
 @media (prefers-reduced-transparency: reduce) { .card, .providerActions a { background: var(--app-ground, Canvas); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (forced-colors: active) { .card, .providerActions a { border-color: CanvasText; background: Canvas; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } .openTarget:focus-visible, .locationLink:focus-visible, .providerActions a:focus-visible { outline-color: Highlight; } .card::before, .card::after, .providerActions a::before, .providerActions a::after { display: none; } }
+.card.card {border:1px solid color-mix(in srgb,var(--card-ink) 8%,transparent);border-radius:24px;box-shadow:0 3px 12px -8px #11182714;background:var(--app-ground,#fff);padding:24px}
+.card .artwork:not([data-photo]) {background:transparent;box-shadow:none;backdrop-filter:none}
+.card .description {line-height:1.55;font-size:15px;max-width:66ch}
+.card .footer {margin-top:16px;padding-top:0;border:0}
+.card .title {letter-spacing:-.034em;font-weight:590}
+.card .amount {font-size:22px;font-weight:580}
+.card .locationPrimary {font-size:13px}
+.card .avatar {background:var(--app-accent-soft,#ebf3ff);color:var(--app-accent,#1654cf)}
+@media(hover:hover){.card.card[data-interactive="true"]:hover {border-color:color-mix(in srgb,var(--app-accent) 30%,transparent);box-shadow:0 8px 26px -16px #15365b2b}}
+@media(max-width:680px){
+ .card.card{padding:17px;border-radius:21px}
+ .card .content{column-gap:13px}
+ .card .title{font-size:18px;line-height:1.3}
+ .card .amount{font-size:19px}
+ .card .description{font-size:14px}
+ .card .footer{margin-top:12px}
+}

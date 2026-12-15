@@ -1,4 +1,5 @@
 "use server";
+import { readScope } from "@/lib/experts";
 
 import { requireCompleteProfile } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabaseServer";
@@ -60,7 +61,9 @@ export async function updateJobAction(jobId: string, formData: FormData): Promis
         }
     }
 
-    const { data: result, error } = await supabase.rpc("update_owned_job_details", {
+    const scope = parsedForm.data.category === "tutoring" ? readScope(formData) : null;
+    if (parsedForm.data.category === "tutoring" && !scope) return { success:false,error:"Bitte wähle Fach und Klassenstufe." };
+    const fields = {
         p_job_id: jobId,
         p_expected_status: existingJob.status,
         p_title: parsedForm.data.title,
@@ -77,7 +80,11 @@ export async function updateJobAction(jobId: string, formData: FormData): Promis
         p_continuity_preferred: parsedForm.data.job_kind === "recurring"
             ? parsedForm.data.continuity_preferred
             : false,
-    });
+    };
+    const {data:result,error} = scope
+        ? await supabase.rpc("save_tutoring_job",{p_fields:fields,p_subject:scope.tutor_subject,p_level:scope.tutor_level})
+        : await supabase.rpc("update_owned_job_details",fields);
+    if (error?.message.includes("TUTOR_SCOPE_LOCKED")) return {success:false,error:"Nach der ersten Bewerbung bleiben Fach und Klasse festgelegt."};
 
     if (error) {
         if (error.message.includes("one_time_jobs_only")) return { success: false, error: "Aktuell kannst du nur einmalige Jobs erstellen." };

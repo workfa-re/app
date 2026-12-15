@@ -79,7 +79,7 @@ describe("mobile bottom dock", () => {
 
         expect(markup).toContain('aria-label="Hauptnavigation"');
         expect(testState.renderedLinks.map(({ href, label }) => ({ href, label }))).toEqual([
-            { href: "/app-home/jobs", label: "Jobs finden" },
+            { href: "/app-home/jobs", label: "Start" },
             { href: "/app-home/activities", label: "Nachrichten" },
             { href: "/app-home/settings", label: "Einstellungen" },
         ]);
@@ -98,7 +98,7 @@ describe("mobile bottom dock", () => {
         expect(testState.renderedLinks[0]).toMatchObject({
             ariaCurrent: "page",
             href: "/app-home/offers",
-            label: "Meine Jobs",
+            label: "Start",
         });
     });
 
@@ -109,7 +109,7 @@ describe("mobile bottom dock", () => {
         renderDock();
 
         expect(testState.renderedLinks.find(({ ariaCurrent }) => ariaCurrent === "page")?.label)
-            .toBe("Jobs finden");
+            .toBe("Start");
         expect(testState.renderedLinks.find(({ className }) => className?.includes("is-active"))?.label)
             .toBe("Einstellungen");
     });

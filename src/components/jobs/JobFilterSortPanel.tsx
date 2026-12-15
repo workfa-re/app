@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgeCheck } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -53,8 +54,9 @@ export function JobFilterSortPanel({ isOpen, sortOption, filterState, onSortChan
         const topSpace = (anchor?.top ?? 108) - 28;
         const above = bottomSpace < 300 && topSpace > bottomSpace;
         const available = above ? topSpace : bottomSpace;
-        const panelHeight = Math.max(160, Math.min(650, available));
-        const top = above ? Math.max(16, (anchor?.top ?? 108) - panelHeight - 12)
+        const mobile = width <= 560;
+        const panelHeight = mobile ? Math.min(660, height - 32) : Math.max(160, Math.min(650, available));
+        const top = mobile ? Math.max(16, height - panelHeight - 16) : above ? Math.max(16, (anchor?.top ?? 108) - panelHeight - 12)
             : Math.max(16, Math.min((anchor?.bottom ?? 108) + 12, height - 176));
         shell.style.setProperty("--filter-left", `${Math.max(16, Math.min((anchor?.right ?? width - 16) - panelWidth, width - panelWidth - 16))}px`);
         shell.style.setProperty("--filter-top", `${top}px`);
@@ -101,6 +103,7 @@ export function JobFilterSortPanel({ isOpen, sortOption, filterState, onSortChan
         };
     }, [isOpen, positionPanel]);
 
+    const expertsOnly = filterState.categories.length === 1 && filterState.categories[0] === "tutoring";
     const toggleCategory = (id: string) => onFilterChange(current => ({
         ...current,
         categories: current.categories.includes(id) ? current.categories.filter(category => category !== id) : [...current.categories, id],
@@ -135,7 +138,12 @@ export function JobFilterSortPanel({ isOpen, sortOption, filterState, onSortChan
                         </div>)}</div>
                     </motion.fieldset>
                     <motion.section variants={reducedMotion ? undefined : SECTION_VARIANTS} aria-labelledby="filter-category-title">
-                        <h3 id="filter-category-title">Jobart</h3><div className={styles.categories}>{JOB_CATEGORIES.map(category => <button key={category.id} type="button" className={styles.chip}
+                        <button type="button" className={styles.expertToggle} role="switch" aria-checked={expertsOnly}
+                                onClick={() => onFilterChange(current => ({ ...current, categories: expertsOnly ? [] : ["tutoring"] }))}>
+                                <BadgeCheck aria-hidden="true" size={18}/> Nur Expertenjobs <span aria-hidden="true" />
+                            </button>
+                        <h3 id="filter-category-title">Jobart</h3><div className={styles.categories}>
+                            {JOB_CATEGORIES.map(category => <button key={category.id} type="button" className={styles.chip}
                             aria-pressed={filterState.categories.includes(category.id)} onClick={() => toggleCategory(category.id)}>
                             {category.label}
                         </button>)}</div>
