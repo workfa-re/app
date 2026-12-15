@@ -17,6 +17,16 @@ describe("private guardian SMTP adapter", () => {
         expect(mock.send.mock.calls[0][0]).toMatchObject({ to: "parent@example.invalid", from: "JobBridge <freigabe@example.invalid>", disableFileAccess: true, disableUrlAccess: true, headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
         expect(mock.send.mock.calls[0][0].text).toContain("\n\n"); expect(mock.close).toHaveBeenCalledOnce();
     });
+    it.each([
+        ["Workfare <freigabe@example.invalid>", "JobBridge <freigabe@example.invalid>"],
+        ['"Workfare" <freigabe@example.invalid>', "JobBridge <freigabe@example.invalid>"],
+        ["Elternteam <workfare@example.invalid>", "Elternteam <workfare@example.invalid>"],
+        ["workfare@example.invalid", "workfare@example.invalid"],
+    ])("keeps the configured mailbox when updating the display name for %s", async (from, expected) => {
+        vi.stubEnv("WORKFARE_GUARDIAN_MAIL_FROM", from);
+        await sendGuardianCode("parent@example.invalid", "12345678");
+        expect(mock.send.mock.calls[0][0].from).toBe(expected);
+    });
     it("supports a US-domain SMTP host with direct TLS on 465 without forcing the wrong region", async () => {
         vi.stubEnv("WORKFARE_GUARDIAN_SMTP_URL", "smtps://postmaster%40example.invalid:fake-password@smtp.mailgun.org:465");
         await sendGuardianReceipt("parent@example.invalid", "https://app.workfa.re/guardian/permission?receipt=private-receipt");

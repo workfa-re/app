@@ -83,11 +83,11 @@ function WaitlistContent() {
         return (
             <WaitlistShell onBack={handleBack}>
                 <OnboardingHeading
-                    title="Wähle zuerst deine Stadt."
-                    subtitle="Prüfe die Verfügbarkeit in deiner Region. Wenn JobBridge dort noch nicht gestartet ist, kannst du dich auf die Warteliste setzen lassen."
+                    title="Ort auswählen"
+                    subtitle="Für die Warteliste brauchen wir deinen Ort."
                 />
                 <Link href="/?authMode=signup" className="onboarding-primary">
-                    Stadt auswählen <ArrowRight size={20} aria-hidden="true" />
+                    Ort wählen <ArrowRight size={20} aria-hidden="true" />
                 </Link>
             </WaitlistShell>
         );
@@ -99,7 +99,7 @@ function WaitlistContent() {
                 <div role="status" className="onboarding-waitlist-success">
                     <CheckCircle2 size={32} aria-hidden="true" />
                     <OnboardingHeading
-                        title="Du stehst auf der Warteliste."
+                        title="Du stehst auf der Warteliste"
                         subtitle={`Wir melden uns per E-Mail bei dir, sobald JobBridge in ${city} startet.`}
                     />
                     <Link href="/?authMode=signup" className="onboarding-primary">Anderen Ort prüfen <ArrowRight size={20} aria-hidden="true" /></Link>
@@ -112,13 +112,13 @@ function WaitlistContent() {
         <WaitlistShell onBack={isSubmitting ? undefined : handleBack}>
             <OnboardingHeading
                 title={`Warteliste für ${city}`}
-                subtitle="JobBridge ist hier noch nicht verfügbar. Wir schicken dir eine E-Mail, sobald es losgeht."
+                subtitle="Wir schicken dir eine E-Mail, sobald JobBridge hier startet."
             />
 
             <form onSubmit={handleSubmit} className="onboarding-waitlist-form onboarding-details-form" aria-label={`Warteliste für ${city}`}>
                 <fieldset disabled={isSubmitting} aria-busy={isSubmitting} className="onboarding-waitlist-fields">
                     <div className="onboarding-field">
-                        <label htmlFor="waitlist-email">Deine E-Mail-Adresse</label>
+                        <label htmlFor="waitlist-email">E-Mail-Adresse</label>
                         <input
                             id="waitlist-email"
                             name="email"
@@ -157,7 +157,7 @@ function WaitlistContent() {
                         {isSubmitting ? (
                             <><Loader2 size={20} className="animate-spin" aria-hidden="true" /> Wird gespeichert …</>
                         ) : (
-                            <>Auf Warteliste eintragen <ArrowRight size={20} aria-hidden="true" /></>
+                            <>Eintragen <ArrowRight size={20} aria-hidden="true" /></>
                         )}
                     </button>
                 </div>

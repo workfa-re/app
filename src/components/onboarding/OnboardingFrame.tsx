@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleHelp, Headphones, Info, Route, Scale, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronRight, CircleHelp, Headphones, Info, Route, Scale, X } from "lucide-react";
 import type { OnboardingStep } from "@/lib/onboardingFlow";
 import { BRAND_SUPPORT_EMAIL } from "@/lib/constants";
 import { JobExamples } from "./JobExamples";
@@ -21,26 +21,10 @@ export function OnboardingHeading({ title, subtitle }: {
   </div>;
 }
 
-export function OnboardingChoice({ children, onClick, selected, className, disabled }: {
-  children: ReactNode;
-  onClick?: () => void;
-  selected?: boolean;
-  className?: string;
-  disabled?: boolean;
-}) {
-  return <button type="button" onClick={onClick} disabled={disabled}
-    aria-pressed={Boolean(selected)} className={`onboarding-option ${className ?? ""}`}>
-    <span className="onboarding-option-body">{children}</span>
-    <span className="onboarding-option-check" aria-hidden="true">
-      {selected && <Check size={14} />}
-    </span>
-  </button>;
-}
-
 const artwork: Partial<Record<OnboardingStep, string>> = {
   location: "nachbarschaft", auth: "post", "email-confirm": "post",
-  role: "zusammen", profile: "notizbuch", contact: "jobangebot",
-  address: "nachbarschaft", summary: "checkliste",
+  role: "zusammen", profile: "notizbuch",
+  address: "nachbarschaft",
 };
 
 const helpText: Partial<Record<OnboardingStep, string>> = {
@@ -48,8 +32,10 @@ const helpText: Partial<Record<OnboardingStep, string>> = {
   auth: "Verwende eine E-Mail-Adresse, auf die du Zugriff hast. Du brauchst sie auch, wenn du dein Passwort vergisst.",
   "email-confirm": "Schau auch im Spam-Ordner nach. Wenn du mehrere Codes angefordert hast, verwende den neuesten.",
   role: "Wähle, ob du Jobs suchst oder anbietest. Bis zum Speichern kannst du deine Wahl noch ändern.",
+  profile: "Gib deinen Vor- und Nachnamen und dein Geburtsdatum an. Das Alter bestimmt, welche Funktionen du nutzen kannst.",
+  contact: "Gib den Namen der Organisation und eine erreichbare E-Mail-Adresse an. Beschreibe kurz, welche Jobs ihr anbieten möchtet.",
   address: "Wähle deine Straße aus den Vorschlägen. Falls die Hausnummer fehlt, kannst du sie anschließend ergänzen.",
-  summary: "Über den Stift neben einem Eintrag kannst du ihn vor dem Speichern ändern.",
+  summary: "Wähle „Ändern“ neben einem Eintrag, um ihn vor dem Speichern zu bearbeiten.",
 };
 
 export function OnboardingFrame({ step, mode, children, onBack, busy, progress, view = step }: {

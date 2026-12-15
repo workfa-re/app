@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { currentMailSender } from "@/lib/brand-compat";
 
 /** Explicit transactional SMTP configuration, never an Auth-admin account workaround. */
 export function guardianMailConfigured() {
@@ -26,7 +27,7 @@ export async function sendGuardianCode(email: string, code: string) {
     const transport = guardianTransport();
     try {
         await transport.sendMail({
-            from: process.env.WORKFARE_GUARDIAN_MAIL_FROM,
+            from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""),
             to: email,
             subject: "Dein Bestätigungscode · JobBridge",
             text: `Dein Code für die Elternfreigabe lautet: ${code}\n\nEr gilt 10 Minuten. Gib ihn nur in der von dir geöffneten JobBridge-Elternfreigabe ein. Es wird kein Konto angelegt. Wenn du diese E-Mail nicht angefordert hast, ignoriere sie.`,
@@ -40,7 +41,7 @@ export async function sendGuardianReceipt(email: string, receiptUrl: string) {
     if (!guardianMailConfigured()) throw new Error("mail_unavailable");
     const transport = guardianTransport();
     try {
-        await transport.sendMail({ from: process.env.WORKFARE_GUARDIAN_MAIL_FROM, to: email,
+        await transport.sendMail({ from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""), to: email,
             subject: "Deine Elternfreigabe · JobBridge",
             text: `Deine Zustimmung zur Nutzung von JobBridge wurde hinterlegt. Es wurde kein Konto angelegt.\n\nÜber diesen persönlichen Link kannst du deine Zustimmung einsehen und jederzeit widerrufen:\n${receiptUrl}\n\nBewahre diese E-Mail auf und teile den Link nicht. Die Zustimmung umfasst keine Zahlungsfreigabe bei Stripe und keinen vollständigen Zugriff auf private Chats.`,
             disableFileAccess: true, disableUrlAccess: true,
@@ -52,7 +53,7 @@ export async function sendGuardianLinkedReceipt(email: string, childName: string
     if (!guardianMailConfigured()) throw new Error("mail_unavailable");
     const transport = guardianTransport();
     try {
-        await transport.sendMail({ from: process.env.WORKFARE_GUARDIAN_MAIL_FROM, to: email,
+        await transport.sendMail({ from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""), to: email,
             subject: "Deine Elternfreigabe · JobBridge",
             text: [
                 `Du hast die Elternfreigabe für ${childName || "dein Kind"} bei JobBridge erteilt.`,

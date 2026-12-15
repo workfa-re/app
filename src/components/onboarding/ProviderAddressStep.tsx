@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Pencil } from "lucide-react";
+import { ArrowRight, Pencil } from "lucide-react";
 import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
 import { ButtonPrimary } from "@/components/ui/ButtonPrimary";
 import { OnboardingHeading } from "./OnboardingFrame";
@@ -18,8 +18,7 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
   const [needsHouseNumber, setNeedsHouseNumber] = useState(Boolean(initialAddress && !initialAddress.houseNumber));
   const [error, setError] = useState<string | null>(null);
   return <section className="onboarding-step-panel">
-    <OnboardingHeading title={company ? "Deine Geschäftsadresse" : "Deine Adresse"}
-      subtitle="Wähle deine Adresse aus den Suchvorschlägen." />
+    <OnboardingHeading title={company ? "Geschäftsadresse" : "Deine Adresse"} />
     <form className="onboarding-details-form" onSubmit={event => {
       event.preventDefault();
       const nextError = getProviderOnboardingAddressError(address);
@@ -27,8 +26,8 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
       if (!nextError && address) onComplete(address);
     }}>
       <div className="onboarding-field">
-        {searching && <label htmlFor={fieldId}>{company ? "Geschäftsadresse" : "Wohnadresse"}</label>}
-        {searching ? <LocationAutocomplete inputId={fieldId} placeholder="Straße, Hausnummer und Ort" onboarding
+        {searching && <label htmlFor={fieldId}>Straße, Hausnummer und Ort</label>}
+        {searching ? <LocationAutocomplete inputId={fieldId} placeholder="z. B. Markt 1, Bonn" onboarding
           onInputChange={() => { setAddress(null); setError(null); }}
           onSelect={location => {
             setAddress({ street: location.address_line1, houseNumber: location.house_number || "", city: location.city,
@@ -47,7 +46,7 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
           onChange={event => { setAddress({ ...address, houseNumber: event.target.value }); setError(null); }} />
       </div>}
       {error && <p className="onboarding-location-error" role="alert">{error}</p>}
-      <div className="onboarding-details-actions"><ButtonPrimary type="submit" className="onboarding-primary" disabled={!address || searching}>Weiter</ButtonPrimary></div>
+      <div className="onboarding-details-actions"><ButtonPrimary type="submit" className="onboarding-primary" disabled={!address || searching}>Weiter <ArrowRight size={20} aria-hidden="true" /></ButtonPrimary></div>
     </form>
   </section>;
 }
