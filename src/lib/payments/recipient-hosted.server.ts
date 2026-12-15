@@ -1,4 +1,4 @@
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { PaymentFlowError, requirePaymentRuntime } from "./runtime.server";
@@ -33,14 +33,14 @@ export async function startHostedRecipient(input: { consent: unknown; returnTo?:
     if (input.returnTo !== undefined && input.returnTo !== null && returnTo === null) throw new PaymentFlowError("invalid_recipient_return_path");
     const { runtime, userId, accountRef } = await existingRecipient();
     const state = createHostedConsent(userId, accountRef, returnTo, hostedStateSecret());
-    const link = await createRecipientStripeAdapter().createHostedOnboarding(userId, accountRef, fixedUrls(await appReturnOrigin(runtime.origin), returnTo), input.operationId ?? randomUUID());
+    const link = await createRecipientStripeAdapter().createHostedOnboarding(userId, accountRef, fixedUrls(canonicalAppOrigin(runtime.origin), returnTo), input.operationId ?? randomUUID());
     return { payload: { kind: runtime.mode, ...link, requiresExternalBrowser: true as const }, cookie: state.value, maxAge: RECIPIENT_HOSTED_TTL };
 }
 
 export async function refreshHostedRecipient(cookie: string | null) {
     const { runtime, userId, accountRef } = await existingRecipient();
     const consent = readHostedConsent(cookie, userId, accountRef, hostedStateSecret());
-    const link = await createRecipientStripeAdapter().createHostedOnboarding(userId, accountRef, fixedUrls(await appReturnOrigin(runtime.origin), consent.returnTo), randomUUID());
+    const link = await createRecipientStripeAdapter().createHostedOnboarding(userId, accountRef, fixedUrls(canonicalAppOrigin(runtime.origin), consent.returnTo), randomUUID());
     // Refresh never extends the original explicit consent window.
     return { url: link.url };
 }

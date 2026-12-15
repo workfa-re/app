@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
@@ -94,7 +95,7 @@ export function useEmailResend(email: string, returnPath?: string): UseEmailRese
 
         try {
             const next = getSafeInternalRedirect(returnPath);
-            const callback = next && typeof window !== "undefined" ? new URL("/auth/callback", window.location.origin) : null;
+            const callback = next && typeof window !== "undefined" ? new URL("/auth/callback", canonicalAppOrigin(window.location.origin)) : null;
             if (callback && next) callback.searchParams.set("next", next);
             const { error: err } = await supabaseBrowser.auth.resend({
                 type: "signup",

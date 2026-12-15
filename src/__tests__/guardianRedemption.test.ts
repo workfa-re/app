@@ -31,7 +31,7 @@ describe("purpose-scoped guardian server actions",()=>{
   expect(await redeemGuardianInvitation(token,consent,receipt)).toEqual({...linked,receiptReady:true,receiptSent:true});
   expect(mock.rpc.mock.calls.map(call=>call[0])).toEqual(["redeem_family_invitation","record_my_guardian_consent_receipt"]);
   expect(mock.rpc.mock.calls[1][1]).toEqual({p_child:child,p_receipt_hash:createHash("sha256").update(receipt).digest("hex")});
-  expect(mock.receiptMail).toHaveBeenCalledWith(email,"Anna",`https://app.workfa.re/guardian/permission#receipt=${receipt}`,"https://app.workfa.re/guardian/access");
+  expect(mock.receiptMail).toHaveBeenCalledWith(email,"Anna",`https://my.jobbridge.app/guardian/permission#receipt=${receipt}`,"https://my.jobbridge.app/guardian/access");
   expect(JSON.stringify(mock.rpc.mock.calls)).not.toContain(receipt);
  });
  it.each(["pending_guardian_confirmation","failed"])("does not mail a declaration that is %s",async state=>{

@@ -1,7 +1,7 @@
 "use client";
 
 import { ageInBerlin } from "@/lib/age";
-import { appOriginForHost } from "@/lib/app-origin";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { OnboardingFrame, OnboardingHeading as CardHeader } from "./onboarding/OnboardingFrame";
 import { YouthStreet } from "./onboarding/YouthStreet";
@@ -532,7 +532,7 @@ function OnboardingSession({
     setResettingPassword(true);
     setErrorMsg(null);
     try {
-      const siteUrl = appOriginForHost(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin, window.location.host);
+      const siteUrl = canonicalAppOrigin(window.location.origin);
       const callback = new URL("/auth/callback", siteUrl);
       const familyReturn = guardianReturnPath(safeRedirectTo);
       callback.searchParams.set("next", familyReturn ? `/auth/update-password?redirectTo=${encodeURIComponent(familyReturn)}` : "/auth/update-password");
@@ -563,7 +563,7 @@ function OnboardingSession({
         full_name: "",
         market_id: profileData.marketId
       };
-      const callback = new URL("/auth/callback", window.location.origin);
+      const callback = new URL("/auth/callback", canonicalAppOrigin(window.location.origin));
       callback.searchParams.set("next", familySetup ? guardianReturnPath(safeRedirectTo) || "/guardian/access" : `/onboarding?redirectTo=${encodeURIComponent(safeRedirectTo)}`);
       const { error } = await signUpWithEmail(email.trim(), password, familySetup ? { signup_purpose: "family" } : signUpData, callback.toString());
 

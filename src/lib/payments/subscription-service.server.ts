@@ -1,4 +1,4 @@
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type Stripe from "stripe";
@@ -412,7 +412,7 @@ export async function startMembershipCheckout(
     )
         fail("membership_checkout_expired");
     await requirePaymentProvider(owner);
-    const returnOrigin = await appReturnOrigin(runtime.origin);
+    const returnOrigin = canonicalAppOrigin(runtime.origin);
     const session = op.sessionRef
         ? await stripe.checkout.sessions.retrieve(op.sessionRef)
         : await stripe.checkout.sessions.create(
@@ -513,7 +513,7 @@ export async function createMembershipPortal(expectedOwner: string) {
     const session = await stripe.billingPortal.sessions.create({
         customer: record.customerRef!,
         configuration: record.portalRef!,
-        return_url: `${await appReturnOrigin(runtime.origin)}${MEMBERSHIP_PATH}`,
+        return_url: `${canonicalAppOrigin(runtime.origin)}${MEMBERSHIP_PATH}`,
     });
     if (session.customer !== record.customerRef) fail();
     return { url: safeUrl(session.url, "portal") };

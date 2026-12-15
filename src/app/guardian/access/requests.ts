@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import { familyItem, familyOperation, type FamilyOperation, type FamilyResult } from "@/lib/guardian/family-requests";
 import { guardianEmail } from "@/lib/guardian/validation";
 import { sendFamilyRequest } from "@/lib/guardian/permission-mail.server";
@@ -42,7 +42,7 @@ export async function familyRequests(owner: string, relationship: string, operat
         if (action === "list") return { items };
         if (!item || !recipient) return unavailable;
         try {
-            const origin = new URL(await appReturnOrigin(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || ""));
+            const origin = new URL(canonicalAppOrigin(process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_ORIGIN || ""));
             if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash)
                 throw new Error("invalid_origin");
             await sendFamilyRequest(guardianEmail.parse(recipient), item, new URL("/guardian/access", origin).href);

@@ -1,11 +1,11 @@
-import { appOriginForHost } from "@/lib/app-origin";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { Database } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
-  const publicOrigin = appOriginForHost(new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin, request.headers.get("host"));
+  const publicOrigin = canonicalAppOrigin(new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin);
   // Complete the POST with a GET on the public application, preserving cookie removal.
   const response = NextResponse.redirect(new URL("/", publicOrigin), 303);
 

@@ -30,7 +30,7 @@ describe("JobBridge account emails", () => {
       expect(variables).toEqual(bindings[name as keyof typeof bindings]);
       expect(message.subject).toContain("JobBridge");
       expect(message.subject).not.toContain("{{");
-      expect(html).not.toMatch(/workfa(?:re|\.re)|<script|<form|<button|line-through|58219064|data:(?:font|image)|border-top|border-radius/i);
+      expect(html).not.toMatch(/app\.jobbridge\.app|workfa(?:re|\.re)|<script|<form|<button|line-through|58219064|data:(?:font|image)|border-top|border-radius/i);
       expect(html).toContain(">JobBridge</td>");
       expect(html).toContain("Dein JobBridge-Team");
       for (const file of ["Geist-Latin.woff2", "glass.png", "glass-dark.png", "bridge.png", "bridge-dark.png"]) {

@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import { PaymentFlowError } from "@/lib/payments/runtime.server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabaseServer";
@@ -29,7 +29,7 @@ export async function requestAccountEmailChange(
         throw new PaymentFlowError(permission.error?.message?.includes("RECIPIENT_GUARDIAN_EMAIL_CHANGE_REQUIRES_REVIEW")
             ? "account_email_family_review_required" : "email_change_unavailable", 409);
     }
-    const redirect = new URL("/auth/callback", await appReturnOrigin(origin));
+    const redirect = new URL("/auth/callback", canonicalAppOrigin(origin));
     redirect.searchParams.set("next", next);
     const changed = await client.auth.updateUser({ email: email.data }, { emailRedirectTo: redirect.toString() });
     if (changed.error) throw new PaymentFlowError(changed.error.status === 429 ? "email_change_rate_limited" : "email_change_unavailable", changed.error.status === 429 ? 429 : 409);

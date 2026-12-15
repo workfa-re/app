@@ -515,7 +515,7 @@ function receipt(item) {
         el(
           'a',
           {
-            href: 'https://app.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts',
+            href: 'https://my.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts',
             rel: 'noopener noreferrer',
             target: '_blank',
           },
@@ -790,7 +790,7 @@ function appointmentInfo(item) {
     const join = el(
       'a',
       {
-        href: 'https://app.jobbridge.app/app-home/meeting/' + meetingId,
+        href: 'https://my.jobbridge.app/app-home/meeting/' + meetingId,
         target: '_blank',
         rel: 'noopener noreferrer',
       },

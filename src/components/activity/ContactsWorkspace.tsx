@@ -1,4 +1,5 @@
 "use client";
+import { meetingInvitation } from "./ChatCallHistory";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { contactsPath, directThreadHref } from "@/components/notifications/notificationRouting";
@@ -74,7 +75,7 @@ export function ContactsWorkspace({ userId, selected, unavailable }: { userId: s
         {loading ? <p role="status">Kontakte werden geladen …</p> : <>
             {inbox.length > 0 && <section><h2><MessageCircle size={18}/>Direktnachrichten</h2>
                 <ul className={styles.list}>{inbox.map(c => <li key={c.thread_id}><button disabled={busy || opening} onClick={() => void open(c, c.thread_id)}>
-                    <Avatar contact={c}/><span><strong>{name(c)}</strong><small>{c.preview}</small></span>
+                    <Avatar contact={c}/><span><strong>{name(c)}</strong><small>{meetingInvitation(c.preview) ? "Zum Anruf beitreten" : c.preview}</small></span>
                     {c.unread > 0 ? <b className={styles.unread} aria-label={c.unread + " ungelesen"}>{c.unread}</b> : <ChevronRight size={17}/>}
                 </button></li>)}</ul></section>}
             <section><h2><UsersRound size={18}/>Gespeichert</h2>

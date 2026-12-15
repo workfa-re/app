@@ -139,7 +139,7 @@ describe("account email route boundary", () => {
 
 describe("profile email changes", () => {
     beforeEach(() => {
-        vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://my.jobbridge.app");
+        vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.workfa.re");
         vi.stubEnv("WORKFARE_DEMO_ENABLED", "false");
         auth.state.mockResolvedValue({ ...state(), profile: { ...state().profile, id: userId, account_type: "job_seeker" } });
     });

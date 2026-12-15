@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -122,7 +123,7 @@ function GuardianPermission({ token, initialReceipt }: { token?: string; initial
                         <p className={styles.fieldHint}>{receiptSent && "Dein Widerrufslink wurde per E-Mail versendet. "}Bewahre den Link sicher auf und teile ihn nicht.</p>
                         <button type="button" className={`${styles.action} ${styles.glass}`} onClick={async () => {
                             try {
-                                await navigator.clipboard.writeText(new URL(`/guardian/permission#receipt=${receipt}`, window.location.origin).href);
+                                await navigator.clipboard.writeText(new URL(`/guardian/permission#receipt=${receipt}`, canonicalAppOrigin(window.location.origin)).href);
                                 setCopied(true); setError(null);
                             } catch { setError("Bitte kopiere den Link aus der Adressleiste."); }
                         }}>{copied ? "Link kopiert" : "Widerrufslink kopieren"}</button>

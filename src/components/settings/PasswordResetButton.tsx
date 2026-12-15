@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
@@ -13,7 +14,7 @@ export function PasswordResetButton({ email }: { email: string | null }) {
 
     setLoading(true);
     await supabaseBrowser.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/update-password`,
+      redirectTo: `${canonicalAppOrigin(window.location.origin)}/auth/callback?next=%2Fauth%2Fupdate-password`,
     });
     setLoading(false);
     setSent(true);
