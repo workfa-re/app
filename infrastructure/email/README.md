@@ -5,6 +5,19 @@ All six authentication templates and the three enabled security notifications
 (password, email and phone changes) were saved and reloaded to verify the
 subjects and HTML. The other notification switches were left unchanged.
 
+## Shared design
+
+The registration email defines the layout for all nine messages. The sender
+name, headings, code and links remain readable with remote content disabled.
+Codes stay in one text node. Link-based actions use the existing Supabase URL.
+
+The website's glass mark and bridge illustration have light and dark PNG
+versions in `public/brand/email/v1/`. The directory also includes the website's
+Geist Latin font and its license. Mail readers can fall back to the light
+images and system fonts. The font has a public cross-origin header scoped to
+that file. Deploy and verify assets on `my.jobbridge.app` before updating Auth.
+Keep old URLs available for existing messages when adding new versions.
+
 ## Updating the templates
 
 Edit `auth-emails.mjs` and run the following from the repository root.
