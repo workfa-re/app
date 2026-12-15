@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, ChevronRight, Loader2, LogOut, Users } from "lucide-react";
+import { AlertCircle, ChevronRight, CircleUserRound, Loader2, LogOut, UserRoundPlus } from "lucide-react";
 import { approveGuardianRelationship, completeGuardianProfile, getGuardianAccessContext, redeemGuardianInvitation, requestGuardianOtp, revokeGuardianRelationship, setGuardianAccessPassword, verifyGuardianOtp } from "@/app/guardian/access/actions";
 import type { GuardianAccessContext, GuardianConsentInput, GuardianRedemptionResult } from "@/lib/guardian/types";
 import { ageInBerlin } from "@/lib/age";
 import { supabaseBrowser } from "@/lib/supabaseClient";
+import { GuardianConsentModal } from "@/components/GuardianConsentModal";
+import { FamilyDialog } from "./FamilyDialog";
 import { FamilyInvitation } from "./FamilyInvitation";
 import { GuardianAccountSettings, GuardianWorkspaceOffer, type GuardianPasswordInput } from "./GuardianAccount";
 import { GuardianConnections } from "./GuardianConnections";
@@ -65,6 +67,7 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
     const [codeSent, setCodeSent] = useState(false);
     const [resendAllowed, setResendAllowed] = useState(true);
     const [success, setSuccess] = useState<Extract<GuardianRedemptionResult, { success: true }> | null>(null);
+    const [accountOpen, setAccountOpen] = useState(false);
     const [showInvite, setShowInvite] = useState(false);
     const [reauthenticating, setReauthenticating] = useState(false);
     const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
@@ -85,7 +88,7 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
             if (result.ok) {
                 if (ownerId.current !== result.context.userId) {
                     ++ownerEpoch.current;
-                    setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null);
+                    setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setAccountOpen(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null);
                 }
                 ownerId.current = result.context.userId;
                 setContext(result.context); setError(null);
@@ -105,7 +108,7 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
             if (event !== "SIGNED_OUT" && !changedOwner) return;
             ++ownerEpoch.current; ++loadGeneration.current;
             ownerId.current = null;
-            setContext(null); setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null); setError(null); setLoading(true);
+            setContext(null); setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setAccountOpen(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null); setError(null); setLoading(true);
             // Avoid running another auth request while Supabase dispatches its event.
             void Promise.resolve().then(load);
         });
@@ -239,7 +242,7 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
             if (result.error) { setError("Abmelden ist gerade nicht möglich. Bitte versuche es erneut."); return; }
             ++ownerEpoch.current; ++loadGeneration.current;
             ownerId.current = null;
-            setContext(null); setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null);
+            setContext(null); setSuccess(null); setReceiptUrl(null); receipts.current.clear(); setShowInvite(false); setAccountOpen(false); setCodeSent(false); setReauthenticating(false); setPasswordNotice(null);
             const destination = token ? `/guardian/access?token=${encodeURIComponent(token)}` : "/guardian/access";
             window.location.replace(`/?authMode=signin&redirectTo=${encodeURIComponent(destination)}`);
         });
@@ -251,10 +254,17 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
     const minor = age !== null && age >= 14 && age < 18;
     const setupPath = token ? `/?authMode=signup&redirectTo=${encodeURIComponent(`/guardian/access?token=${token}`)}` : "/";
     const family = step === "family" && !success && !reauthenticating;
-    return <GuardianShell title={reauthenticating ? "Deinen Zugang bestätigen" : success ? success.state === "pending_guardian_confirmation" ? "Fast verbunden" : success.consentRequired ? "Elternfreigabe erteilt" : "Familie verbunden" : stageTitle(step, context)}
+    const members = context?.relationships.some(r => r.status !== "revoked");
+    const direction = child ? "child_to_guardian" : "guardian_to_child";
+    const inviteAllowed = child || context?.workspace.passwordConfigured === true;
+    const signOutButton = <button type="button" className={`${styles.quiet} ${styles.logout}`} disabled={busy} onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</button>;
+    return <GuardianShell action={family && context?.authenticated ? <button className={styles.familyShortcut} type="button" onClick={() => setAccountOpen(true)}>
+        <CircleUserRound size={19} aria-hidden="true" />Konto
+    </button> : null}
+        title={reauthenticating ? "Deinen Zugang bestätigen" : success ? success.state === "pending_guardian_confirmation" ? "Fast verbunden" : success.consentRequired ? "Elternfreigabe erteilt" : "Familie verbunden" : stageTitle(step, context)}
         illustrate={step === "review" && !success && !reauthenticating} wide={family} description={reauthenticating ? "Ein neuer E-Mail-Code schützt Änderungen an deinem Passwort." : undefined}>
         <div key={context?.userId || "signed-out"} className={`${family ? styles.familyWorkspace : styles.surface} ${styles.stack}`} aria-busy={busy || loading}>
-            {context?.authenticated && step !== "review" && !success ? <div className={styles.account}><div><strong>{context.profile.fullName || "Dein Zugang"}</strong><span>{context.email}</span></div><button type="button" className={`${styles.quiet} ${styles.logout}`} disabled={busy} onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</button></div> : null}
+            {context?.authenticated && !family && step !== "review" && !success ? <div className={styles.account}><div><strong>{context.profile.fullName || "Dein Zugang"}</strong><span>{context.email}</span></div>{signOutButton}</div> : null}
             {loading ? <p className={styles.loading} role="status"><Loader2 size={18} className={styles.spinner} aria-hidden="true" />Zugang wird geladen …</p>
                 : reauthenticating && context?.authenticated ? <><GuardianEmailForm key="confirm-access" email={context.email || ""} codeSent={codeSent} busy={busy} resendAllowed={resendAllowed} fixedEmail onRequest={value => void request(value)} onVerify={(value, code) => void verify(value, code)} onChangeEmail={() => undefined} /><button type="button" className={styles.quiet} disabled={busy} onClick={() => { setReauthenticating(false); setCodeSent(false); setError(null); }}>Zurück zur Familie</button></>
                 : success ? <GuardianSuccess pending={success.state === "pending_guardian_confirmation"} consentRequired={success.consentRequired} receiptUrl={receiptUrl} receiptSent={success.receiptSent} receiptUnavailable={success.receiptReady === false} onContinue={() => { receipts.current.clear(); router.replace("/guardian/access"); if (!token) { setSuccess(null); setReceiptUrl(null); void load(); } }} />
@@ -263,21 +273,41 @@ function GuardianAccess({ token, returnChildId }: { token: string | null; return
                 : step === "password" ? <><h2>Dein dauerhafter Familienzugang</h2><p className={styles.intro}>Lege ein Passwort fest. Danach meldest du dich überall mit deiner E-Mail-Adresse und diesem Passwort an.</p>{context.profile.adultEligible ? <GuardianAccountSettings requiredSetup email={context.email} passwordConfigured={false} busy={busy} notice={passwordNotice} onSavePassword={input => void savePassword(input)} onReauthenticate={() => { setReauthenticating(true); setCodeSent(false); setError(null); }} /> : <Link className={`${styles.action} ${styles.glass}`} href={`/auth/forgot-password?redirectTo=${encodeURIComponent(token ? `/guardian/access?token=${encodeURIComponent(token)}` : "/guardian/access")}`} prefetch={false}>Passwort einrichten</Link>}</>
                 : step === "profile" ? <GuardianProfileForm key={context.email} fullName={context.profile.fullName} birthdate={context.profile.birthdate} busy={busy} onComplete={data => void complete(data)} />
                 : step === "review" && context.invitation ? <GuardianConsentReview key={`${context.email}:${context.invitation.direction}`} invitation={context.invitation} profile={context.profile} busy={busy} onConfirm={(input, profile) => void confirm(input, profile)} />
-                : step === "wrong_account" ? <><h2>Dieser Link ist für {context.invitation?.direction === "guardian_to_child" ? "dein Kind" : "dein Elternteil"}</h2><p className={styles.intro}>{context.invitation?.direction === "guardian_to_child" ? "Die Einladung wird im Konto der jobsuchenden Person angenommen." : "Die Zustimmung muss über den eigenen Zugang deines Elternteils oder deiner gesetzlichen Vertretung erfolgen."}</p><button type="button" className={`${styles.action} ${styles.glass}`} disabled={busy} onClick={() => void signOut()}>Mit passendem Konto fortfahren</button></>
+                : step === "wrong_account" ? <><h2>Dieser Link ist für {context.invitation?.direction === "guardian_to_child" ? "dein Kind" : "dein Elternteil"}</h2><p className={styles.intro}>{context.invitation?.direction === "guardian_to_child" ? "Die Einladung wird im Konto der jobsuchenden Person angenommen." : "Schick den Link an deine Eltern. Nur sie oder deine gesetzliche Vertretung dürfen die Freigabe erteilen."}</p><button type="button" className={`${styles.action} ${styles.glass}`} disabled={busy} onClick={() => void signOut()}>Mit passendem Konto fortfahren</button></>
                 : step === "child_profile" ? <><h2>Richte dein Profil ein</h2><p className={styles.intro}>Für diese Einladung brauchst du ein JobBridge-Profil als jobsuchende Person. Danach kannst du die Familienverbindung bestätigen.</p><Link href={setupPath} prefetch={false} className={`${styles.action} ${styles.glass}`}>Profil einrichten<ChevronRight size={16} aria-hidden="true" /></Link></>
                 : step === "unavailable" ? <><h2>{context.invitation?.status === "redeemed" ? "Bereits angenommen" : "Bitte prüfe deinen Link"}</h2><p className={styles.intro}>{context.invitation?.status === "redeemed" ? "Diese Einladung wurde bereits angenommen. Deine eigenen Verbindungen findest du in der Familienübersicht." : "Die Einladung ist abgelaufen, wurde zurückgezogen oder kann nicht bestätigt werden. Bitte lass dir einen neuen Link senden."}</p><Link href="/guardian/access" prefetch={false} className={`${styles.action} ${styles.glass}`}>Zum Familienbereich</Link></>
                 : step === "family" ? <>
                     {child && context.permission?.required && context.permission.granted && !context.relationships.some(r => r.status === "active" && r.consented) ?
                         <div><h2>Elternfreigabe aktiv</h2><p className={styles.fieldHint}>Über ein verknüpftes Familienkonto kannst du auch Nachhilfe anfragen.</p></div> : null}
                     <GuardianPayoutsProvider key={`${context.userId}:${context.relationships.map(value => `${value.id}:${value.consented}`).join("|")}`} ownerId={child ? null : context.userId} returnChildId={returnChildId}><GuardianConnections provider={context.workspace.access === "provider_complete"} ownerId={context.userId ?? undefined} relationships={context.relationships} busy={busy} onApprove={(id, input) => void approve(id, input)} onRevoke={id => void revoke(id)} /></GuardianPayoutsProvider>
-                    {showInvite ? <div><h2>{child ? minor ? "Elternteil einladen" : "Familie verbinden" : "Dein Kind einladen"}</h2><p className={styles.intro}>{child ? minor ? "Dein Elternteil öffnet den Link, meldet sich an und erteilt deine Freigabe." : "Die Verbindung ist freiwillig. Deine privaten Chats und Zahlungsdaten bleiben getrennt." : "Dein Kind nimmt den Link im eigenen Konto an. Unter 18 bestätigst du anschließend hier die Zustimmung."}</p><FamilyInvitation direction={child ? "child_to_guardian" : "guardian_to_child"} /><button type="button" className={styles.quiet} onClick={() => setShowInvite(false)}>Schließen</button></div>
-                        : child || context.workspace.passwordConfigured === true ? <button type="button" className={`${styles.action} ${styles.glass}`} onClick={() => setShowInvite(true)}><Users size={17} aria-hidden="true" />{child ? context.relationships.some(r => r.status === "active") ? "Weiteres Elternteil einladen" : context.permission?.granted ? "Familie verknüpfen" : "Elternteil einladen" : "Kind einladen"}</button> : null}
-                    {child ? <Link href="/app-home/profile" prefetch={false} className={styles.quiet}>Zu deinem Profil<ChevronRight size={15} aria-hidden="true" /></Link> : null}
-                    {!child ? <div className={`${styles.surface} ${styles.familySettings}`}><GuardianAccountSettings requiredSetup={context.workspace.passwordConfigured === false} email={context.email} passwordConfigured={context.workspace.passwordConfigured} busy={busy} notice={passwordNotice} onSavePassword={input => void savePassword(input)} onReauthenticate={() => { setReauthenticating(true); setCodeSent(false); setError(null); }} /></div> : null}
+                    {inviteAllowed && !members && <section className={`${styles.surface} ${styles.firstInvite}`}>
+                        <h2>{child ? minor ? "Elternteil einladen" : "Familie verbinden" : "Kind einladen"}</h2>
+                        <FamilyInvitation direction={direction} consentRequired={minor} />
+                    </section>}
+                    <div className={styles.familyBar}>
+                        {members && inviteAllowed && <button type="button" className={styles.familyShortcut} onClick={() => setShowInvite(true)}>
+                            <UserRoundPlus size={17} aria-hidden="true" />{child ? "Elternteil einladen" : "Kind einladen"}
+                        </button>}
+                        {child ? <Link href="/app-home/profile" prefetch={false} className={styles.familyShortcut}>Zum Profil<ChevronRight size={15} aria-hidden="true" /></Link>
+                            : <GuardianWorkspaceOffer workspace={context.workspace} />}
+                    </div>
+                    {members && inviteAllowed && <GuardianConsentModal isOpen={showInvite} onClose={() => setShowInvite(false)} direction={direction} variant="add" consentRequired={minor} />}
+                    {!child && context.workspace.passwordConfigured === false &&
+                        <GuardianAccountSettings requiredSetup email={context.email} passwordConfigured={false} busy={busy} notice={passwordNotice} onSavePassword={input => void savePassword(input)} onReauthenticate={() => { setReauthenticating(true); setCodeSent(false); setError(null); }} />}
+                    {passwordNotice && context.workspace.passwordConfigured && <p role="status">{passwordNotice}</p>}
+                    <FamilyDialog open={accountOpen} onClose={() => setAccountOpen(false)} title="Dein Konto" busy={busy}>
+                        <div className={styles.accountProfile}>
+                            <strong>{context.profile.fullName}</strong>
+                            <span>{context.email}</span>
+                        </div>
+                        {!child && context.workspace.passwordConfigured !== false &&
+                            <GuardianAccountSettings email={context.email} passwordConfigured={context.workspace.passwordConfigured} busy={busy} notice={null} onSavePassword={input => void savePassword(input)} onReauthenticate={() => { setAccountOpen(false); setReauthenticating(true); setCodeSent(false); setError(null); }} />}
+                        {signOutButton}
+                        {error && <p role="alert" className={styles.error}>{error}</p>}
+                    </FamilyDialog>
                 </> : null}
             {error ? <div className={styles.error} role="alert"><AlertCircle size={17} aria-hidden="true" /><p>{error}</p></div> : null}
         </div>
-        {context?.authenticated && step === "family" && !success && !reauthenticating ? <GuardianWorkspaceOffer workspace={context.workspace} /> : null}
         {context?.authenticated && step === "review" && !success && <div className={styles.switchAccount}>
             <span>Angemeldet als {context.email}</span>
             <button type="button" className={styles.quiet} disabled={busy} onClick={() => void signOut()}>Konto wechseln</button>

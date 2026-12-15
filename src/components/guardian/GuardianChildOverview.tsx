@@ -112,7 +112,8 @@ export function GuardianChildOverviewView({ childrenSlot, name, snapshot, view, 
         </header>
         {readable && childrenSlot}
         {snapshot?.access === "profile_only" ? <p className={styles.childPrivacy}>Jobs und Kontakte werden hier nicht geteilt.</p> : <>
-            <div className={`${styles.childViews} ${styles.glass}`} role="group" aria-label={`Jobs von ${displayName}`}>
+            <h3 className={styles.jobsTitle}>Jobs</h3>
+            <div className={styles.childViews} role="group" aria-label={`Jobs von ${displayName}`}>
                 <button type="button" aria-pressed={view === "active"} aria-controls={`${id}-jobs`} onClick={() => onView("active")} disabled={loading || moreLoading}>
                     <strong>{readable ? snapshot.counts?.active ?? "—" : "—"}</strong><span>Aktiv</span>
                 </button>

@@ -44,12 +44,10 @@ export function receiptLetter(receipt: string, linked?: { childName: string | nu
     return letter({
         heading: "Elternfreigabe erteilt", subject: "Deine Elternfreigabe · JobBridge",
         body: linked
-            ? `Du hast die Elternfreigabe für ${linked.childName || "dein Kind"} erteilt. Dein Kind kann sich auf altersgerechte, zulässige Jobs bewerben und mit Anbietern schreiben.`
+            ? `Du hast die Elternfreigabe für ${linked.childName || "dein Kind"} erteilt. Dein Kind kann sich jetzt auf passende Jobs bewerben und mit Anbietern schreiben.`
             : "Du hast die Elternfreigabe für Bewerbungen und den Kontakt zu Anbietern altersgerechter, zulässiger Jobs erteilt. Es wurde kein Konto angelegt.",
         action: linked ? "Zur Familie" : "Freigabe verwalten", url: linked?.familyUrl || receipt,
-        notice: (linked ? "Melde dich mit deiner E-Mail-Adresse und deinem Passwort an. " : "") +
-            "Du kannst die Freigabe über deinen persönlichen Link jederzeit widerrufen. Teile diesen Link nicht. " +
-            "Die Freigabe erlaubt keine Buchung und ersetzt keine erforderliche Zahlungs- oder Auszahlungseinrichtung.",
+        notice: "Du kannst die Freigabe jederzeit widerrufen. Behalte deinen persönlichen Link für dich. Die Freigabe gilt nicht für Buchungen oder Zahlungen.",
         personal: linked ? receipt : undefined,
     });
 }

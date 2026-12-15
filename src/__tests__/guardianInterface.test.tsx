@@ -91,7 +91,7 @@ describe("purpose-bound guardian access and consent UI", () => {
     it("starts real guardian consent with an empty relationship choice and unchecked explicit consent", () => {
         const html = renderToStaticMarkup(<GuardianConsentReview invitation={invitation} busy={false} onConfirm={noop} />);
         expect(html).toMatch(/value=""[^>]*selected=""/); expect(html).not.toContain('checked=""'); expect(html).toMatch(/type="submit"[^>]*disabled=""/);
-        expect(text(html)).toContain("gesetzlich vertretungsberechtigt"); expect(text(html)).toContain("weder eine Zahlungsfreigabe bei Stripe");
+        expect(text(html)).toContain("gesetzlich vertreten"); expect(guardianReviewCopy(invitation).declaration).toContain("weder eine Zahlungsfreigabe bei Stripe");
         expect(actions.redeemGuardianInvitation).not.toHaveBeenCalled(); expect(actions.approveGuardianRelationship).not.toHaveBeenCalled();
     });
     it("combines missing parent details and explicit approval into one form without payout or provider fields", () => {
@@ -104,18 +104,19 @@ describe("purpose-bound guardian access and consent UI", () => {
     });
     it("names the child in concise consent and keeps the unchanged complete scope before submission", () => {
         const html = renderToStaticMarkup(<GuardianConsentReview invitation={invitation} busy={false} onConfirm={noop} />);
-        expect(text(html)).toContain("erteile Anna die beschriebene Elternfreigabe");
+        expect(text(html)).toContain("Ich darf Anna gesetzlich vertreten und erteile die Freigabe");
         expect(html).toMatch(/type="checkbox"[^>]*aria-describedby="[^"]+"/);
-        expect(text(html)).toContain("Keine Zahlungsfreigabe bei Stripe");
-        expect(text(html)).toContain("Gesetzliche Grenzen und weitere erforderliche Einwilligungen gelten weiterhin.");
-        expect(html.indexOf("Vollständige Erklärung lesen")).toBeLessThan(html.indexOf('type="submit"'));
+        expect(text(html)).not.toContain("Bei gemeinsamer Sorge");
+        expect(text(html)).toContain("jederzeit für die Zukunft widerrufen");
+        expect(html).toContain("Vollständige Erklärung");
+        expect(html.indexOf("Vollständige Erklärung")).toBeLessThan(html.indexOf('type="submit"'));
         expect(html).not.toMatch(/<details[^>]* open/);
         expect(guardianReviewCopy(invitation).declaration).toBe("Ich bin für dieses Kind gesetzlich vertretungsberechtigt und stimme seiner Nutzung von JobBridge sowie Bewerbungen und dem Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten zu. Gesetzliche Grenzen und gegebenenfalls weitere erforderliche Einwilligungen bleiben bestehen. Diese Zustimmung umfasst weder eine Zahlungsfreigabe bei Stripe noch eine vollständige Einsicht in private Chats.");
     });
     it("uses the existing provider onboarding for a parent's optional account upgrade", () => {
         const html = renderToStaticMarkup(<GuardianWorkspaceOffer workspace={context.workspace} />);
-        expect(html).toContain('href="/onboarding?purpose=provider"'); expect(html).toContain("JobBridge nutzen");
-        expect(html).toContain("Dein Elternkonto ist eingerichtet"); expect(html).not.toContain("verifiziert");
+        expect(html).toContain('href="/onboarding?purpose=provider"'); expect(html).toContain("Eigene Jobs anbieten");
+        expect(html).not.toContain("Dein Elternkonto ist eingerichtet"); expect(html).not.toContain("verifiziert");
         expect(renderToStaticMarkup(<GuardianWorkspaceOffer workspace={{ ...context.workspace, access: "provider_incomplete" }} />)).toContain("Einrichtung fortsetzen");
     });
     it("never asks a complete provider to repeat onboarding or offers children a provider upgrade", () => {
@@ -126,8 +127,8 @@ describe("purpose-bound guardian access and consent UI", () => {
     });
     it("migrates legacy passwordless accounts into the shared password login", () => {
         const html = renderToStaticMarkup(<GuardianAccountSettings email={context.email} passwordConfigured={false} busy={false} notice={null} onSavePassword={noop} onReauthenticate={noop} />);
-        expect(html).toContain("Anmeldung &amp; Passwort"); expect(html).toContain("Passwort festlegen");
-        expect(html).toContain("normale JobBridge-Anmeldung"); expect(html).not.toContain('type="password"');
+        expect(html).not.toContain("<details"); expect(html).toContain("Passwort festlegen");
+        expect(html).toContain(context.email); expect(html).not.toContain('type="password"');
         expect(actions.setGuardianAccessPassword).not.toHaveBeenCalled();
         const configured = renderToStaticMarkup(<GuardianAccountSettings email={context.email} passwordConfigured busy={false} notice="Dein Passwort ist gespeichert." onSavePassword={noop} onReauthenticate={noop} />);
         expect(configured).toContain('href="/auth/forgot-password"'); expect(configured).not.toContain("Passwort festlegen"); expect(configured).toContain('role="status"');
@@ -165,8 +166,8 @@ describe("purpose-bound guardian access and consent UI", () => {
     it("distinguishes a saved consent, private receipt and an actually sent email", () => {
         const render=(props: {receiptUrl?:string;receiptSent?:boolean;receiptUnavailable?:boolean})=>text(renderToStaticMarkup(<GuardianSuccess pending={false} consentRequired onContinue={noop} {...props} />));
         expect(render({receiptUrl:"/guardian/permission#receipt=private",receiptSent:true})).toContain("wurde per E-Mail versendet");
-        expect(render({receiptUrl:"/guardian/permission#receipt=private",receiptSent:false})).toContain("Zustellung per E-Mail konnte noch nicht bestätigt");
-        expect(render({receiptUnavailable:true})).toContain("Deine Freigabe ist gespeichert und bleibt über dein Familienkonto widerrufbar");
+        expect(render({receiptUrl:"/guardian/permission#receipt=private",receiptSent:false})).toContain("E-Mail-Versand ist unbestätigt");
+        expect(render({receiptUnavailable:true})).toContain("Du kannst die Freigabe im Familienkonto widerrufen");
     });
     it("surfaces pending approval structurally while avoiding private chat or financial data", () => {
         const html = renderToStaticMarkup(<GuardianConnections relationships={[connection]} busy={false} onApprove={noop} onRevoke={noop} />);
@@ -207,7 +208,12 @@ describe("purpose-bound guardian access and consent UI", () => {
         const required = renderToStaticMarkup(<GuardianConsentModal isOpen onClose={noop} />);
         const optional = renderToStaticMarkup(<GuardianConsentModal isOpen onClose={noop} consentRequired={false} />);
         const reverse = renderToStaticMarkup(<GuardianConsentModal isOpen onClose={noop} direction="guardian_to_child" />);
-        expect(required).toContain("14 bis 17"); expect(optional).toContain("freiwillig"); expect(reverse).toContain("anschließend hier die Elternfreigabe");
+        expect(required).toContain("Mutter");
+        expect(required).toContain("Vater");
+        expect(required).toContain("sperren wir dein Konto sofort");
+        expect(required).toContain("JobBridge-Angeboten");
+        expect(optional + reverse).not.toContain("sperren");
+        expect(required + optional + reverse).not.toContain("<details"); expect(optional).toContain("freiwillig"); expect(reverse).toContain("anschließend hier die Elternfreigabe");
         for (const html of [required, optional, reverse]) { expect(html).toContain('aria-label="Einladung schließen"'); expect(html).not.toMatch(/ACTION|30 Sekunden|volle Verantwortung|indigo/); }
         expect(actions.createFamilyInvitation).not.toHaveBeenCalled();
     });
@@ -224,7 +230,7 @@ describe("purpose-bound guardian access and consent UI", () => {
         expect(pending).toContain("Dein Elternteil kann sie im Familienbereich bestätigen.");
         expect(pending).toContain("Zustimmung einholen"); expect(pending).not.toContain("Dein Einladungslink wartet");
         const invitation = renderToStaticMarkup(<GuardianConsentModal isOpen onClose={noop} guardianStatus="pending" />);
-        expect(invitation).toContain("Die Verbindung allein ersetzt diese Zustimmung nicht.");
+        expect(invitation).toContain("selbst zustimmen"); expect(invitation).toContain("Link anzeigen");
         expect(actions.createFamilyInvitation).not.toHaveBeenCalled();
     });
     it("uses the same branded light/dark shell while loading without declaring an auth result", () => {
@@ -234,7 +240,7 @@ describe("purpose-bound guardian access and consent UI", () => {
     });
     it("prepares a private invitation only after an explicit action and encodes token parameters safely", () => {
         const html = renderToStaticMarkup(<FamilyInvitation existing />);
-        expect(html).toContain("Einladungslink anzeigen"); expect(html).not.toContain("https://"); expect(actions.createFamilyInvitation).not.toHaveBeenCalled();
+        expect(html).toContain("Link anzeigen"); expect(html).not.toContain("https://"); expect(actions.createFamilyInvitation).not.toHaveBeenCalled();
         const url = new URL(invitationLink("https://app.example.test", "private&token"));
         expect(url.origin).toBe("https://app.example.test"); expect(url.pathname).toBe("/guardian/access"); expect(url.searchParams.get("token")).toBe("private&token"); expect([...url.searchParams]).toHaveLength(1);
     });

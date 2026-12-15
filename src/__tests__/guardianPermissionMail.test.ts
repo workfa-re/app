@@ -38,8 +38,8 @@ describe("private guardian SMTP adapter", () => {
         await sendGuardianLinkedReceipt("parent@example.invalid","Anna",receiptUrl,"https://app.workfa.re/guardian/access");
         const mail=mock.send.mock.calls[0][0];
         expect(mail.to).toBe("parent@example.invalid");expect(mail.text).toContain("Elternfreigabe für Anna");expect(mail.text).toContain(receiptUrl);
-        expect(mail.text).toContain("jederzeit widerrufen");expect(mail.text).toContain("E-Mail-Adresse und deinem Passwort");expect(mail.text).toContain("https://app.workfa.re/guardian/access");
-        expect(mail.text).not.toContain("kein Konto angelegt");expect(mail.text).toContain("ersetzt keine erforderliche Zahlungs- oder Auszahlungseinrichtung");
+        expect(mail.text).toContain("jederzeit widerrufen");expect(mail.text).toContain("Behalte deinen persönlichen Link für dich.");expect(mail.text).toContain("https://app.workfa.re/guardian/access");
+        expect(mail.text).not.toContain("kein Konto angelegt");expect(mail.text).toContain("gilt nicht für Buchungen oder Zahlungen");
         expect(mail.headers).toEqual({"X-Mailgun-Track":"no","X-Mailgun-Track-Clicks":"no","X-Mailgun-Track-Opens":"no"});expect(mock.close).toHaveBeenCalledOnce();
     });
     it.each([undefined, "https://not-smtp.invalid", "smtp://smtp.eu.mailgun.org:587"])("fails closed on missing or malformed private mail configuration", async url => {
@@ -56,5 +56,23 @@ describe("private guardian SMTP adapter", () => {
         mock.send.mockRejectedValue(new Error("fake transport failed"));
         await expect(sendGuardianCode("parent@example.invalid", "12345678")).rejects.toThrow("fake transport failed");
         expect(mock.close).toHaveBeenCalledOnce();
+    });
+
+    it.each([{ accepted: [] }, { accepted: ["different@example.invalid"] }, { accepted: ["parent@example.invalid", "extra@example.invalid"] }])("requires a single matching SMTP recipient (%s)", async ({ accepted }) => {
+        mock.send.mockResolvedValue({ accepted });
+        await expect(sendGuardianCode("parent@example.invalid", "12345678")).rejects.toThrow("mail_not_accepted");
+        expect(mock.send).toHaveBeenCalledOnce();
+    });
+    it("retries one temporary refusal without changing the existing private link", async () => {
+        mock.send.mockRejectedValueOnce({ responseCode: 451 });
+        await sendGuardianReceipt("parent@example.invalid", "https://my.jobbridge.app/guardian/permission#receipt=test");
+        expect(mock.send).toHaveBeenCalledTimes(2);
+        expect(mock.send.mock.calls[0]).toEqual(mock.send.mock.calls[1]);
+        expect(mock.close).toHaveBeenCalledTimes(2);
+    });
+    it.each([{ responseCode: 550 }, { command: "DATA", code: "ETIMEDOUT" }])("does not replay a permanent or uncertain delivery", async error => {
+        mock.send.mockRejectedValueOnce(error);
+        await expect(sendGuardianCode("parent@example.invalid", "01234567")).rejects.toBe(error);
+        expect(mock.send).toHaveBeenCalledOnce();
     });
 });

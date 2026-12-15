@@ -7,12 +7,13 @@ import { useId, useRef, type ReactNode } from "react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import styles from "./Guardian.module.css";
 
-export function GuardianShell({ children, title, description, eyebrow, wide = false, illustrate = false }: {
+export function GuardianShell({ children, title, description, eyebrow, action, wide = false, illustrate = false }: {
     children: ReactNode;
     title: string;
     description?: string;
     eyebrow?: string;
     wide?: boolean;
+    action?: ReactNode;
     illustrate?: boolean;
 }) {
     const { resolvedTheme, setTheme } = useTheme();
@@ -55,7 +56,7 @@ export function GuardianShell({ children, title, description, eyebrow, wide = fa
             <div className={styles.heading}>
                 {illustrate && <Image src="/media/onboarding/illustrations/zusammen.svg" width={126} height={84} alt="" priority unoptimized />}
                 {eyebrow ? <span className={styles.eyebrow}>{eyebrow}</span> : null}
-                <h1>{title}</h1>
+                {action ? <div className={styles.familyTitle}><h1>{title}</h1>{action}</div> : <h1>{title}</h1>}
                 {description ? <p>{description}</p> : null}
             </div>
             {children}
