@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 188" fill="none" stroke="#1546b9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+ <title>Aufgeschlagenes Notizbuch mit Stift</title>
+ <path fill="#cfe2ff" d="M22 44q41-7 79 16 26-15 80 0l16 90q-46-13-83-5l-6 2-7-6q-42-21-85-7Z"/>
+ <path fill="#f3f8ff" d="M26 40q38-8 76 16 30-14 76-1l14 88q-42-11-83 0-48-28-89-14Z"/>
+ <path d="M102 57q3 48 7 85M27 44l-5 79q39-8 81 13m11-2q31-12 70-2M39 55q18-1 35 6m-36 6q28 1 43 9M36 81q32 2 52 13M34 94q33 2 51 11M36 106q23 2 32 6M117 66q17-6 28-4m-24 16q17-3 19-2m-20 15 13-2m15 32q11-3 22-1"/>
+ <path fill="#cadaff" d="m126 114 5-22 49-72q5-6 11-2 8 4 3 12l-49 74Z"/>
+ <path d="m126 114 10-19 48-72m-52 70 13 10m-16 4 4 2m39-77 14 9m-17-5 14 9"/>
+ <path stroke-width="1.25" d="M29 32q29-5 54 7M15 66l-4 60m108 19 23-5 27 2m-24-46 31-46m4-15-6-4m-54 76-1-2m-72 38 40 2m-42 7 78 1m-47 6 80 2m-14-6 27-1m-6 11 36-2M27 24l-4-10m24 7 1-12m8 16 10-9"/>
+</svg>

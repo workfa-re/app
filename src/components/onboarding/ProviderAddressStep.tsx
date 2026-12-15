@@ -19,7 +19,7 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
   const [error, setError] = useState<string | null>(null);
   return <section className="onboarding-step-panel">
     <OnboardingHeading title={company ? "Deine Geschäftsadresse" : "Deine Adresse"}
-      subtitle="Einmal hinterlegen. Danach kannst du deinen ersten Job vorbereiten." />
+      subtitle="Wähle deine Adresse aus den Suchvorschlägen." />
     <form className="onboarding-details-form" onSubmit={event => {
       event.preventDefault();
       const nextError = getProviderOnboardingAddressError(address);
@@ -27,8 +27,8 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
       if (!nextError && address) onComplete(address);
     }}>
       <div className="onboarding-field">
-        <label htmlFor={fieldId}>{company ? "Geschäftsadresse" : "Wohnadresse"}</label>
-        {searching ? <LocationAutocomplete inputId={fieldId} placeholder="Straße, Hausnummer und Ort" autoFocus
+        {searching && <label htmlFor={fieldId}>{company ? "Geschäftsadresse" : "Wohnadresse"}</label>}
+        {searching ? <LocationAutocomplete inputId={fieldId} placeholder="Straße, Hausnummer und Ort" onboarding
           onInputChange={() => { setAddress(null); setError(null); }}
           onSelect={location => {
             setAddress({ street: location.address_line1, houseNumber: location.house_number || "", city: location.city,
@@ -47,7 +47,7 @@ export function ProviderAddressStep({ initialAddress, company = false, onComplet
           onChange={event => { setAddress({ ...address, houseNumber: event.target.value }); setError(null); }} />
       </div>}
       {error && <p className="onboarding-location-error" role="alert">{error}</p>}
-      <div className="onboarding-details-actions"><ButtonPrimary type="submit" className="w-full" disabled={!address || searching}>Weiter</ButtonPrimary></div>
+      <div className="onboarding-details-actions"><ButtonPrimary type="submit" className="onboarding-primary" disabled={!address || searching}>Weiter</ButtonPrimary></div>
     </form>
   </section>;
 }

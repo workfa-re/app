@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { normalizeThemePreference, type ThemePreference } from "@/lib/theme-preference";
 
@@ -77,6 +77,15 @@ export function setOnboardingThemePreference(preference: ThemePreference) {
 export function OnboardingThemeToggle({ className = "" }: { className?: string }) {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const dark = snapshot.endsWith(":dark");
+
+  // Mobile browsers use the first matching theme color for their bars.
+  useEffect(() => {
+    const color = document.createElement("meta");
+    color.name = "theme-color";
+    color.content = dark ? "#000000" : "#ffffff";
+    document.head.prepend(color);
+    return () => color.remove();
+  }, [dark]);
 
   return <button type="button" className={`onboarding-theme-toggle ${className}`}
     aria-label="Dunkles Farbschema" aria-pressed={dark}

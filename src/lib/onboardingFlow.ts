@@ -56,3 +56,19 @@ export function getInitialOnboardingRole({
 }) {
   return mustChooseOnboardingRole(forcedStep, isJustVerified) ? null : inferOnboardingRole(profile);
 }
+
+/** Group the variable role-specific forms under one stable progress label. */
+export function onboardingProgress(step: OnboardingStep, mode: "signup" | "signin" | null, family = false, upgrade = false) {
+  if (step === "welcome" || step === "mode" || (step === "auth" && mode === "signin")) return;
+  if (family) {
+    return step === "email-confirm"
+      ? { current: 2, total: 2, label: "Bestätigung" }
+      : { current: 1, total: 2, label: "Konto" };
+  }
+  const stages = upgrade ? ["Ort", "Profil", "Übersicht"] : ["Ort", "Konto", "Profil", "Übersicht"];
+  const label = step === "location" ? "Ort" : step === "auth" || step === "email-confirm" ? "Konto"
+    : step === "summary" ? "Übersicht" : "Profil";
+  const index = stages.indexOf(label);
+  if (index < 0) return;
+  return { current: index + 1, total: stages.length, label };
+}

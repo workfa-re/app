@@ -27,7 +27,8 @@ export default async function OnboardingPage(props: {
   // Special handling: If we just came from email verification, we might have a race condition
   // where the session is ready but we want to show the "Email Confirmed" state briefly
   // or ensure the user lands on the right step.
-  const isJustVerified = !providerUpgrade && searchParams?.verified === "true";
+  const isJustVerified = !providerUpgrade && searchParams?.verified === "true"
+    && (authState.state === "ready" || authState.state === "incomplete-profile");
   const redirectTo = getSafeInternalRedirect(searchParams?.redirectTo) ?? undefined;
   const initialMode =
     searchParams?.authMode === "signup" || searchParams?.authMode === "signin"

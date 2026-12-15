@@ -32,13 +32,19 @@ interface LocationAutocompleteProps {
   placeholder?: string;
   cityOnly?: boolean;
   autoFocus?: boolean;
+  onboarding?: boolean;
 }
 
-export function LocationAutocomplete({ inputId = "location-search", onSelect, onInputChange, defaultValue = "", className, placeholder, cityOnly = false, autoFocus = false }: LocationAutocompleteProps) {
+export function LocationAutocomplete({ inputId = "location-search", onSelect, onInputChange, defaultValue = "", className, placeholder, cityOnly = false, autoFocus = false, onboarding = false }: LocationAutocompleteProps) {
   const [query, setQuery] = useState(defaultValue);
   const [results, setResults] = useState<LocationSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [feedback, setFeedback] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const listId = `${inputId}-options`;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const selectedLabelRef = useRef(defaultValue);
@@ -67,19 +73,8 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
   useEffect(() => {
     const normalizedQuery = query.trim();
 
-    if (normalizedQuery.length < 3) {
-      setResults([]);
-      setIsOpen(false);
-      setIsLoading(false);
-      return;
-    }
-
-    if (selectedLabelRef.current === query) {
-      setResults([]);
-      setIsOpen(false);
-      setIsLoading(false);
-      return;
-    }
+    if (onboarding && /^\d{1,4}$/.test(normalizedQuery)) return;
+    if (normalizedQuery.length < 3 || selectedLabelRef.current === query) return;
 
     const controller = new AbortController();
     const searchVersion = ++searchVersionRef.current;
@@ -103,9 +98,17 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
         if (searchVersion !== searchVersionRef.current) return;
 
         setResults(nextResults);
-        setIsOpen(nextResults.length > 0);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        setIsOpen(nextResults.length > 0 && (!onboarding || document.activeElement === inputRef.current));
+        if (onboarding && !nextResults.length) {
+          setFeedback(cityOnly ? "Kein Treffer. Versuche es mit der Postleitzahl oder einem anderen Ortsnamen."
+            : "Kein Treffer. Gib die Straße mit Hausnummer und Ort ein.");
+        }
+      } catch {
+        if (controller.signal.aborted || searchVersion !== searchVersionRef.current) return;
+        if (onboarding) {
+          setFailed(true);
+          setFeedback("Die Suche ist gerade nicht erreichbar.");
+        }
         setResults([]);
         setIsOpen(false);
       } finally {
@@ -119,7 +122,12 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, cityOnly]);
+  }, [query, cityOnly, onboarding, retry]);
+
+  useEffect(() => {
+    if (!onboarding || !isOpen || active < 0) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, isOpen, listId, onboarding]);
 
   const handleSelect = (item: LocationSearchResult) => {
     const addr = item.address || {};
@@ -152,6 +160,8 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
       house_number: houseNumber
     };
 
+    setActive(-1);
+    setFeedback("");
     selectedLabelRef.current = label;
     searchVersionRef.current += 1;
     setQuery(label);
@@ -159,7 +169,7 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
     setIsOpen(false);
     setIsLoading(false);
     onSelect(details);
-    inputRef.current?.blur();
+    if (!onboarding || window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur();
   };
 
   const getResultSubtitle = (item: LocationSearchResult) => {
@@ -183,11 +193,42 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
           ref={inputRef}
           id={inputId}
           name="location"
+          role={onboarding ? "combobox" : undefined}
+          aria-expanded={onboarding ? isOpen : undefined}
+          aria-controls={onboarding && isOpen ? listId : undefined}
+          aria-autocomplete={onboarding ? "list" : undefined}
+          aria-activedescendant={onboarding && isOpen && active >= 0 ? `${listId}-${active}` : undefined}
+          onBlur={() => {
+            if (onboarding) { setIsOpen(false); setActive(-1); }
+          }}
+          onKeyDown={event => {
+            if (!onboarding || event.nativeEvent.isComposing || !results.length) return;
+            if (event.key === "Escape") {
+              setIsOpen(false);
+              setActive(-1);
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setIsOpen(true);
+              setActive(current => event.key === "ArrowDown"
+                ? (current + 1) % results.length : current < 1 ? results.length - 1 : current - 1);
+            } else if (event.key === "Enter" && isOpen) {
+              event.preventDefault();
+              handleSelect(results[Math.max(0, active)]);
+            }
+          }}
           autoComplete="off"
           type="text"
           value={query}
           onChange={(e) => {
             const nextQuery = e.target.value;
+            searchVersionRef.current += 1;
+            setActive(-1);
+            setResults([]);
+            setFailed(false);
+            setIsLoading(false);
+            const trimmed = nextQuery.trim();
+            setFeedback(!trimmed ? "" : /^\d{1,4}$/.test(trimmed) ? "Gib alle fünf Ziffern der Postleitzahl ein."
+              : trimmed.length < 3 ? "Gib mindestens drei Zeichen ein." : "");
             selectedLabelRef.current = "";
             onInputChange?.();
             setQuery(nextQuery);
@@ -210,6 +251,10 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
               searchVersionRef.current += 1;
               onInputChange?.();
               setQuery("");
+              setActive(-1);
+              setFeedback("");
+              setFailed(false);
+              if (onboarding) inputRef.current?.focus();
               setResults([]);
               setIsOpen(false);
               setIsLoading(false);
@@ -221,13 +266,30 @@ export function LocationAutocomplete({ inputId = "location-search", onSelect, on
         )}
       </div>
 
+      {onboarding && <div role="status" className="onboarding-search-status">
+        {isLoading ? <span className="sr-only">Suche läuft …</span> : isOpen
+          ? <span className="sr-only">{results.length} Vorschläge. Mit den Pfeiltasten auswählen und mit Enter bestätigen.</span>
+          : feedback || (results.length ? "Wähle einen Vorschlag aus der Liste aus." : null)}
+        {failed && <button type="button" className="onboarding-link" onClick={() => {
+          setFeedback("");
+          setFailed(false);
+          inputRef.current?.focus();
+          setRetry(n => n + 1);
+        }}>Erneut versuchen</button>}
+      </div>}
       {isOpen && results.length > 0 && (
         <div className="location-search-menu absolute mt-2 w-full overflow-hidden rounded-2xl border shadow-[0_24px_80px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-200">
-          <div className="max-h-[280px] overflow-y-auto p-2 space-y-1">
+          <div id={listId} role={onboarding ? "listbox" : undefined}
+            aria-label={onboarding ? "Suchvorschläge" : undefined} className="max-h-[280px] overflow-y-auto p-2 space-y-1">
             {results.map((item, index) => (
               <button
                 key={`${item.lat}-${item.lon}-${item.display_name}-${index}`}
                 type="button"
+                id={`${listId}-${index}`}
+                role={onboarding ? "option" : undefined}
+                aria-selected={onboarding ? active === index : undefined}
+                tabIndex={onboarding ? -1 : undefined}
+                onMouseDown={event => { if (onboarding) event.preventDefault(); }}
                 onClick={() => handleSelect(item)}
                 className="location-search-result group flex w-full items-start justify-between gap-3 rounded-xl p-3 text-left transition-colors focus:outline-none"
               >

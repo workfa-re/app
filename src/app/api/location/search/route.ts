@@ -66,7 +66,7 @@ export async function GET(request: Request) {
 
             if (!response.ok) {
                 console.error(`OpenPLZ API returned status: ${response.status}`);
-                return NextResponse.json([]);
+                return NextResponse.json([], { status: 502 });
             }
 
             const data = await response.json();
@@ -93,7 +93,7 @@ export async function GET(request: Request) {
 
         if (!response.ok) {
             console.error(`Nominatim API returned status: ${response.status}`);
-                return NextResponse.json([]);
+            return NextResponse.json([], { status: 502 });
         }
 
         const { postcode } = splitLocationQuery(q);
@@ -106,6 +106,6 @@ export async function GET(request: Request) {
         return NextResponse.json(filteredResults);
     } catch (error) {
         console.error("Location search error:", error);
-        return NextResponse.json([]);
+        return NextResponse.json([], { status: 502 });
     }
 }

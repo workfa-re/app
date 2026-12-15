@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getInitialOnboardingRole, getOnboardingEntryStep, getOnboardingProfileNextStep, mustChooseOnboardingRole, onboardingNeedsProviderAddress } from "@/lib/onboardingFlow";
+import { getInitialOnboardingRole, getOnboardingEntryStep, getOnboardingProfileNextStep, mustChooseOnboardingRole, onboardingNeedsProviderAddress, onboardingProgress } from "@/lib/onboardingFlow";
 import type { Profile } from "@/lib/types";
 
 const defaultedJobSeekerProfile = {
@@ -73,5 +73,27 @@ describe("address collection stays specific to providers", () => {
     expect(getOnboardingProfileNextStep("adult")).toBe("address");
     expect(onboardingNeedsProviderAddress("company")).toBe(true);
     expect(getOnboardingProfileNextStep("company")).toBe("contact");
+  });
+});
+
+describe("onboarding progress", () => {
+  it("only counts registration steps", () => {
+    expect(onboardingProgress("welcome", null)).toBeUndefined();
+    expect(onboardingProgress("auth", "signin")).toBeUndefined();
+    expect(onboardingProgress("location", "signup")).toEqual({ current: 1, total: 4, label: "Ort" });
+    expect(onboardingProgress("email-confirm", "signup")).toEqual(onboardingProgress("auth", "signup"));
+    expect(onboardingProgress("summary", "signup")).toEqual({ current: 4, total: 4, label: "Übersicht" });
+  });
+
+  it.each(["role", "profile", "contact", "address"] as const)("keeps %s in the profile section regardless of role", step => {
+    expect(onboardingProgress(step, "signup")).toEqual({ current: 3, total: 4, label: "Profil" });
+  });
+
+  it("keeps family registration and provider upgrades on their own shorter paths", () => {
+    expect(onboardingProgress("auth", "signup", true)).toEqual({ current: 1, total: 2, label: "Konto" });
+    expect(onboardingProgress("email-confirm", "signup", true)).toEqual({ current: 2, total: 2, label: "Bestätigung" });
+    expect(onboardingProgress("address", null, false, true)).toEqual({ current: 2, total: 3, label: "Profil" });
+    expect(onboardingProgress("summary", null, false, true)).toEqual({ current: 3, total: 3, label: "Übersicht" });
+    expect(onboardingProgress("auth", null, false, true)).toBeUndefined();
   });
 });
