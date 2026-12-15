@@ -1,4 +1,6 @@
 import "server-only";
+import { codeLetter, receiptLetter, requestLetter } from "./family-mail";
+import type { FamilyItem } from "./family-requests";
 import nodemailer from "nodemailer";
 import { currentMailSender } from "@/lib/brand-compat";
 
@@ -22,48 +24,28 @@ function guardianSmtpOptions() {
 }
 function guardianTransport() { return nodemailer.createTransport(guardianSmtpOptions()); }
 
-export async function sendGuardianCode(email: string, code: string) {
+async function deliver(email: string, letter: ReturnType<typeof codeLetter>) {
     if (!guardianMailConfigured()) throw new Error("mail_unavailable");
     const transport = guardianTransport();
     try {
         await transport.sendMail({
             from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""),
-            to: email,
-            subject: "Dein Bestätigungscode · JobBridge",
-            text: `Dein Code für die Elternfreigabe lautet: ${code}\n\nEr gilt 10 Minuten. Gib ihn nur in der von dir geöffneten JobBridge-Elternfreigabe ein. Es wird kein Konto angelegt. Wenn du diese E-Mail nicht angefordert hast, ignoriere sie.`,
+            to: email, ...letter,
             disableFileAccess: true, disableUrlAccess: true,
             headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" },
         });
     } finally { transport.close(); }
 }
 
-export async function sendGuardianReceipt(email: string, receiptUrl: string) {
-    if (!guardianMailConfigured()) throw new Error("mail_unavailable");
-    const transport = guardianTransport();
-    try {
-        await transport.sendMail({ from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""), to: email,
-            subject: "Deine Elternfreigabe · JobBridge",
-            text: `Deine Zustimmung zur Nutzung von JobBridge wurde hinterlegt. Es wurde kein Konto angelegt.\n\nÜber diesen persönlichen Link kannst du deine Zustimmung einsehen und jederzeit widerrufen:\n${receiptUrl}\n\nBewahre diese E-Mail auf und teile den Link nicht. Die Zustimmung umfasst keine Zahlungsfreigabe bei Stripe und keinen vollständigen Zugriff auf private Chats.`,
-            disableFileAccess: true, disableUrlAccess: true,
-            headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
-    } finally { transport.close(); }
+export async function sendGuardianCode(email: string, code: string) {
+    return deliver(email, codeLetter(code));
 }
-
+export async function sendGuardianReceipt(email: string, receiptUrl: string) {
+    return deliver(email, receiptLetter(receiptUrl));
+}
 export async function sendGuardianLinkedReceipt(email: string, childName: string | null, receiptUrl: string, familyUrl: string) {
-    if (!guardianMailConfigured()) throw new Error("mail_unavailable");
-    const transport = guardianTransport();
-    try {
-        await transport.sendMail({ from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""), to: email,
-            subject: "Deine Elternfreigabe · JobBridge",
-            text: [
-                `Du hast die Elternfreigabe für ${childName || "dein Kind"} bei JobBridge erteilt.`,
-                "Die Zustimmung gilt für Bewerbungen und den Kontakt zu Anbietern für altersgerechte, zulässige Tätigkeiten. Gesetzliche Grenzen und gegebenenfalls weitere notwendige Einwilligungen bleiben bestehen.",
-                `Über deinen persönlichen Link kannst du die Freigabe ansehen und jederzeit widerrufen:\n${receiptUrl}`,
-                `Oder melde dich mit deiner E-Mail-Adresse und deinem Passwort in deinem Familienkonto an:\n${familyUrl}`,
-                "Bewahre diese E-Mail auf und teile deinen persönlichen Link nicht. Die Freigabe bestätigt keine Identität und ersetzt keine erforderliche Zahlungs- oder Auszahlungseinrichtung.",
-                "JobBridge",
-            ].join("\n\n"),
-            disableFileAccess: true, disableUrlAccess: true,
-            headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" } });
-    } finally { transport.close(); }
+    return deliver(email, receiptLetter(receiptUrl, { childName, familyUrl }));
+}
+export async function sendFamilyRequest(email: string, item: FamilyItem, familyUrl: string) {
+    return deliver(email, requestLetter(item, familyUrl));
 }

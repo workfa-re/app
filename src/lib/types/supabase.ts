@@ -1656,6 +1656,23 @@ export type Database = {
         }
         Returns: Json
       }
+      complete_youth_onboarding: {
+        Args: {
+          p_full_name: string
+          p_birthdate: string
+          p_city: string
+          p_market_id: string
+          p_street: string
+          p_zip: string | null
+          p_lat: number
+          p_lng: number
+        }
+        Returns: Json
+      }
+      guardian_family_requests: {
+        Args: { p_actor: string; p_link: string | null; p_action: string; p_input: Json }
+        Returns: Json
+      }
       complete_profile_onboarding: {
         Args: {
           p_account_type: Database["public"]["Enums"]["account_type"]

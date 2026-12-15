@@ -39,6 +39,16 @@ Publish the subject and HTML separately in Supabase Auth under Email Templates.
 Reload the saved version and compare it with the generated files. Deploying
 the web app leaves the dashboard settings unchanged.
 
+## Family notifications
+
+The application and the Auth generator use the same HTML layout in
+`src/lib/mail-layout.mjs`. Edit the family copy in `src/lib/guardian/family-mail.ts`.
+The server sends HTML and text over the existing private SMTP connection.
+A personal consent receipt keeps its fragment. Tutoring notifications carry
+only a link to the authenticated family area. Opening an email or its link
+never commits a spending decision. No family templates need to be pasted
+into Supabase Auth.
+
 ## Transport
 
 Supabase Auth uses `JobBridge <anmeldung@m.workfa.re>` and a dedicated

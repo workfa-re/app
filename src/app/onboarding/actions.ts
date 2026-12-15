@@ -1,5 +1,6 @@
 "use server";
 
+import { youthLocation } from "@/lib/youth-street";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { revalidatePath } from "next/cache";
 import { getOnboardingCompanyError, getOnboardingProfileError, getProviderOnboardingAddressError, type ProviderOnboardingAddress } from "@/lib/onboarding-validation";
@@ -14,6 +15,7 @@ export type OnboardingData = {
     company_email?: string;
     company_message?: string;
     address?: ProviderOnboardingAddress;
+    street?: string;
 };
 
 export async function completeOnboarding(data: OnboardingData) {
@@ -50,6 +52,11 @@ export async function completeOnboarding(data: OnboardingData) {
         providerKind = "private";
     }
 
+    const withStreet = data.role === "youth" && data.street !== undefined && data.street !== "";
+    const location = withStreet ? await youthLocation(data.city, data.street!) : null;
+    if (withStreet && (!location || !data.market_id)) {
+        return { error: "Bitte wähle unter „Profil ändern“ eine Straße in deinem Ort oder lass das Feld frei." };
+    }
     const common = {
         p_full_name: data.full_name,
         p_birthdate: data.birthdate,
@@ -66,6 +73,11 @@ export async function completeOnboarding(data: OnboardingData) {
             p_street: data.address.street.trim(), p_house_number: data.address.houseNumber.trim(),
             p_address_city: data.address.city.trim(), p_zip: data.address.zip.trim(),
             p_lat: data.address.latitude!, p_lng: data.address.longitude!,
+        })
+        : location && data.market_id
+        ? await supabase.rpc("complete_youth_onboarding", {
+            p_full_name: common.p_full_name, p_birthdate: common.p_birthdate, p_city: common.p_city,
+            p_market_id: data.market_id, ...location,
         })
         : await supabase.rpc("complete_profile_onboarding", { ...common, p_account_type: accountType });
 
@@ -87,6 +99,7 @@ export async function completeOnboarding(data: OnboardingData) {
             invalid_market: "Bitte wähle einen gültigen Standort.",
             company_name_required: "Bitte gib den Namen des Unternehmens an.",
             invalid_company_email: "Bitte prüfe die Kontakt-E-Mail des Unternehmens.",
+            invalid_street: "Bitte prüfe Straße und Ort in deiner Übersicht.",
             invalid_address: "Bitte wähle deine vollständige Adresse mit Hausnummer aus.",
             invalid_coordinates: "Bitte wähle deine Adresse aus den Suchvorschlägen.",
             provider_address_required: "Bitte ergänze deine Adresse.",
