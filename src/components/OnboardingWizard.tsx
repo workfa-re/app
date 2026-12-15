@@ -4,6 +4,7 @@ import { ageInBerlin } from "@/lib/age";
 import { appOriginForHost } from "@/lib/app-origin";
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { OnboardingFrame, OnboardingHeading as CardHeader } from "./onboarding/OnboardingFrame";
+import { YouthStreet } from "./onboarding/YouthStreet";
 import { ButtonPrimary } from "./ui/ButtonPrimary";
 import { signUpWithEmail, signInWithEmail } from "@/lib/authClient";
 import { supabaseBrowser } from "@/lib/supabaseClient";
@@ -252,6 +253,8 @@ function OnboardingSession({
     companyEmail: draft?.profileData.companyEmail ?? "",
     companyMessage: draft?.profileData.companyMessage ?? "",
   }));
+  // Keep the street only in this tab, outside the persisted onboarding draft.
+  const [street, setStreet] = useState("");
   const [providerAddress, setProviderAddress] = useState<ProviderOnboardingAddress | null>(() => {
     if (!initialProfile?.street || !initialProfile.house_number || !initialProfile.zip || !initialProfile.city || initialProfile.lat == null || initialProfile.lng == null) return null;
     return { street: initialProfile.street, houseNumber: initialProfile.house_number, city: initialProfile.city,
@@ -621,6 +624,7 @@ function OnboardingSession({
         city: profileData.region.trim(),
         market_id: profileData.marketId,
         role: profileData.role === "senior" ? "adult" : profileData.role,
+        street: profileData.role === "youth" && street ? street : undefined,
         address: onboardingNeedsProviderAddress(profileData.role) ? providerAddress ?? undefined : undefined,
         company_name: profileData.role === "company" ? profileData.companyName : undefined,
         company_email: profileData.role === "company" ? profileData.companyEmail : undefined,
@@ -656,6 +660,7 @@ function OnboardingSession({
         if (profileData.role === editingFromSummary.role) return setStep("summary");
         // A different role can have a different age limit and required fields.
         setProviderAddress(null);
+        setStreet("");
       }
       setStep("profile");
     } else if (step === "profile") {
@@ -771,6 +776,7 @@ function OnboardingSession({
               editing={Boolean(editingFromSummary)}
               initialRegion={profileData.marketId && profileData.region ? { city: profileData.region, marketId: profileData.marketId } : null}
               onComplete={(regionData) => {
+                if (regionData.marketId !== profileData.marketId || regionData.city !== profileData.region) setStreet("");
                 setProfileData((prev) => ({
                   ...prev,
                   region: regionData.city,
@@ -785,10 +791,10 @@ function OnboardingSession({
         {step === "auth" && (
           <div className="onboarding-step-panel">
             <CardHeader
-              title={passwordResetOpen ? "Passwort zurücksetzen" : mode === "signup" ? "Konto erstellen" : "Anmelden"}
+              title={passwordResetOpen ? "Passwort zurücksetzen" : mode === "signup" ? familySetup ? "Familienkonto erstellen" : "Konto erstellen" : "Anmelden"}
               subtitle={passwordResetOpen ? "Wir schicken dir einen Link für ein neues Passwort."
                 : mode !== "signup" ? undefined
-                : familySetup ? "Lege die Zugangsdaten für dein Familienkonto fest."
+                : familySetup ? "Bestätige gleich deine eigene E-Mail-Adresse. Danach prüfst du die Einladung und entscheidest über die Freigabe."
                 : profileData.region ? <>JobBridge ist in <strong>{profileData.region}</strong> verfügbar.</> : undefined}
             />
             <form
@@ -961,6 +967,7 @@ function OnboardingSession({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (profileData.role === "youth") setStreet(String(new FormData(e.currentTarget).get("street") || ""));
                 nextStep();
               }}
               className="onboarding-details-form"
@@ -1006,6 +1013,7 @@ function OnboardingSession({
                     : "Für dieses Konto musst du mindestens 18 Jahre alt sein."}
                 </p>
               </div>
+              {profileData.role === "youth" && <YouthStreet key={profileData.region} city={profileData.region} initial={street} />}
               {errorMsg && !showDateError && <OnboardingInlineFeedback>{errorMsg}</OnboardingInlineFeedback>}
               <div className="onboarding-details-actions">
                 <ButtonPrimary type="submit" className="onboarding-primary">
@@ -1111,6 +1119,9 @@ function OnboardingSession({
                   <ReviewRow label="Kontoart" onEdit={providerUpgrade ? undefined : () => editSummary("role")}>
                     {accountOptions.find(option => option.value === profileData.role)?.title ?? "Privatperson"}
                   </ReviewRow>
+                  {profileData.role === "youth" && street && (
+                    <ReviewRow label="Straße" onEdit={() => editSummary("profile")}>{street}</ReviewRow>
+                  )}
                   <ReviewRow label="Ort" onEdit={() => editSummary("location")}>
                     {profileData.region || "Bitte einen Ort wählen"}
                   </ReviewRow>

@@ -1,0 +1,7 @@
+.container { position: relative; }
+.optional, .source { color: var(--subtle); font-size: .85rem; font-weight: 425; }
+.source { font-size: .77rem; text-decoration: underline; text-underline-offset: .15em; white-space: nowrap; }
+.list { position: absolute; z-index: 5; top: calc(100% + 5px); inset-inline: 0; margin: 0; padding: 5px; background: var(--paper); color: var(--ink); border: 1px solid var(--field-edge); border-radius: 17px; box-shadow: 0 10px 24px #0e346014; list-style: none; }
+.list li { padding: 11px 12px; cursor: pointer; border-radius: 12px; min-height: 44px; overflow-wrap: anywhere; }
+.list li:hover, .list li[aria-selected="true"] { background: color-mix(in srgb,var(--blue) 10%,transparent); }
+@media (max-width: 580px), (max-height: 700px) { .list { position: relative; margin-top: 6px; top: auto; } }

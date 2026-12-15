@@ -11,6 +11,7 @@ vi.mock("@/lib/app-shell", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); } }));
 vi.mock("next/link", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdminClient: () => ({ rpc: state.rpc }) }));
 vi.mock("@/lib/supabaseServer", () => ({ supabaseServer: async () => ({ from: state.from, rpc: state.rpc }) }));
 vi.mock("@/lib/payments/repository.server", () => ({ getPaymentSettingsSnapshot: state.payment }));
 vi.mock("@/lib/dal/visible-profiles", () => ({ fetchActivityPartnerProfiles: async () => ({ data: [], error: null }) }));
@@ -50,6 +51,24 @@ describe("protected pages start their data without waiting for header notificati
         expect(state.payment).not.toHaveBeenCalled();
     });
 
+    it("prefills only a verified guardian’s permitted tutoring scope", async () => {
+        const id = "11111111-2222-4333-8444-555555555555";
+        state.rpc.mockResolvedValueOnce({ data: { subject: "math", level: 9, cents: 1500 }, error: null });
+        const html = renderToStaticMarkup(await NewOfferPage({ searchParams: Promise.resolve({ familyRequest: id }) }));
+        expect(state.rpc).toHaveBeenCalledWith("guardian_family_requests", {
+            p_action: "prepare", p_actor: "provider", p_link: null, p_input: { id },
+        });
+        expect(state.createForm).toHaveBeenCalledWith(expect.objectContaining({ familyLimitCents: 1500, tutoring: { subject: "math", level: "9" } }));
+        expect(html).toContain("Mathematik");
+        expect(html).not.toContain(id);
+    });
+    it("stops a stale or unrelated request before creating an offer", async () => {
+        const id = "11111111-2222-4333-8444-555555555555";
+        state.rpc.mockResolvedValueOnce({ data: { error: "unavailable" }, error: null });
+        await expect(NewOfferPage({ searchParams: Promise.resolve({ familyRequest: id }) })).rejects.toThrow("REDIRECT:/guardian/access");
+        expect(state.createForm).not.toHaveBeenCalled();
+    });
+
     it("loads notification preferences independently of the notification feed", async () => {
         renderToStaticMarkup(await NotificationSettingsPage());
         expect(state.from).toHaveBeenCalledWith("notification_preferences");
@@ -64,7 +83,7 @@ describe("protected pages start their data without waiting for header notificati
     });
 
     it("reuses the request-scoped market summary for address-complete job creation", async () => {
-        renderToStaticMarkup(await NewOfferPage());
+        renderToStaticMarkup(await NewOfferPage({ searchParams: Promise.resolve({}) }));
         expect(state.market).toHaveBeenCalledWith("market");
         expect(state.payment).toHaveBeenCalledExactlyOnceWith("provider");
         expect(state.createForm).toHaveBeenCalledWith(expect.objectContaining({ paymentRequired: false, marketName: "Teststadt" }));
@@ -73,21 +92,21 @@ describe("protected pages start their data without waiting for header notificati
 
     it("passes only the active publication requirement to the form, not private payment details", async () => {
         state.payment.mockResolvedValue({ kind: "local", featureEnabled: true, buyerReady: false, method: { brand: "simulation" }, recipientStatus: "not_started" });
-        renderToStaticMarkup(await NewOfferPage());
+        renderToStaticMarkup(await NewOfferPage({ searchParams: Promise.resolve({}) }));
         expect(state.createForm).toHaveBeenCalledWith(expect.objectContaining({ paymentRequired: true }));
         expect(state.createForm.mock.calls[0][0]).not.toHaveProperty("method");
     });
 
     it("keeps the address redirect ahead of form and market loading", async () => {
         state.access.mockResolvedValue({ isVerified: true, canCreateJobs: false });
-        await expect(NewOfferPage()).rejects.toThrow("REDIRECT:/app-home/profile?focus=provider-verification&from=create-job");
+        await expect(NewOfferPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/app-home/profile?focus=provider-verification&from=create-job");
         expect(state.market).not.toHaveBeenCalled();
         expect(state.payment).not.toHaveBeenCalled();
     });
 
     it("redirects seekers before starting provider access or market reads", async () => {
         state.context.mockResolvedValue({ profile: { id: "seeker" }, effectiveView: { viewRole: "job_seeker" } });
-        await expect(NewOfferPage()).rejects.toThrow("REDIRECT:/app-home/jobs");
+        await expect(NewOfferPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/app-home/jobs");
         expect(state.access).not.toHaveBeenCalled();
         expect(state.market).not.toHaveBeenCalled();
         expect(state.payment).not.toHaveBeenCalled();

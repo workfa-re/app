@@ -13,11 +13,11 @@ const appointment = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "s
 const labels = { reserved: "Reserviert", agreed: "Vereinbart", completed: "Abgeschlossen", canceled: "Abgesagt" };
 
 type ChildAccess = "minor_jobs" | "profile_only" | "unavailable" | null;
-type Props = { ownerId: string | undefined; childId: string; name: string; onAccess?: (access: ChildAccess) => void };
+type Props = { children?: React.ReactNode; ownerId: string | undefined; childId: string; name: string; onAccess?: (access: ChildAccess) => void };
 type Resource = { snapshot: GuardianChildOverviewSnapshot | null; loading: boolean; moreLoading: boolean; error: string | null; denied: boolean };
 const empty: Resource = { snapshot: null, loading: true, moreLoading: false, error: null, denied: false };
 
-export function GuardianChildOverview({ ownerId, childId, name, onAccess }: Props) {
+export function GuardianChildOverview({ ownerId, childId, name, onAccess, children }: Props) {
     const [resource, setResource] = useState<Resource>(empty);
     const [view, setView] = useState<GuardianChildView>("active");
     const [blockedOwner, setBlockedOwner] = useState<string | null>(null);
@@ -90,12 +90,12 @@ export function GuardianChildOverview({ ownerId, childId, name, onAccess }: Prop
     useEffect(() => {
         accessCallback.current?.(blocked || resource.denied ? "unavailable" : snapshot?.access ?? null);
     }, [blocked, resource.denied, snapshot]);
-    return <GuardianChildOverviewView name={name} snapshot={snapshot} view={view} loading={resource.loading || !!snapshot && snapshot.view !== view} moreLoading={resource.moreLoading} error={resource.error}
+    return <GuardianChildOverviewView childrenSlot={children} name={name} snapshot={snapshot} view={view} loading={resource.loading || !!snapshot && snapshot.view !== view} moreLoading={resource.moreLoading} error={resource.error}
         blocked={blocked} denied={resource.denied} onView={setView} onReload={() => void load()} onMore={() => snapshot?.nextCursor && void load(snapshot.nextCursor)} />;
 }
 
-export function GuardianChildOverviewView({ name, snapshot, view, loading, moreLoading, error, blocked = false, denied = false, onView, onReload, onMore }: {
-    name: string; snapshot: GuardianChildOverviewSnapshot | null; view: GuardianChildView; loading: boolean; moreLoading: boolean; error: string | null;
+export function GuardianChildOverviewView({ childrenSlot, name, snapshot, view, loading, moreLoading, error, blocked = false, denied = false, onView, onReload, onMore }: {
+    childrenSlot?: React.ReactNode; name: string; snapshot: GuardianChildOverviewSnapshot | null; view: GuardianChildView; loading: boolean; moreLoading: boolean; error: string | null;
     blocked?: boolean; denied?: boolean; onView: (view: GuardianChildView) => void; onReload: () => void; onMore: () => void;
 }) {
     const id = useId();
@@ -105,7 +105,12 @@ export function GuardianChildOverviewView({ name, snapshot, view, loading, moreL
     const readable = snapshot?.access === "minor_jobs";
     const jobs = snapshot?.view === view ? snapshot.jobs : [];
     return <>
-        <header className={styles.childHeading}><ProfileAvatar url={snapshot?.child.avatarUrl ?? null} name={displayName} className={`${styles.childAvatar} ${styles.glass}`} /><h2>{displayName}</h2></header>
+        <header className={styles.childHeading}><ProfileAvatar url={snapshot?.child.avatarUrl ?? null} name={displayName} className={`${styles.childAvatar} ${styles.glass}`} />
+            <div><h2>{displayName}</h2>
+                {readable && snapshot.counts && <p>Elternfreigabe aktiv · {snapshot.counts.contacts === 1 ? "1 Kontakt" : `${snapshot.counts.contacts} Kontakte`}</p>}
+            </div>
+        </header>
+        {readable && childrenSlot}
         {snapshot?.access === "profile_only" ? <p className={styles.childPrivacy}>Jobs und Kontakte werden hier nicht geteilt.</p> : <>
             <div className={`${styles.childViews} ${styles.glass}`} role="group" aria-label={`Jobs von ${displayName}`}>
                 <button type="button" aria-pressed={view === "active"} aria-controls={`${id}-jobs`} onClick={() => onView("active")} disabled={loading || moreLoading}>

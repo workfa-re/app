@@ -46,6 +46,17 @@ export default function DatenschutzPage() {
         </ul>
       </LegalSection>
 
+      <LegalSection title="Entfernungen zu Jobs">
+        <p>Wenn du Jobs suchst, kannst du bei der Registrierung freiwillig deine Straße auswählen. Die Vorschläge werden auf deinem Gerät im Straßenverzeichnis deines Ortes gesucht. Erst beim Speichern übernehmen wir den Straßennamen, einen gerundeten Straßenpunkt und gegebenenfalls die Postleitzahl in dein Profil. Damit schätzen wir Entfernungen zu Jobs. Eine Hausnummer ist dafür nicht nötig.</p>
+      </LegalSection>
+
+      <LegalSection title="Familienkonto und Elternfreigabe">
+        <p>Für die Elternfreigabe verarbeiten wir die Zuordnung zum Kind, Name, E-Mail-Adresse, Beziehung zum Kind, die bestätigte Erklärung und den Zeitpunkt der Zustimmung oder des Widerrufs. Beim Familienkonto nutzen wir auch das Geburtsdatum, um das angegebene Alter zu prüfen.</p>
+        <p>Mit einer aktiven Freigabe für ein minderjähriges Kind sehen verknüpfte Eltern im Familienkonto die Jobs, Termine, Kontaktpersonen und je nach Einrichtung Zahlungsinformationen einschließlich der letzten Ziffern der Bankverbindung. Der Familienbereich zeigt keine privaten Chatverläufe.</p>
+        <p>Bei einer Nachhilfeanfrage speichern wir Fach, Klassenstufe, Höchstbetrag, Gültigkeit und die Entscheidung mit Zeitpunkt. Nur das Kind und das angefragte Elternteil sehen die Anfrage in der Familie. Über neue Anfragen und Entscheidungen informieren wir per E-Mail. Die Erlaubnis löst keine Zahlung aus.</p>
+        <p>Die Elternfreigabe lässt sich über den persönlichen Link oder durch Lösen der Verbindung im Familienkonto für die Zukunft widerrufen. Die daran gebundenen Nachhilfeanfragen sind anschließend nicht mehr verfügbar.</p>
+      </LegalSection>
+
       <LegalPanel title="Drittanbieter und Tools">
         <p>Wir setzen folgende vertrauenswürdige Dienste ein:</p>
         <ul>
@@ -107,7 +118,7 @@ export default function DatenschutzPage() {
         </p>
       </LegalSection>
 
-      <LegalStamp>Stand: 25. Oktober 2026</LegalStamp>
+      <LegalStamp>Stand 15. Dezember 2026</LegalStamp>
     </>
   );
 }

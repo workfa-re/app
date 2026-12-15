@@ -251,6 +251,7 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
                     </section>
                     <section className={styles.panel} aria-labelledby="linked-accounts-heading">
                         <div className={styles.sectionHeading}><h2 id="linked-accounts-heading">Familie</h2><span className={styles.visibility}><LockKeyhole aria-hidden="true" />Privat</span></div>
+                        {consentRequired && !isProvider && guardiansList.length > 0 && <Link href="/guardian/access" className={styles.button}><Users aria-hidden="true" />Familie und Nachhilfeanfragen</Link>}
                         <details className={styles.privateDisclosure} open={Boolean(guardianError || wardsError || (consentRequired && !guardiansList.length && !isProvider)) || undefined}>
                             <summary>{guardiansList.length + wardsList.length > 0
                                 ? "Verknüpfte Familienkonten" : "Familienkonten verwalten"}<ChevronDown size={16} aria-hidden="true" /></summary>

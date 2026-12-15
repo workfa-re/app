@@ -516,3 +516,13 @@ body:has(.onboarding-canvas)::after { display: none; }
   }
   .onboarding-experience button:active:not(:disabled) { scale: 1; }
 }
+
+/* Keep the street and action in reach on the existing profile step. */
+@media (max-width: 760px) {
+  .onboarding-experience[data-step=profile]:has(input[name=street]) .onboarding-art {
+    height: clamp(56px, 8svh, 76px);
+    margin-bottom: 14px;
+  }
+  .onboarding-experience[data-step=profile]:has(input[name=street]) .onboarding-details-form { gap: 15px; }
+  .onboarding-experience[data-step=profile]:has(input[name=street]) .onboarding-step-heading { margin-bottom: 20px; }
+}

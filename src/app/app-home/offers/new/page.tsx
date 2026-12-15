@@ -4,6 +4,10 @@ import { CreateJobForm } from "@/components/jobs/CreateJobForm";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import styles from "@/components/jobs/JobForm.module.css";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { familyPrice, tutoringBrief, type TutoringBrief } from "@/lib/guardian/family-requests";
+import { subjects } from "@/lib/experts";
+import { z } from "zod";
 import { getPaymentSettingsSnapshot } from "@/lib/payments/repository.server";
 
 type DefaultLocation = {
@@ -16,7 +20,9 @@ type DefaultLocation = {
 
 export const metadata = { title: "Job anbieten" };
 
-export default async function NewOfferPage() {
+export default async function NewOfferPage({ searchParams }: {
+    searchParams: Promise<{ familyRequest?: string | string[] }>;
+}) {
     const context = await getAppHomeContext();
     const { profile, effectiveView } = context;
 
@@ -29,6 +35,19 @@ export default async function NewOfferPage() {
     const access = await getAppHomeAccess(context);
     if (!access.canCreateJobs) {
         redirect("/app-home/profile?focus=provider-verification&from=create-job");
+    }
+
+    const { familyRequest } = await searchParams;
+    let brief: TutoringBrief | null = null;
+    if (familyRequest !== undefined) {
+        const id = z.uuid().safeParse(familyRequest);
+        if (!id.success) redirect("/guardian/access");
+        const result = await getSupabaseAdminClient().rpc("guardian_family_requests", {
+            p_actor: profile.id, p_link: null, p_action: "prepare", p_input: { id: id.data },
+        });
+        const parsed = tutoringBrief.safeParse(result.data);
+        if (result.error || !parsed.success) redirect("/guardian/access");
+        brief = parsed.data;
     }
 
     const profileStreet = profile.street?.trim();
@@ -56,15 +75,18 @@ export default async function NewOfferPage() {
             <div className={styles.header}>
                 <div>
                     <h1>Neuen Job erstellen</h1>
-                    <p>Suche nach Unterstützung in {marketName}.</p>
+                    {brief ? <p>Nachhilfe für {subjects[brief.subject]}, Klasse {brief.level}. Euer Limit liegt bei {familyPrice(brief.cents)} für 60 Minuten. Bitte prüfe alle Kosten und lass persönliche Angaben zum Kind weg.</p>
+                        : <p>Suche nach Unterstützung in {marketName}.</p>}
                 </div>
-                <Link href="/app-home/offers" className={`app-glass-control ${styles.back}`}>
+                <Link href={brief ? "/guardian/access" : "/app-home/offers"} className={`app-glass-control ${styles.back}`}>
                     <ArrowLeft size={16} aria-hidden="true" />Zurück
                 </Link>
             </div>
 
             <div className={styles.panel}>
-                <CreateJobForm key={profile.id} ownerId={profile.id} defaultLocation={defaultLocation} marketName={marketName}
+                <CreateJobForm key={String(familyRequest ?? profile.id)} ownerId={profile.id}
+                    familyLimitCents={brief?.cents}
+                    tutoring={brief ? { subject: brief.subject, level: String(brief.level) } : undefined} defaultLocation={defaultLocation} marketName={marketName}
                     paymentRequired={payment.featureEnabled && !payment.buyerReady} />
             </div>
         </div>

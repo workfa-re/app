@@ -10,6 +10,21 @@ const address = { street: " Musterweg ", houseNumber: " 4a ", city: " Rheinbach 
 const provider: OnboardingData = { full_name: "Ada Beispiel", birthdate: "1985-01-01", role: "adult", city: "Rheinbach", market_id: "market", address };
 
 describe("provider onboarding stores the profile and private address atomically", () => {
+  it("uses a coarse street centre in the current city, never browser coordinates or a house number", async () => {
+    const youth: OnboardingData = { ...provider, birthdate: "2010-03-08", role: "youth", street: "Hauptstr." };
+    expect(await completeOnboarding(youth)).toEqual({ success: true });
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("complete_youth_onboarding", {
+      p_full_name: youth.full_name, p_birthdate: youth.birthdate, p_city: "Rheinbach", p_market_id: "market",
+      p_street: "Hauptstraße", p_zip: "53359", p_lat: expect.any(Number), p_lng: expect.any(Number),
+    });
+  });
+  it("rejects mismatched or unrecognized streets before saving any youth profile fields", async () => {
+    for (const street of ["Hauptstraße 23", "not a real street", "Hauptstraße 23a"]) {
+      expect(await completeOnboarding({ ...provider, birthdate: "2010-03-08", role: "youth", street })).toHaveProperty("error");
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.user = { id: "provider" };

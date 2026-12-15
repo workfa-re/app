@@ -17,13 +17,8 @@ import { getPaymentSettingsHref } from "@/lib/payments/return-path";
 import styles from "./JobForm.module.css";
 
 function SubmitButtons({ paymentRequired, processingPhotos, onPreparePayment }: { paymentRequired: boolean; processingPhotos: boolean; onPreparePayment: () => boolean }) {
-    const { pending } = useFormStatus();
-    const [activeIntent, setActiveIntent] = useState<"draft" | "create" | null>(null);
-
-    useEffect(() => {
-        if (!pending) setActiveIntent(null);
-    }, [pending]);
-
+    const { pending, data } = useFormStatus();
+    const activeIntent = data?.get("intent");
     const disabled = pending || processingPhotos;
     const draftPending = pending && activeIntent === "draft";
     const publishPending = pending && activeIntent === "create";
@@ -35,7 +30,6 @@ function SubmitButtons({ paymentRequired, processingPhotos, onPreparePayment }: 
                 name="intent"
                 value="draft"
                 disabled={disabled}
-                onClick={() => setActiveIntent("draft")}
                 className={cn("app-glass-control", styles.action)}
             >
                 {draftPending ? <Loader2 size={17} className="animate-spin" /> : <FileEdit size={17} />}
@@ -52,7 +46,6 @@ function SubmitButtons({ paymentRequired, processingPhotos, onPreparePayment }: 
                 name="intent"
                 value="create"
                 disabled={disabled}
-                onClick={() => setActiveIntent("create")}
                 className={cn("app-primary-action app-glass-control", styles.action)}
             >
                 {publishPending ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}
@@ -74,7 +67,7 @@ const inputClass = styles.input;
 const fieldLabelClass = styles.label;
 const sectionClass = styles.section;
 
-export function CreateJobForm({ defaultLocation, marketName, paymentRequired = false, ownerId }: { ownerId?: string; defaultLocation?: DefaultLocation | null, marketName: string; paymentRequired?: boolean }) {
+export function CreateJobForm({ defaultLocation, marketName, paymentRequired = false, ownerId, tutoring, familyLimitCents }: { familyLimitCents?: number; tutoring?: { subject: string; level: string }; ownerId?: string; defaultLocation?: DefaultLocation | null, marketName: string; paymentRequired?: boolean }) {
     const [state, formAction, actionPending] = useActionState<CreateJobActionState, FormData>(createJob, null);
     const router = useRouter();
     const reduceMotion = useReducedMotion();
@@ -92,6 +85,8 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
     const [wage, setWage] = useState("");
     const [tutor, setTutor] = useState({subject:"",level:""});
     const [categoryId, setCategoryId] = useState<string>("");
+    const familyCap = familyLimitCents && categoryId === "tutoring"
+        && tutor.subject === tutoring?.subject && tutor.level === tutoring?.level ? familyLimitCents / 100 : null;
     const [paymentType, setPaymentType] = useState<PaymentType>("hourly");
     const [useCustomLocation, setUseCustomLocation] = useState(!defaultLocation);
     const [location, setLocation] = useState<LocationDetails | null>(null);
@@ -104,7 +99,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
 
     // Cinematic Scroll Reference
     const titleRef = useRef<HTMLDivElement>(null);
-    const hasAppliedInitialDraftRef = useRef(false);
+    const [draftApplied, setDraftApplied] = useState(false);
 
     const finishSavedJob = useCallback(() => {
         if (navigatedRef.current) return;
@@ -127,11 +122,14 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
         if (!actionPending && !succeeded) submittingRef.current = false;
     }, [actionPending, succeeded]);
 
-    // Load from Draft on Mount
-    useEffect(() => {
-        if (!isLoaded || hasAppliedInitialDraftRef.current) return;
-        hasAppliedInitialDraftRef.current = true;
-        if (draft) {
+    // Apply the one-time storage snapshot before painting or scheduling an
+    // autosave. Existing drafts always take priority over a family suggestion.
+    if (isLoaded && !draftApplied) {
+        setDraftApplied(true);
+        if (!draft && tutoring) {
+            setCategoryId("tutoring");
+            setTutor(tutoring);
+        } else if (draft) {
             if (ownerId && draft.photoOwner === ownerId && Array.isArray(draft.photos)) {
                 setPhotos(draft.photos.filter(p => typeof p === "string" && p.startsWith("data:image/jpeg;base64,") && p.length <= 244000).slice(0,3));
             }
@@ -156,7 +154,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                 });
             }
         }
-    }, [isLoaded, draft, ownerId]);
+    }
 
     const currentDraft = useMemo<JobDraftData>(() => ({
             title,
@@ -226,11 +224,20 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                     <div className={styles.draftNotice}>
                         <span className="flex items-center gap-2 font-semibold">
                             <Save size={13} />
-                            Entwurf automatisch wiederhergestellt
+                            {tutoring && !familyCap ? "Vorhandener Entwurf beibehalten. Verwirf ihn nur, wenn du mit der Nachhilfe beginnen möchtest." : "Entwurf automatisch wiederhergestellt"}
                         </span>
                         <button
                             type="button"
-                            onClick={() => { clearDraft(); setPhotos([]); setTitle(""); setDescription(""); setWage(""); setCategoryId(""); setTutor({subject:"",level:""}); setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation); setReach("internal_rheinbach"); setDraftSaveError(null); }}
+                            onClick={() => {
+                                if (!clearDraft()) {
+                                    setDraftSaveError("Der gespeicherte Entwurf konnte nicht entfernt werden.");
+                                    return;
+                                }
+                                setPhotos([]); setTitle(""); setDescription(""); setWage("");
+                                setCategoryId(tutoring ? "tutoring" : ""); setTutor(tutoring ?? { subject: "", level: "" });
+                                setPaymentType("hourly"); setLocation(null); setUseCustomLocation(!defaultLocation);
+                                setReach("internal_rheinbach"); setDraftSaveError(null);
+                            }}
                             className={styles.discard}
                         >
                             <Trash2 size={12} />
@@ -299,7 +306,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                         maxLength={120}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="z.B. Rasenmähen am Wochenende"
+                        placeholder={categoryId === "tutoring" ? "z. B. Mathe-Nachhilfe für Klasse 9" : "z. B. Rasenmähen am Wochenende"}
                         className={cn(inputClass, "h-12")}
                     />
                 </div>
@@ -315,7 +322,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                         rows={5}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Beschreibe, was zu tun ist..."
+                        placeholder={categoryId === "tutoring" ? "Welche Themen sollen geübt werden? Lass Namen und Schule weg." : "Beschreibe, was zu tun ist …"}
                         className={cn(inputClass, "resize-y py-3 leading-relaxed")}
                     />
                 </div>
@@ -431,11 +438,11 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                                     name="wage"
                                     required
                                     min="0.5"
-                                    max="100000"
+                                    max={familyCap ?? 100000}
                                     step="0.50"
                                     value={wage}
                                     onChange={(e) => setWage(e.target.value)}
-                                    placeholder={paymentType === "hourly" ? "15.00" : "50.00"}
+                                    placeholder={familyCap ? "Betrag" : paymentType === "hourly" ? "15.00" : "50.00"}
                                     className={cn(inputClass, styles.amount)}
                                 />
                                 <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-[var(--text-muted)]">
@@ -460,6 +467,9 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                                         const selectedCat = JOB_CATEGORIES.find(c => c.id === categoryId);
                                         if (!selectedCat) return null;
 
+                                        if (familyCap) return <p className="text-sm leading-relaxed">
+                                            Euer Limit für 60 Minuten liegt bei {familyCap.toLocaleString("de-DE", { style: "currency", currency: "EUR" })}. Berücksichtige bei der Vergütung auch mögliche Gebühren.
+                                        </p>;
                                         const avg = ((selectedCat.recommendedWage.min + selectedCat.recommendedWage.max) / 2).toFixed(2);
 
                                         return (
