@@ -35,6 +35,9 @@ const targets = {
   message: 'Nachricht',
   reopen_request: 'Öffnungsanfrage',
   school: 'Nachhilfe',
+  manual: 'Nachhilfe',
+  certificate: 'Zeugnis',
+  call: 'Videogespräch',
 }
 const states = {
   received: 'Eingegangen',
@@ -46,6 +49,7 @@ const states = {
   dismissed: 'Unbegründet',
   approved: 'Genehmigt',
   rejected: 'Abgelehnt',
+  withdrawn: 'Zurückgezogen',
 }
 const events = {
   ...states,
@@ -54,7 +58,13 @@ const events = {
   takeover: 'Übernommen',
   reopen: 'Erneut geöffnet',
   register: 'Antrag erfasst',
-  schedule: 'Termin eingetragen',
+  schedule: 'Termin geplant',
+  cancel_meeting: 'Termin abgesagt',
+  missed: 'Termin verpasst',
+  reschedule: 'Verschiebung angefragt',
+  propose: 'Wunschtermin eingereicht',
+  confirm: 'Termin bestätigt',
+  retry_mail: 'E-Mail erneut angefordert',
   resubmit: 'Neuer Nachweis',
   withdraw: 'Antrag zurückgezogen',
 }
@@ -67,6 +77,8 @@ const errors = {
   factor: 'Für diesen Zugang wird ein Authenticator benötigt. Bitte wende dich an die Administration.',
   limit: 'Zu viele Versuche. Bitte warte einige Minuten.',
   code: 'Der Code ist ungültig oder abgelaufen. Gib den aktuellen Code ein.',
+  overlap: 'Zu dieser Zeit ist bereits ein Gespräch geplant. Wähle einen anderen Termin.',
+  window: 'Der Raum ist ab zehn Minuten vor dem Termin für insgesamt 40 Minuten geöffnet.',
   invalid: 'Bitte prüfe deine Eingaben. Ein Nachweis muss aus den letzten zwölf Monaten stammen.',
   ineligible:
     'Bitte prüfe die E-Mail-Adresse. Das Konto muss zur Jobsuche freigeschaltet und bestätigt sein. Zulässig sind andere Personen von 14 bis 20 Jahren.',
@@ -167,7 +179,19 @@ const brand = () =>
     el('strong', {}, 'JobBridge'),
     el('span', {}, 'Team'),
   )
-const badge = (item) => el('span', { class: 'status ' + item.status }, states[item.status] || item.status)
+function bookingLabel(item) {
+  if (item.attended) return 'Gespräch geführt'
+  if (item.callAt && Date.parse(item.callAt) + 1800000 <= Date.now()) return 'Termin vorbei'
+  return {
+    confirmed: 'Bestätigt',
+    scheduled: 'Geplant',
+    reschedule: 'Neuer Wunsch',
+    cancelled: 'Abgesagt',
+    missed: 'Verpasst',
+  }[item.booking]
+}
+const badge = (item) =>
+  el('span', { class: 'status ' + item.status }, bookingLabel(item) || states[item.status] || item.status)
 const form = (onSubmit, ...children) =>
   el(
     'form',
@@ -446,8 +470,17 @@ const filters = { active: 'Offen', mine: 'Mir zugeteilt', closed: 'Archiv' }
 function row(item) {
   const reason = reasons[item.reason] || targets[item.target] || 'Meldung'
   const description = item.receipt
-    ? ['Von dir gemeldet', targets[item.target]].filter(Boolean).join(' · ')
-    : [targets[item.target], item.label].filter(Boolean).join(' · ')
+    ? [reports() ? 'Von dir gemeldet' : 'Dein Antrag', targets[item.target]].filter(Boolean).join(' · ')
+    : [
+        targets[item.target],
+        item.requested && 'bis Kl. ' + item.requested,
+        item.label,
+        item.callAt
+          ? filter !== 'meetings' && date(item.callAt)
+          : item.proposalAt && 'Wunsch ' + date(item.proposalAt),
+      ]
+        .filter(Boolean)
+        .join(' · ')
   return button(
     'row',
     [reason, description, states[item.status]].filter(Boolean).join(' · '),
@@ -455,11 +488,41 @@ function row(item) {
     box('subject', el('strong', {}, reason), el('small', {}, description)),
     badge(item),
     el('span', { class: 'owner' }, item.receipt ? 'Nur Ansicht' : item.mine ? 'Du' : item.owner || '–'),
-    el('time', {}, date(item.created_at)),
+    el('time', {}, filter === 'meetings' ? date(item.callAt) : date(item.created_at)),
     icon('next'),
   )
 }
 function receipt(item) {
+  if (!reports())
+    return panel(
+      'Dein Antrag',
+      box(
+        'summary',
+        badge(item),
+        el('time', {}, date(item.created_at)),
+        el('h3', {}, reasons[item.reason]),
+        p('Nachhilfe · ' + targets[item.target]),
+      ),
+      box(
+        'block',
+        heading(
+          ['open', 'reviewing'].includes(item.status) ? 'Dein Antrag ist eingegangen' : states[item.status],
+        ),
+        p(
+          'Für die Prüfung ist ein anderes Teammitglied zuständig. Deinen Nachweis und Termine verwaltest du in deinem Profil.',
+        ),
+        el(
+          'a',
+          {
+            href: 'https://app.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts',
+            rel: 'noopener noreferrer',
+            target: '_blank',
+          },
+          'Zum Expertenbereich ↗',
+        ),
+      ),
+    )
+
   const closed = item.status === 'completed'
   panel(
     'Deine Meldung',
@@ -496,7 +559,11 @@ async function list(background = false) {
     return
   }
   entries.signature = signature
-  const filterBar = Object.entries(filters).map(([id, text]) =>
+  const filterBar = Object.entries(
+    reports()
+      ? filters
+      : { active: filters.active, mine: 'Meine', meetings: 'Termine', closed: filters.closed },
+  ).map(([id, text]) =>
     el(
       'button',
       {
@@ -523,13 +590,15 @@ async function list(background = false) {
   )
   const total = result[filter]
   const empty =
-    filter === 'mine'
-      ? 'Dir ist gerade nichts zugewiesen'
-      : filter === 'closed'
-        ? 'Noch keine abgeschlossenen Vorgänge'
-        : reports()
-          ? 'Keine offenen Meldungen'
-          : 'Keine offenen Anträge'
+    filter === 'meetings'
+      ? 'Keine geplanten Gespräche'
+      : filter === 'mine'
+        ? 'Dir ist gerade nichts zugewiesen'
+        : filter === 'closed'
+          ? 'Noch keine abgeschlossenen Vorgänge'
+          : reports()
+            ? 'Keine offenen Meldungen'
+            : 'Keine offenen Anträge'
   const description =
     filter === 'mine'
       ? 'Übernimm einen offenen Vorgang, um ihn hier zu bearbeiten.'
@@ -552,7 +621,7 @@ async function list(background = false) {
             reports() ? 'Grund' : 'Schulfach',
             el('span', {}, 'Status'),
             el('span', {}, 'Bearbeitung'),
-            el('span', {}, 'Eingang'),
+            el('span', {}, filter === 'meetings' ? 'Termin (Berlin)' : 'Eingang'),
           ),
           result.items.map(row),
         )
@@ -687,15 +756,87 @@ function reportInfo(item, contextPage) {
     ),
   ]
 }
+function appointmentInfo(item) {
+  const starts = Date.parse(item.callAt)
+  const open = starts - 600000 <= Date.now() && starts + 1800000 > Date.now()
+  const enter = async () => {
+    const { meetingId } = await api('host', {
+      kind,
+      id: item.id,
+      status: item.status,
+      revision: item.revision,
+    })
+    if (!/^[a-f0-9-]{36}$/.test(meetingId)) throw Error('unavailable')
+    const join = el(
+      'a',
+      {
+        href: 'https://app.jobbridge.app/app-home/meeting/' + meetingId,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      },
+      'Im Browser teilnehmen ↗',
+    )
+    controls.replaceChildren(
+      join,
+      p(
+        'Öffne den Raum innerhalb von fünf Minuten mit demselben JobBridge-Konto. Danach kannst du hier erneut starten.',
+      ),
+      button('plain', 'Status aktualisieren', () => openCase(item.id), 'Status aktualisieren'),
+    )
+    join.focus()
+    join.click()
+  }
+  const controls = box(
+    'meeting-actions',
+    item.mine && open && button('primary', 'Gespräch öffnen', enter, 'Gespräch öffnen', icon('arrow')),
+    item.mine &&
+      item.callAt &&
+      !item.attended &&
+      button('plain', 'Status aktualisieren', () => openCase(item.id), 'Status aktualisieren'),
+  )
+  return box(
+    'meeting-plan',
+    el('strong', {}, 'Videogespräch · bis Klasse ' + item.requested),
+    item.proposalAt && p('Wunschtermin · ' + date(item.proposalAt) + ' Uhr'),
+    item.callAt ? p(date(item.callAt) + ' Uhr · 30 Minuten') : p(bookingLabel(item) || 'Noch kein Termin'),
+    item.callAt &&
+      p(
+        item.attended
+          ? 'Beide haben teilgenommen. Du kannst jetzt die fachliche Entscheidung eintragen.'
+          : open
+            ? 'Der Raum ist geöffnet. Nach gemeinsamer Teilnahme kannst du die Freigabe prüfen.'
+            : starts > Date.now()
+              ? 'Der Raum öffnet zehn Minuten vor Beginn.'
+              : 'Keine gemeinsame Teilnahme erfasst. Plane einen neuen Termin oder vermerke den Ausfall.',
+      ),
+    controls,
+  )
+}
 function expertInfo(item) {
   return box(
     'block',
     heading(item.label || 'Antragsteller'),
     p(item.email, 'copy'),
-    item.method === 'call' && p('Fachgespräch · bis Klasse ' + item.requested),
-    item.callAt && p('Termin am ' + date(item.callAt)),
-    item.callUrl &&
-      el('a', { href: item.callUrl, target: '_blank', rel: 'noopener noreferrer' }, 'In Teams teilnehmen'),
+    item.mail &&
+      p(
+        {
+          sent: 'E-Mail versendet',
+          pending: 'E-Mail im Versand',
+          failed: 'E-Mail konnte nicht versendet werden. Bitte Kontakt prüfen.',
+        }[item.mail],
+        item.mail === 'failed' ? 'error' : 'muted',
+      ),
+    item.mail === 'failed' &&
+      button(
+        'plain',
+        'E-Mail erneut senden',
+        async () => {
+          await api('retry_mail', { kind, id: item.id, revision: item.revision, status: item.status })
+          await openCase(item.id)
+        },
+        'E-Mail erneut senden',
+      ),
+    item.method === 'call' && appointmentInfo(item),
     item.method === 'certificate' &&
       !item.taken &&
       item.status === 'open' &&
@@ -733,7 +874,8 @@ function actions(item) {
     await api(action, data)
     sheet.close()
     await list()
-    if (['claim', 'takeover', 'reopen'].includes(action)) await openCase(item.id)
+    if (['claim', 'takeover', 'reopen', 'schedule', 'cancel_meeting', 'missed'].includes(action))
+      await openCase(item.id)
     else toast(events[action])
   }
   if (['open', 'needs_info', 'reviewing'].includes(item.status) && !item.taken)
@@ -750,25 +892,36 @@ function actions(item) {
   const options = reports()
     ? { resolved: 'Als geklärt abschließen', dismissed: 'Als unbegründet schließen' }
     : {
-        ...(interview ? { schedule: item.callAt ? 'Termin ändern' : 'Gespräch vereinbaren' } : {}),
-        ...(item.eligible &&
-        (!interview || (item.callAt && Date.parse(item.callAt) <= Date.now())) &&
-        (item.method !== 'certificate' || item.image)
+        ...(interview
+          ? {
+              schedule: item.callAt ? 'Neuen Termin planen' : 'Gespräch planen',
+              ...(!item.callAt ? { now: 'Gespräch jetzt starten' } : {}),
+              ...(item.callAt && !item.attended
+                ? Date.parse(item.callAt) <= Date.now()
+                  ? { missed: 'Termin verpasst' }
+                  : { cancel_meeting: 'Termin absagen' }
+                : {}),
+            }
+          : {}),
+        ...(item.eligible && (!interview || item.attended) && (item.method !== 'certificate' || item.image)
           ? { approved: 'Antrag genehmigen' }
           : {}),
         needs_info: 'Rückfrage vermerken',
         rejected: 'Antrag ablehnen',
       }
   const selection = choose('decision', options, 'Entscheidung wählen')
+  const slot = input('callAt', { type: 'datetime-local' })
+  if (Date.parse(item.proposalAt) > Date.now()) {
+    const preferred = new Date(item.proposalAt)
+    slot.value = new Date(preferred.getTime() - preferred.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16)
+  }
   const appointment = el(
     'fieldset',
     { hidden: true, disabled: true },
-    field('Termin in deiner Ortszeit', input('callAt', { type: 'datetime-local' })),
-    field(
-      'Teams-Link',
-      input('callUrl', { type: 'url', maxlength: 1800, placeholder: 'https://teams.microsoft.com/…' }),
-    ),
-    p('Termin und Link sind im Profil der anfragenden Person sichtbar.'),
+    field('Beginn in deiner Ortszeit', slot),
+    p('30 Minuten im JobBridge-Videoraum. Der Termin erscheint im Profil und wird per E-Mail angekündigt.'),
   )
   const feedback = el('textarea', {
     name: 'feedback',
@@ -803,8 +956,26 @@ function actions(item) {
         ),
         p('Freigabe bis zur vorherigen Klassenstufe, ein Jahr ab Ausstellungsdatum.'),
       )
+  const assignmentWarning = p('Der aktuelle Termin entfällt. Wir informieren die Person per E-Mail.')
+  assignmentWarning.hidden = !item.callAt || !override
+  const save = submit(
+    reopen ? 'Erneut öffnen' : override ? 'Bearbeitung übernehmen' : 'Entscheidung speichern',
+  )
   selection.onchange = () => {
-    feedback.required = item.method !== 'manual' && selection.value === 'needs_info'
+    assignmentWarning.hidden = !item.callAt || !!item.attended || !selection.value
+    save.textContent =
+      {
+        schedule: 'Termin speichern und einladen',
+        now: 'Jetzt einladen',
+        cancel_meeting: 'Termin absagen',
+        missed: 'Als verpasst markieren',
+      }[selection.value] || 'Entscheidung speichern'
+    const note = sheet.querySelector('textarea[name="note"]')
+    note.required = !['schedule', 'now', 'cancel_meeting', 'missed'].includes(selection.value)
+    note.closest('label').querySelector('span').textContent = note.required
+      ? 'Interne Begründung'
+      : 'Interne Notiz (optional)'
+    feedback.required = item.method !== 'manual' && ['needs_info', 'rejected'].includes(selection.value)
     appointment.hidden = appointment.disabled = selection.value !== 'schedule'
     proof.hidden = proof.disabled = selection.value !== 'approved'
   }
@@ -814,7 +985,8 @@ function actions(item) {
     heading(owner ? 'Entscheidung' : saveLabel),
     form(
       ({ decision, note, ...rest }) =>
-        change(reopen ? 'reopen' : override ? 'takeover' : decision, {
+        change(reopen ? 'reopen' : override ? 'takeover' : decision === 'now' ? 'schedule' : decision, {
+          startNow: decision === 'now',
           ...rest,
           note,
           ...(rest.callAt ? { callAt: new Date(rest.callAt).toISOString() } : {}),
@@ -823,6 +995,7 @@ function actions(item) {
       owner && selection,
       owner && proof,
       owner && interview && appointment,
+      interview && assignmentWarning,
       owner && !reports() && field('Rückmeldung im Profil', feedback),
       field(
         'Interne Begründung',
@@ -842,9 +1015,17 @@ function actions(item) {
             : 'Nur die Rückmeldung und der Status erscheinen im Profil. Die Begründung bleibt intern.',
         ),
       errorArea(),
-      submit(saveLabel),
+      save,
     ),
-    owner && button('plain', 'Bearbeitung abgeben', () => change('release'), 'Bearbeitung abgeben'),
+    owner &&
+      button(
+        'plain',
+        'Bearbeitung abgeben',
+        () =>
+          (!item.callAt || window.confirm('Der Termin wird abgesagt. Bearbeitung abgeben?')) &&
+          change('release'),
+        'Bearbeitung abgeben',
+      ),
   )
 }
 async function openCase(id) {

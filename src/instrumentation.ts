@@ -7,5 +7,7 @@ export async function register() {
         startAlertWorker();
         const { startMeetingSweep } = await import("./lib/calls/meeting-server");
         startMeetingSweep();
+        const { startExpertWorker } = await import("./lib/expert-worker");
+        startExpertWorker();
     }
 }

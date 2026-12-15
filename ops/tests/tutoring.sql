@@ -25,3 +25,9 @@ begin
  update public.jobs set category=$6,title=$3 where id=$1 and posted_by=auth.uid();
  return jsonb_build_object('ok',found);
 end $$;
+create schema guardian_private;
+create function guardian_private.can_apply(uuid) returns boolean language sql as $$
+ select (public.get_guardian_application_access()->>'canApply')::boolean
+$$;
+create table public.notifications(user_id uuid,type text,title text,body text,data jsonb,category text);
+revoke all on public.notifications from public,anon,authenticated;

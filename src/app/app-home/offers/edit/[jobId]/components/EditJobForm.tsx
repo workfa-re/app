@@ -1,4 +1,5 @@
 "use client";
+import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { TutorFields } from "@/components/experts/Tutoring";
 
 import { useRef, useState } from "react";
@@ -131,8 +132,8 @@ export function EditJobForm({ job, marketName, paymentRequired = false, resumePu
                                 }}
                                 className={cn("app-glass-control", styles.option, styles.category)}
                             >
-                                <Icon size={28} strokeWidth={1.5} />
-                                <span className="text-center text-xs font-semibold">{category.label}</span>
+                                {category.id === "tutoring" ? <ExpertIcon size={28} /> : <Icon size={28} strokeWidth={1.5} />}
+                                <span className="text-center text-xs font-semibold">{category.label}{category.id === "tutoring" && <span className="block text-[11px] font-medium text-[var(--brand)]">Expertenkategorie</span>}</span>
                             </button>
                         );
                     })}

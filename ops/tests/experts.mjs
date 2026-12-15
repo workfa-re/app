@@ -117,19 +117,127 @@ assert.throws(() => sql(`update public.jobs set tutor_level=12 where id='${ninth
 const call = await mine('submit', { subjects: ['math'], method: 'call', level: 11 })
 const task = await claim(call.requests.find((r) => r.method === 'call').id)
 assert.ok(call.requests.some((r) => r.active))
-const link = {
-  ...task,
-  callAt: new Date(Date.now() + 3600000).toISOString(),
-  callUrl: 'https://teams.microsoft.com/meet/123?p=abc',
-}
-await assert.rejects(staff.rpc('schedule', { ...link, callUrl: 'https://example.test/' }), /invalid/)
-await staff.rpc('schedule', link)
-assert.ok((await mine()).requests.some((r) => r.callUrl === link.callUrl))
-const decision = { ...task, revision: 2, level: 11 }
+const slot = new Date(Date.now() + 7200000).toISOString()
+const read = async () => (await mine()).requests.find((r) => r.id === task.id)
+const view = (db, id) =>
+  db.rpc('expert_interview', { p_meeting: id }).then(({ data, error }) => {
+    assert.ifError(error)
+    return data
+  })
+const adminApp = createClient(process.env.API_URL, process.env.ANON_KEY, { auth: { persistSession: false } })
+assert.ifError(
+  (await adminApp.auth.signInWithPassword({ email: admin.email, password: admin.password })).error,
+)
+const own = await adminApp.rpc('my_expertise', {
+  p_action: 'submit',
+  p_data: { subjects: ['chemistry'], method: 'call', level: 8, proposalAt: slot },
+})
+assert.ifError(own.error)
+const ownId = own.data.requests[0].id
+const receipt = (await staff.rpc('list', { kind: 'experts' })).items.find(
+  (x) => x.receipt && x.reason === 'chemistry',
+)
+assert.deepEqual(Object.keys(receipt).sort(), ['created_at', 'reason', 'receipt', 'status', 'target'])
+assert.equal(receipt.target, 'call')
+for (const action of ['claim', 'detail', 'host', 'schedule', 'approved'])
+  await assert.rejects(staff.rpc(action, { ...task, id: ownId, revision: 0, status: 'open' }), /denied/)
+assert.ok((await client.rpc('expert_dispatch', { p_action: 'next' })).error)
+await assert.rejects(
+  staff.rpc('schedule', { ...task, callAt: slot, callUrl: 'https://example.test/' }),
+  /invalid/,
+)
+await staff.rpc('schedule', { ...task, callAt: slot })
+assert.ok(
+  (await staff.rpc('list', { kind: 'experts', filter: 'meetings' })).items.some((r) => r.id === task.id),
+)
+const firstBooking = (await read()).meetingId
+assert.ok(firstBooking)
+assert.equal(await view(client, firstBooking), null)
+await assert.rejects(staff.rpc('host', { ...task, revision: 2 }), /window/)
+const side = await mine('submit', { subjects: ['german'], method: 'call', level: 11 })
+const parallel = await claim(side.requests.find((r) => r.subject === 'german').id)
+await assert.rejects(staff.rpc('schedule', { ...parallel, callAt: slot }), /overlap/)
+await staff.rpc('schedule', { ...parallel, callAt: new Date(Date.now() + 12000000).toISOString() })
+const cancelId = (await mine()).requests.find((r) => r.id === parallel.id).meetingId
+await mine('cancel_meeting', { id: parallel.id, meetingId: cancelId })
+assert.equal((await staff.rpc('detail', parallel)).booking, 'cancelled')
+await mine('propose', { id: parallel.id, proposalAt: slot })
+await staff.rpc('schedule', { ...parallel, revision: 4, startNow: true })
+await staff.rpc('missed', { ...parallel, revision: 5 })
+assert.equal((await staff.rpc('detail', parallel)).booking, 'missed')
+await mine('withdraw', { id: parallel.id })
+assert.equal((await staff.rpc('detail', parallel)).status, 'withdrawn')
+await assert.rejects(staff.rpc('reopen', { ...parallel, revision: 7, status: 'rejected' }), /changed/)
+await mine('confirm', { id: task.id, meetingId: firstBooking })
+assert.equal((await staff.rpc('detail', task)).booking, 'confirmed')
+await assert.rejects(staff.rpc('schedule', { ...task, revision: 2, startNow: true }), /changed/)
+const proposalAt = new Date(Date.now() + 14400000).toISOString()
+await mine('reschedule', { id: task.id, meetingId: firstBooking, proposalAt })
+assert.equal((await read()).meetingId, null)
+assert.equal(Date.parse((await staff.rpc('detail', task)).proposalAt), Date.parse(proposalAt))
+await staff.rpc('schedule', { ...task, revision: 4, startNow: true })
+const current = (await read()).meetingId
+assert.notEqual(firstBooking, current)
+assert.equal((await mine('cancel_meeting', { id: task.id, meetingId: firstBooking })).error, 'changed')
+assert.equal(await view(client, firstBooking), null)
+assert.equal(await view(employer, current), null)
+assert.equal(await view(adminApp, current), null)
+const applicantRoom = await view(client, current)
+assert.ok(applicantRoom.expert && !applicantRoom.canManage && !applicantRoom.canInvite)
+assert.equal(
+  sql(
+    `begin; set local role authenticated; set local request.jwt.claims='{"sub":"${who.id}","role":"authenticated"}'; set local test.can_apply='no'; select public.expert_interview('${current}') is null;rollback;`,
+  ),
+  't',
+)
+const decision = { ...task, revision: 5, level: 11 }
+assert.equal((await staff.rpc('host', decision)).meetingId, current)
+assert.equal((await view(adminApp, current)).generation, applicantRoom.generation)
 await assert.rejects(staff.rpc('approved', decision), /invalid/)
-sql(`update ops_private.expert_requests set call_at=now()-interval '10 minutes' where id='${task.id}'`)
+const service = createClient(process.env.API_URL, process.env.SERVICE_ROLE_KEY, {
+  auth: { persistSession: false },
+})
+async function dispatch(p_action, p_id, p_lease) {
+  const { data, error } = await service.rpc('expert_dispatch', { p_action, p_id, p_lease })
+  assert.ifError(error)
+  return data
+}
+assert.equal(await dispatch('met', current, randomUUID()), false)
+assert.equal(await dispatch('met', current, applicantRoom.generation), true)
 await assert.rejects(staff.rpc('approved', { ...decision, level: 12 }), /invalid/)
 await staff.rpc('approved', decision)
+assert.equal(await view(client, current), null)
+assert.ok((await dispatch('rooms')).some((r) => r.id === current && r.expired))
+const sent = []
+for (let n = 0; n < 300; n++) {
+  const mail = await dispatch('next')
+  if (!mail) break
+  if (mail.skipped) continue
+  assert.ok(!JSON.stringify(mail).includes(math.note))
+  if (mail.email === who.email && mail.event === 'approved' && mail.level === 11 && !sent.includes('retry')) {
+    assert.equal(await dispatch('sent', mail.id, randomUUID()), false)
+    assert.equal(await dispatch('failed', mail.id, mail.lease), true)
+    sql(`update ops_private.expert_mail set available_at=now() where id='${mail.id}'`)
+    sent.push('retry')
+    continue
+  }
+  if (mail.email === who.email) sent.push(mail.event)
+  assert.equal(await dispatch('sent', mail.id, mail.lease), true)
+  assert.equal(await dispatch('sent', mail.id, mail.lease), false)
+}
+for (const event of ['approved', 'submitted', 'requested', 'rejected', 'withdraw', 'retry'])
+  assert.ok(sent.includes(event), event)
+assert.equal(sent.includes('schedule'), false)
+assert.equal((await staff.rpc('detail', task)).mail, 'sent')
+assert.equal(
+  sql(
+    `select count(*) from public.notifications where user_id='${who.id}' and body='Mathematik · bis Klasse 11' and data->>'route'='/app-home/profile/experts'`,
+  ),
+  '1',
+)
+console.log(
+  'PASS Own receipt, two-person access, overlap, confirmation, cancellation, missed appointment, attendance, mail lease and retry',
+)
 apply(tenth)
 const extra = (await mine('submit', { ...request, subjects: ['english'] })).requests.find(
   (r) => r.subject === 'english',

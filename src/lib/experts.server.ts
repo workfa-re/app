@@ -4,7 +4,7 @@ import type { Expertise } from "@/lib/experts";
 import type { Json } from "@/lib/types/supabase";
 
 export async function expertise(
-    action: "list" | "submit" | "withdraw" = "list",
+    action: "list" | "submit" | "withdraw" | "confirm" | "propose" | "reschedule" | "cancel_meeting" = "list",
     payload: Json = {},
 ): Promise<Expertise> {
     const client = await supabaseServer();

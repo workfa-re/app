@@ -1934,6 +1934,11 @@ export type Database = {
         Args: { p_job_id: string; p_message: string }
         Returns: Json
       }
+      expert_dispatch: {
+        Args: { p_action: string; p_id?: string; p_lease?: string }
+        Returns: Json
+      }
+      expert_interview: { Args: { p_meeting: string }; Returns: Json }
       my_expertise: {
         Args: { p_action: string; p_data?: Json }
         Returns: Json

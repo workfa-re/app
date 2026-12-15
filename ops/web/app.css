@@ -871,5 +871,61 @@ summary {
     transition: none !important;
   }
 }
-.evidence summary{cursor:pointer;color:var(--blue,#145ae5);font-weight:600;padding:12px 0}
-.evidence img{display:block;width:100%;height:auto;border-radius:12px}
+.evidence summary {
+  cursor: pointer;
+  color: var(--blue, #145ae5);
+  font-weight: 600;
+  padding: 12px 0;
+}
+.evidence img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.meeting-plan {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 16px;
+}
+.meeting-plan p {
+  margin: 0;
+}
+.meeting-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.meeting-actions:empty {
+  display: none;
+}
+.meeting-actions a {
+  padding-block: 10px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .toolbar:has(.filters button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    gap: 5px;
+  }
+  .filters:has(button:nth-child(4)) {
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .filters:has(button:nth-child(4)) button {
+    gap: 3px;
+    font-size: clamp(12px, 3.45vw, 14px);
+  }
+  .filters:has(button:nth-child(4)) span {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .filters:has(button:nth-child(4)) button {
+    flex-direction: column;
+  }
+}

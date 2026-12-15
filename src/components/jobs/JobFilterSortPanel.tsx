@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck } from "lucide-react";
+import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -140,7 +140,7 @@ export function JobFilterSortPanel({ isOpen, sortOption, filterState, onSortChan
                     <motion.section variants={reducedMotion ? undefined : SECTION_VARIANTS} aria-labelledby="filter-category-title">
                         <button type="button" className={styles.expertToggle} role="switch" aria-checked={expertsOnly}
                                 onClick={() => onFilterChange(current => ({ ...current, categories: expertsOnly ? [] : ["tutoring"] }))}>
-                                <BadgeCheck aria-hidden="true" size={18}/> Nur Expertenjobs <span aria-hidden="true" />
+                                <ExpertIcon /> Nur Expertenjobs <span aria-hidden="true" />
                             </button>
                         <h3 id="filter-category-title">Jobart</h3><div className={styles.categories}>
                             {JOB_CATEGORIES.map(category => <button key={category.id} type="button" className={styles.chip}

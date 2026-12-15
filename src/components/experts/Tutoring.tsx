@@ -1,13 +1,15 @@
-import { BadgeCheck } from "lucide-react";
+import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { levels, subjects, subjectIds, scopeLabel, type Scope } from "@/lib/experts";
 import styles from "./Experts.module.css";
 
 export function ExpertBadge({ scope }: { scope?: Scope }) {
     return (
         <span className={styles.mark} title="Expertenjob · Fachwissen erforderlich">
-            <BadgeCheck aria-hidden="true" size={17} strokeWidth={2} />
-            <span className="sr-only">Expertenjob · </span>
-            {scope ? scopeLabel(scope) : "Expertenjob"}
+            <span className={styles.expertLabel}>
+                <ExpertIcon />
+                Expertenjob
+            </span>
+            {scope && <span className={styles.requirement}>{scopeLabel(scope)}</span>}
         </span>
     );
 }
@@ -18,7 +20,11 @@ export function TutorFields({ value, onChange }: { value: Selection; onChange: (
         <fieldset className={styles.tutor}>
             <legend className="sr-only">Anforderungen für die Nachhilfe</legend>
             <ExpertBadge />
-            <p>Nur Personen mit geprüften Kenntnissen für dieses Fach und diese Klasse können sich bewerben.</p>
+            <p>
+                {value.subject && value.level
+                    ? `Wer sich bewirbt, braucht eine Freigabe für ${scopeLabel({ tutor_subject: value.subject, tutor_level: Number(value.level) })} oder höher.`
+                    : "Nur Personen mit einer passenden Freigabe für Fach und Klassenstufe können sich bewerben."}
+            </p>
             <div className={styles.fields}>
                 <label>
                     Schulfach

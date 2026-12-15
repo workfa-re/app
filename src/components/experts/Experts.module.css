@@ -411,3 +411,88 @@
         grid-template-columns: 1fr;
     }
 }
+.mark {
+    flex-wrap: wrap;
+    column-gap: 4px;
+    row-gap: 0;
+}
+.mark svg {
+    margin-right: 2px;
+}
+.interview,
+.slot {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    font-size: 14px;
+}
+.slot {
+    margin-block: 4px;
+    font-weight: 550;
+}
+.slot input {
+    background: var(--app-ground, Canvas);
+    color: inherit;
+    font: inherit;
+    width: 100%;
+    max-width: 330px;
+    min-width: 0;
+    padding: 10px 12px;
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+.interview > strong,
+.join,
+.interviewActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.interview > strong {
+    font-size: 15px;
+}
+.interviewActions {
+    column-gap: 18px;
+    row-gap: 0;
+}
+.interviewActions button {
+    min-height: 42px;
+}
+.interviewActions button:not(.text) {
+    color: var(--gray);
+}
+.join {
+    justify-self: start;
+    color: white;
+    background: #1654cf;
+    font-weight: 560;
+    padding: 12px 18px;
+    border-radius: 24px;
+}
+.row > div:first-child {
+    min-width: 0;
+}
+@media (max-width: 600px) {
+    .row:has(.interview) {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .row:has(.interview) .options {
+        justify-items: start;
+    }
+}
+.mark .expertLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.mark .requirement {
+    color: var(--app-ink, CanvasText);
+    font-weight: 500;
+}
+.mark:has(.requirement) {
+    column-gap: 10px;
+}
