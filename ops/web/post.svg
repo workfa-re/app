@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 248" fill="none" stroke="#1546cb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+ <title>Ein Brief und ein kleiner Papierflieger</title>
+ <path fill="#dae9ff" stroke="none" d="M56 174c-18-9-33-36 0-58-30-71 75-58 102-64 75-12 182 9 166 53 73 66-34 83-55 94-55 29-165 6-192-1Z"/>
+ <path stroke-width="1.45" d="m31 216 85-3m-56 13 113-7m-17 10 67-8m-17-17 105-8m-65 12 86-7m-33 10 21-1"/>
+ <g transform="rotate(-8 175 136)">
+  <path d="M80 96q45-30 94-71 5-6 10-2l91 73 2 110q-86 2-193 0Z" fill="#accbff"/>
+  <path stroke-width="1.25" d="m89 94 22-16m-16 20 18-14m-13 18 12-10m136-12 19 15m-22-9 17 14m-16-5 12 10"/>
+  <path d="M105 137 113 45q68 2 140 10l-7 99-55 32Z" fill="#fff"/>
+  <path d="M130 68q5-6 9 0t9-1q4-4 9 1 4 3 10 0m-38 17 102 8M128 97q33 0 92 7m-93 5q42 4 97 7m-97 5 56 4"/>
+  <path d="M80 96q47 34 99 68l96-68 2 110q-98 2-193 0Z" fill="#e7f1ff"/>
+  <path d="m84 206 81-56q12-9 23 0l89 56Z" fill="#c6dcff"/>
+  <path d="M88 202q35-27 70-52m40 1 72 49M95 211q79 2 156 0" stroke-width="1.5"/>
+  <path stroke-width="1.25" d="M88 122l6-9m-6 18 10-15m-9 24 16-21m-16 28 18-23m-17 31 22-27m-22 35 28-32m-28 40 20-23m-19 31 15-17m-14 25 12-12m159 5 9-9m-13 3 12-13m-16 11 15-20m-20 17 19-25m-24 20 21-28m-24 22 17-22m-21 19 14-18m-18 15 11-15m-15 13 7-10m-118 59 19-1m-15-4 20-1m71 1 34 1m-21 4 38-1"/>
+ </g>
+ <path d="M281 144q47-3 50-30 1-17-13-15-11 0-8 12c12 29 62 8 37-41" stroke-dasharray="4 7" stroke-width="2"/>
+ <g transform="rotate(8 313 47)">
+  <path d="m265 46 99-31-30 62-25-16-16 10 3-17Z" fill="#fff"/>
+  <path d="m296 54 68-39-55 46-16 10Z" fill="#accbff"/>
+  <path d="m306 59 25 13m-38-2 14-13m-25-12 10-3m-3 6 9-4" stroke-width="1.3"/>
+ </g>
+ <path d="M60 106 33 90m38 3-12-24m-5 54-28-1m277 39 15 7m-19 4 11 11"/>
+</svg>

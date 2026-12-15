@@ -1,0 +1,27 @@
+http:
+  routers:
+    jobbridge-staff:
+      rule: "Host(`admin.jobbridge.team`)"
+      entryPoints:
+        - web
+      priority: 240
+      service: jobbridge-staff
+    jobbridge-staff-old-link:
+      rule: "Host(`overview.jobbridge.team`) && (Path(`/admin`) || Path(`/admin/`)) && (Method(`GET`) || Method(`HEAD`))"
+      entryPoints:
+        - web
+      priority: 240
+      middlewares: [jobbridge-staff-redirect]
+      service: noop@internal
+  middlewares:
+    jobbridge-staff-redirect:
+      redirectRegex:
+        regex: "^https?://overview[.]jobbridge[.]team/admin/?(\\?.*)?$"
+        replacement: "https://admin.jobbridge.team/"
+        permanent: false
+  services:
+    jobbridge-staff:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: http://jobbridge-staff:3000

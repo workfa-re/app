@@ -1,0 +1,24 @@
+name: jobbridge-staff
+services:
+  jobbridge-staff:
+    image: jobbridge-staff:${STAFF_REVISION:?missing release}
+    build:
+      context: ..
+    env_file: /opt/jobbridge/staff/runtime.env
+    read_only: true
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 96
+    mem_limit: 320m
+    cpus: 0.8
+    networks: [dokploy-network]
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "3"
+networks:
+  dokploy-network:
+    external: true

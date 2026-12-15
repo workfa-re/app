@@ -1,0 +1,746 @@
+const root = document.querySelector('#app')
+const sheet = document.querySelector('dialog')
+const notice = document.querySelector('#notice')
+const subjects = { math: 'Mathematik', german: 'Deutsch', english: 'Englisch' }
+const reasons = {
+  safety: 'Sicherheit',
+  fraud: 'Betrugsverdacht',
+  harassment: 'Belästigung',
+  inappropriate: 'Unangemessener Inhalt',
+  spam: 'Spam',
+  other: 'Sonstiges',
+  ...subjects,
+}
+const targets = {
+  job: 'Job',
+  conversation: 'Gespräch',
+  user: 'Person',
+  message: 'Nachricht',
+  reopen_request: 'Öffnungsanfrage',
+  school: 'Nachhilfe',
+}
+const states = {
+  open: 'Neu',
+  reviewing: 'In Prüfung',
+  needs_info: 'Rückfrage',
+  resolved: 'Geklärt',
+  dismissed: 'Unbegründet',
+  approved: 'Genehmigt',
+  rejected: 'Abgelehnt',
+}
+const events = {
+  ...states,
+  claim: 'Prüfung begonnen',
+  release: 'Freigegeben',
+  takeover: 'Übernommen',
+  reopen: 'Erneut geöffnet',
+  register: 'Antrag erfasst',
+}
+const errors = {
+  expired: 'Deine Sitzung ist abgelaufen. Melde dich erneut an.',
+  login: 'Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten und deine Teamfreigabe.',
+  denied: 'Für diesen Vorgang fehlt die Berechtigung. Melde dich erneut an.',
+  unavailable: 'Der Dienst ist gerade nicht erreichbar. Bitte versuche es erneut.',
+  setup: 'Die Einrichtung ist gerade nicht möglich. Prüfe die Sicherheitseinstellungen deines Kontos.',
+  factor: 'Für diesen Zugang wird ein Authenticator benötigt. Bitte wende dich an die Administration.',
+  limit: 'Zu viele Versuche. Bitte warte einige Minuten.',
+  code: 'Der Code ist ungültig oder abgelaufen. Gib den aktuellen Code ein.',
+  invalid: 'Bitte prüfe deine Eingaben. Ein Nachweis muss aus den letzten zwölf Monaten stammen.',
+  ineligible:
+    'Bitte prüfe die E-Mail-Adresse. Das Konto muss zur Jobsuche freigeschaltet und bestätigt sein. Zulässig sind andere Personen von 14 bis 20 Jahren.',
+  duplicate: 'Für dieses Fach liegt bereits ein laufender oder gültiger Antrag vor.',
+  changed: 'Der Vorgang wurde inzwischen geändert. Öffne ihn erneut.',
+  busy: 'Ein anderer Vorgang läuft noch. Bitte versuche es gleich erneut.',
+}
+const paths = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  close: 'M6 6l12 12M6 18 18 6',
+  logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+  refresh: 'M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14.5 0L20 11M4 13l.5 3A8 8 0 0 0 19 16',
+  reports: 'M5 21V4c4-3 10 3 15 0v10c-5 3-10-3-15 0',
+  experts: 'M2 9l10-5 10 5-10 5L2 9Zm4 2v6q6 4 12 0v-6m4-2v7',
+  next: 'm9 6 6 6-6 6',
+  prev: 'm15 6-6 6 6 6',
+  plus: 'M4 12h16m-8-8v16',
+  shield: 'M12 2c3 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 5-1 8-3Zm-3 10 2 2 4-4',
+  lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',
+}
+let user,
+  kind = 'reports',
+  filter = 'active',
+  page = 0,
+  busy = false,
+  clearTimer,
+  timeout,
+  updated
+const formatter = new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Berlin',
+})
+const date = (x) => (x ? formatter.format(new Date(x)) : '–')
+const day = (x) => x.split('-').reverse().join('.')
+const isAdmin = () => user?.role === 'admin'
+const reports = () => kind === 'reports'
+
+// Dynamic values enter the document as text, including all captured messages and staff notes.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag)
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+    else if (v === true) node.setAttribute(k, '')
+    else if (v !== false && v != null) node.setAttribute(k, String(v))
+  }
+  node.append(
+    ...children
+      .flat(Infinity)
+      .filter((x) => x != null && x !== false)
+      .map((x) => (x instanceof Node ? x : String(x))),
+  )
+  return node
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const path = document.createElementNS(svg.namespaceURI, 'path')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  path.setAttribute('d', paths[name])
+  svg.append(path)
+  return svg
+}
+const box = (cls, ...content) => el('div', { class: cls }, ...content)
+const p = (text, cls = 'muted') => el('p', { class: cls }, text)
+const heading = (text) => el('h2', {}, text)
+const button = (cls, label, fn, ...children) =>
+  el(
+    'button',
+    { type: 'button', class: cls, title: label, 'aria-label': label, onclick: () => run(fn) },
+    ...children,
+  )
+const submit = (label, arrow = false) =>
+  el('button', { class: 'primary', type: 'submit' }, label, arrow && icon('arrow'))
+const field = (label, control) => el('label', {}, el('span', {}, label), control)
+const input = (name, attrs) => el('input', { name, required: true, ...attrs })
+const choose = (name, options, placeholder) =>
+  el(
+    'select',
+    { name, required: true },
+    placeholder && el('option', { value: '' }, placeholder),
+    Object.entries(options).map(([v, t]) => el('option', { value: v }, t)),
+  )
+const errorArea = () => el('p', { class: 'error', role: 'alert' })
+const brand = () =>
+  box(
+    'brand',
+    el(
+      'picture',
+      {},
+      el('source', { media: '(prefers-color-scheme: dark)', srcset: './glass-dark.png' }),
+      el('img', { src: './glass.png', alt: '' }),
+    ),
+    el('strong', {}, 'JobBridge'),
+    el('span', {}, 'Team'),
+  )
+const badge = (item) => el('span', { class: 'status ' + item.status }, states[item.status] || item.status)
+const form = (onSubmit, ...children) =>
+  el(
+    'form',
+    {
+      onsubmit: (event) => {
+        event.preventDefault()
+        const data = Object.fromEntries(new FormData(event.currentTarget))
+        run(() => onSubmit(data))
+      },
+    },
+    ...children,
+  )
+function toast(text) {
+  clearTimeout(clearTimer)
+  notice.textContent = text
+  clearTimer = setTimeout(() => notice.replaceChildren(), 3400)
+}
+function arm(ms) {
+  clearTimeout(timeout)
+  timeout = setTimeout(() => {
+    if (!busy) login('expired')
+    else arm(2000)
+  }, ms + 100)
+}
+async function api(action, data = {}) {
+  const response = await fetch('./api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...data }),
+    redirect: 'manual',
+    signal: AbortSignal.timeout(20000),
+  })
+  if (
+    response.type === 'opaqueredirect' ||
+    ([401, 403].includes(response.status) &&
+      !response.headers.get('Content-Type')?.includes('application/json'))
+  )
+    throw Error('access')
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error || 'unavailable')
+  const left = response.headers.get('X-Team-Remaining')
+  if (left !== null) arm(Number(left))
+  return result
+}
+async function run(fn) {
+  if (busy) return
+  busy = true
+  document.body.setAttribute('aria-busy', 'true')
+  const error = (sheet.open ? sheet : root).querySelector('.error')
+  if (error) error.textContent = ''
+  try {
+    await fn()
+  } catch (err) {
+    const code = err.message
+    if (['denied', 'expired', 'access'].includes(code)) login(code)
+    else if (code === 'changed') {
+      sheet.close()
+      toast(errors.changed)
+      await list().catch(() => login('unavailable'))
+    } else {
+      const area = (sheet.open ? sheet : root).querySelector('.error')
+      if (area) {
+        area.textContent = errors[code] || errors.unavailable
+        area.scrollIntoView({ block: 'nearest' })
+      } else login('unavailable')
+      if (code === 'code') {
+        const c = document.querySelector('[name=code]')
+        c.value = ''
+        c.focus()
+      }
+    }
+  } finally {
+    busy = false
+    document.body.removeAttribute('aria-busy')
+  }
+}
+async function logout() {
+  await api('logout')
+  login()
+}
+function welcome(title, intro, ...content) {
+  document.title = title + ' · JobBridge Team'
+  root.replaceChildren(
+    el('header', { class: 'entry' }, brand()),
+    el('main', { class: 'login' }, el('h1', {}, title), p(intro, 'intro'), ...content),
+  )
+}
+function login(error) {
+  user = undefined
+  clearTimeout(timeout)
+  if (sheet.open) sheet.close()
+  sheet.replaceChildren()
+  notice.replaceChildren()
+  if (error === 'access')
+    return welcome(
+      'Teamzugang erneuern',
+      'Bitte bestätige dein Microsoft-Firmenkonto erneut, um fortzufahren.',
+      button(
+        'primary',
+        'Über Microsoft anmelden',
+        () => location.reload(),
+        'Über Microsoft anmelden',
+        icon('arrow'),
+      ),
+    )
+  const alert = errorArea()
+  alert.textContent = errors[error] || ''
+  welcome(
+    'Teamzugang',
+    'Melde dich mit deinem JobBridge-Konto an.',
+    form(
+      async (data) => route(await api('login', data)),
+      field(
+        'E-Mail-Adresse',
+        input('email', {
+          type: 'email',
+          autocomplete: 'username',
+          placeholder: 'name@beispiel.de',
+          maxlength: 254,
+        }),
+      ),
+      field(
+        'Passwort',
+        input('password', {
+          type: 'password',
+          autocomplete: 'current-password',
+          placeholder: 'Dein Passwort',
+          maxlength: 1024,
+        }),
+      ),
+      alert,
+      submit('Weiter', true),
+    ),
+    box('security', icon('shield'), 'Nur für freigeschaltete Teammitglieder'),
+  )
+}
+async function route(state) {
+  if (state.step === 'login') return login()
+  if (state.step === 'ready') {
+    user = state.user
+    return show('reports')
+  }
+  const back = button('plain', 'Zurück zur Anmeldung', logout, 'Zurück zur Anmeldung')
+  if (state.step === 'setup')
+    return welcome(
+      'Zugang sichern',
+      'Richte einen Authenticator für dein JobBridge-Konto ein. Die Bestätigung gilt für dein gesamtes Konto.',
+      errorArea(),
+      button(
+        'primary',
+        'Authenticator einrichten',
+        async () => route(await api('enroll')),
+        icon('lock'),
+        'Authenticator einrichten',
+      ),
+      back,
+    )
+  const setup = state.step === 'enrolling'
+  welcome(
+    setup ? 'Authenticator verbinden' : 'Anmeldung bestätigen',
+    setup
+      ? 'Scanne den QR-Code mit deiner Authenticator-App und gib den aktuellen Code ein.'
+      : 'Gib den sechsstelligen Code aus deiner Authenticator-App ein.',
+    setup &&
+      box(
+        'qr',
+        el('img', { src: state.qr, alt: 'QR-Code für den Authenticator' }),
+        el('details', {}, el('summary', {}, 'Schlüssel manuell eingeben'), el('code', {}, state.secret)),
+      ),
+    form(
+      async ({ code }) => route(await api('verify', { code })),
+      field(
+        'Bestätigungscode',
+        input('code', {
+          inputmode: 'numeric',
+          pattern: '[0-9]{6}',
+          maxlength: 6,
+          autocomplete: 'one-time-code',
+          placeholder: '000000',
+        }),
+      ),
+      errorArea(),
+      submit('Anmelden', true),
+    ),
+    back,
+  )
+}
+async function show(next) {
+  kind = next
+  filter = 'active'
+  page = 0
+  const title = reports() ? 'Meldungen' : 'Expertenanträge'
+  document.title = title + ' · JobBridge Team'
+  const tab = (v, name) =>
+    el(
+      'button',
+      { 'aria-current': kind === v ? 'page' : null, onclick: () => run(() => show(v)) },
+      icon(v),
+      name,
+    )
+  root.replaceChildren(
+    el(
+      'header',
+      {},
+      brand(),
+      isAdmin() &&
+        el(
+          'nav',
+          { 'aria-label': 'Teambereich' },
+          tab('reports', 'Meldungen'),
+          tab('experts', 'Expertenanträge'),
+        ),
+      box(
+        'account',
+        box(
+          'identity',
+          el('strong', {}, user.name),
+          el('small', {}, isAdmin() ? 'Administration' : 'Moderation'),
+        ),
+        button('circle', 'Abmelden', logout, icon('logout')),
+      ),
+    ),
+    el(
+      'main',
+      { class: 'queue' },
+      box(
+        'title',
+        el('h1', {}, title),
+        !reports() &&
+          button('primary add', 'Antrag erfassen', register, icon('plus'), el('span', {}, 'Antrag erfassen')),
+      ),
+      errorArea(),
+      el('section', { id: 'entries', 'aria-label': title }, p('Eingang wird geladen …', 'loading')),
+    ),
+  )
+  await list()
+}
+const filters = { active: 'Offen', mine: 'Meine', closed: 'Archiv' }
+function row(item) {
+  return button(
+    'row',
+    [reasons[item.reason], item.label, states[item.status]].filter(Boolean).join(' · '),
+    () => openCase(item.id),
+    box(
+      'subject',
+      el('strong', {}, reasons[item.reason] || 'Meldung'),
+      el('small', {}, [targets[item.target], item.label].filter(Boolean).join(' · ')),
+    ),
+    badge(item),
+    el('span', { class: 'owner' }, item.mine ? 'Du' : item.owner || '–'),
+    el('time', {}, date(item.created_at)),
+    icon('next'),
+  )
+}
+async function list(background = false) {
+  const result = await api('list', { kind, filter, page, background })
+  if (page && !result.items.length) {
+    page--
+    return list(background)
+  }
+  const entries = document.querySelector('#entries')
+  updated = Date.now()
+  const time = () => new Date(updated).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+  const signature = JSON.stringify([kind, filter, page, result])
+  if (background && entries.signature === signature) {
+    entries.querySelector('time.updated').textContent = 'Stand ' + time()
+    return
+  }
+  entries.signature = signature
+  const filterBar = Object.entries(filters).map(([id, text]) =>
+    el(
+      'button',
+      {
+        'aria-pressed': String(filter === id),
+        onclick: () =>
+          run(async () => {
+            filter = id
+            page = 0
+            await list()
+          }),
+      },
+      text,
+      el('span', {}, result[id]),
+    ),
+  )
+  const reload = button('circle', 'Aktualisieren', () => list(), icon('refresh'))
+  const total = result[filter]
+  const empty =
+    filter === 'mine'
+      ? 'Dir ist gerade nichts zugewiesen'
+      : filter === 'closed'
+        ? 'Noch keine abgeschlossenen Vorgänge'
+        : reports()
+          ? 'Keine offenen Meldungen'
+          : 'Keine offenen Anträge'
+  const description =
+    filter === 'mine'
+      ? 'Übernimm einen offenen Vorgang, um ihn hier zu bearbeiten.'
+      : filter === 'closed'
+        ? 'Abgeschlossene Fälle findest du hier.'
+        : reports()
+          ? 'Neue Meldungen aus der Plattform erscheinen hier automatisch.'
+          : 'Hier prüfst du die Nachweise für jedes Schulfach einzeln.'
+  entries.replaceChildren(
+    box(
+      'toolbar',
+      box('filters', filterBar),
+      box('reload', el('time', { class: 'updated' }, 'Stand ' + time()), reload),
+    ),
+    total
+      ? box(
+          'table',
+          box(
+            'labels',
+            reports() ? 'Grund' : 'Schulfach',
+            el('span', {}, 'Status'),
+            el('span', {}, 'Bearbeitung'),
+            el('span', {}, 'Eingang'),
+          ),
+          result.items.map(row),
+        )
+      : box(
+          'empty',
+          el('img', {
+            src: filter === 'closed' ? './checkliste.svg' : reports() ? './post.svg' : './auszeichnung.svg',
+            alt: '',
+          }),
+          heading(empty),
+          p(description),
+        ),
+  )
+  if (total > 25) {
+    const prev = button(
+      'circle',
+      'Vorherige Seite',
+      () => {
+        page--
+        return list()
+      },
+      icon('prev'),
+    )
+    const next = button(
+      'circle',
+      'Nächste Seite',
+      () => {
+        page++
+        return list()
+      },
+      icon('next'),
+    )
+    prev.disabled = !page
+    next.disabled = (page + 1) * 25 >= total
+    entries.append(box('pages', prev, page + 1 + ' / ' + Math.ceil(total / 25), next))
+  }
+}
+function panel(title, ...content) {
+  sheet.replaceChildren(
+    box(
+      'panel-head',
+      el('h2', { id: 'case-title' }, title),
+      button('circle', 'Schließen', () => sheet.close(), icon('close')),
+    ),
+    box('panel-body', content),
+  )
+  if (!sheet.open) sheet.showModal()
+  sheet.scrollTop = 0
+}
+function register() {
+  panel(
+    'Antrag erfassen',
+    p(
+      'Erfasse einen eingegangenen Antrag pro Schulfach. Die E-Mail muss zu einem bestätigten JobBridge-Konto gehören.',
+    ),
+    form(
+      async (data) => {
+        const result = await api('register', { kind, ...data })
+        filter = 'active'
+        page = 0
+        sheet.close()
+        await list()
+        await openCase(result.id)
+      },
+      field(
+        'E-Mail des Antragstellers',
+        input('email', { type: 'email', autocomplete: 'off', maxlength: 254 }),
+      ),
+      field('Schulfach', choose('subject', subjects, 'Fach auswählen')),
+      p('Die Prüfung bleibt intern. Es wird keine Nachricht versendet.'),
+      errorArea(),
+      submit('Antrag erfassen'),
+    ),
+  )
+}
+function reportInfo(item, contextPage) {
+  const context = box('context')
+  function populate(data, n) {
+    context.replaceChildren(
+      heading(data.complete ? 'Gespräch zum Meldezeitpunkt' : 'Gespeicherter Ausschnitt'),
+      p('Neueste zuerst · ' + data.total + ' Beiträge'),
+      ...data.messages.map((m) =>
+        box(
+          'message',
+          el(
+            'small',
+            {},
+            [
+              m.reported ? 'Gemeldete Person' : 'Meldende Person',
+              m.source === 'reopen' ? 'Öffnungsanfrage' : '',
+              date(m.ts),
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          p(m.body || 'Kein Text vorhanden', 'copy'),
+        ),
+      ),
+    )
+    const pageButton = (target, label) =>
+      button(
+        'plain',
+        label,
+        async () => {
+          populate(await api('detail', { kind, id: item.id, contextPage: target }), target)
+          context.scrollIntoView({ block: 'start' })
+        },
+        label,
+      )
+    context.append(
+      box(
+        'pages',
+        n > 0 && pageButton(n - 1, 'Neuere Beiträge'),
+        (n + 1) * 25 < data.total && pageButton(n + 1, 'Ältere Beiträge'),
+      ),
+    )
+  }
+  if (item.total) populate(item, contextPage)
+  return [
+    box('block', heading('Beschreibung'), p(item.details || 'Keine weiteren Angaben.', 'copy')),
+    item.content && box('block', heading('Gemeldeter Inhalt'), p(item.content, 'quote')),
+    item.total > 0 && context,
+    el(
+      'details',
+      {},
+      el('summary', {}, 'Referenzen'),
+      p('Vorgang · ' + item.id),
+      p('Ziel · ' + item.targetId),
+      item.application && p('Bewerbung · ' + item.application),
+      item.reportedUser && p('Gemeldetes Konto · ' + item.reportedUser),
+      item.captured && p('Gesichert am ' + date(item.captured)),
+    ),
+  ]
+}
+function expertInfo(item) {
+  return box(
+    'block',
+    heading(item.label || 'Antragsteller'),
+    p(item.email, 'copy'),
+    item.until
+      ? p(
+          'Bis Klasse ' +
+            item.level +
+            ' · Nachweis vom ' +
+            day(item.issued) +
+            ' · Gültig bis ' +
+            day(item.until),
+        )
+      : !item.eligible
+        ? p('Das Konto erfüllt die Voraussetzungen nicht mehr.', 'error')
+        : null,
+  )
+}
+function actions(item) {
+  const change = async (action, values = {}) => {
+    const data = { kind, id: item.id, revision: item.revision, status: item.status, ...values }
+    await api(action, data)
+    sheet.close()
+    await list()
+    if (['claim', 'takeover', 'reopen'].includes(action)) await openCase(item.id)
+    else toast(events[action])
+  }
+  if (['open', 'needs_info', 'reviewing'].includes(item.status) && !item.taken)
+    return box(
+      'block',
+      errorArea(),
+      button('primary', 'Prüfung beginnen', () => change('claim'), 'Prüfung beginnen', icon('arrow')),
+    )
+  const owner = item.mine && item.status === 'reviewing'
+  const override = isAdmin() && !item.mine && item.status === 'reviewing'
+  const reopen = isAdmin() && ['resolved', 'dismissed', 'rejected', 'approved'].includes(item.status)
+  if (!owner && !reopen && !override) return errorArea()
+  const options = reports()
+    ? { resolved: 'Als geklärt abschließen', dismissed: 'Als unbegründet schließen' }
+    : {
+        ...(item.eligible ? { approved: 'Antrag genehmigen' } : {}),
+        needs_info: 'Rückfrage vermerken',
+        rejected: 'Antrag ablehnen',
+      }
+  const selection = choose('decision', options, 'Entscheidung wählen')
+  const proof = el(
+    'fieldset',
+    { hidden: true, disabled: true },
+    field('Klasse im Zeugnis', input('schoolYear', { type: 'number', min: 2, max: 13 })),
+    field('Fachnote', choose('grade', { 1: '1', 2: '2' }, 'Note wählen')),
+    field('Ausstellungsdatum', input('proofDate', { type: 'date' })),
+    el(
+      'label',
+      { class: 'checkbox' },
+      input('checked', { type: 'checkbox' }),
+      'Ich habe Identität, Fach, Note und Datum am Nachweis geprüft.',
+    ),
+    p('Freigabe bis zur vorherigen Klassenstufe, ein Jahr ab Ausstellungsdatum.'),
+  )
+  selection.onchange = () => {
+    proof.hidden = proof.disabled = selection.value !== 'approved'
+  }
+  const saveLabel = reopen ? 'Erneut öffnen' : override ? 'Bearbeitung übernehmen' : 'Entscheidung speichern'
+  return box(
+    'block',
+    heading(owner ? 'Entscheidung' : saveLabel),
+    form(
+      ({ decision, note, ...rest }) =>
+        change(reopen ? 'reopen' : override ? 'takeover' : decision, {
+          ...rest,
+          note,
+          checked: rest.checked === 'on',
+        }),
+      owner && selection,
+      owner && proof,
+      field(
+        'Interne Begründung',
+        el('textarea', {
+          name: 'note',
+          minlength: 5,
+          maxlength: 1200,
+          required: true,
+          rows: 3,
+          placeholder: 'Kurz begründen, ohne sensible Daten zu kopieren.',
+        }),
+      ),
+      owner &&
+        p(
+          reports()
+            ? 'Der Abschluss ändert nur den Meldestatus.'
+            : 'Die Entscheidung bleibt intern. Rückfragen bitte separat klären.',
+        ),
+      errorArea(),
+      submit(saveLabel),
+    ),
+    owner && button('plain', 'Bearbeitung abgeben', () => change('release'), 'Bearbeitung abgeben'),
+  )
+}
+async function openCase(id) {
+  const item = await api('detail', { kind, id })
+  panel(
+    reports() ? 'Meldung' : 'Expertenantrag',
+    box(
+      'summary',
+      badge(item),
+      el('time', {}, date(item.created_at)),
+      el('h3', {}, reasons[item.reason] || targets[item.target]),
+      p([targets[item.target], reports() && item.label].filter(Boolean).join(' · ')),
+      item.taken && p('Bearbeitung · ' + (item.mine ? 'Du' : item.owner || 'Team')),
+    ),
+    reports() ? reportInfo(item, 0) : expertInfo(item),
+    actions(item),
+    item.history.length > 0 &&
+      box(
+        'block',
+        heading('Verlauf'),
+        item.history.map((h) =>
+          box(
+            'message',
+            el('strong', {}, events[h.event]),
+            el('small', {}, (h.actor || 'Team') + ' · ' + date(h.happened_at)),
+            h.valid_until && p('Bis Klasse ' + h.highest_class + ' · Gültig bis ' + day(h.valid_until)),
+            h.note && p(h.note, 'copy'),
+          ),
+        ),
+      ),
+  )
+}
+function refresh() {
+  if (!user || document.hidden || busy || Date.now() - updated <= 25000) return
+  if (!sheet.open) return run(() => list(true))
+  run(async () => {
+    const state = await api('state')
+    if (state.step !== 'ready' || state.user.role !== user.role) login('expired')
+    updated = Date.now()
+  })
+}
+sheet.addEventListener('close', () => {
+  if (!sheet.open) sheet.replaceChildren()
+})
+sheet.addEventListener('cancel', (e) => {
+  if (busy) e.preventDefault()
+})
+document.addEventListener('visibilitychange', refresh)
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload()
+})
+setInterval(refresh, 30000)
+run(async () => route(await api('state')))
