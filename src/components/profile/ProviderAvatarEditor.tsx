@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { Camera, Loader2, Trash2 } from "lucide-react";
 import styles from "./ProfileEditForm.module.css";
 
 export function ProviderAvatarEditor({ owner, url, onSave }: { owner: string; url: string | null; onSave: (value: string | null) => void }) {
@@ -32,17 +33,27 @@ export function ProviderAvatarEditor({ owner, url, onSave }: { owner: string; ur
         } finally { setBusy(false); }
     }
 
+    const label = url ? "Profilbild ändern" : "Profilbild hinzufügen";
+    const button = {
+        className: styles.camera, title: label, "aria-label": label,
+        "aria-describedby": message ? description : undefined, disabled: busy,
+    };
+    const icon = busy ? <Loader2 className={styles.spinner} aria-hidden="true" /> : <Camera aria-hidden="true" />;
     return <div className={styles.portraitControls} aria-busy={busy}>
         <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
             const file = event.target.files?.[0];
             event.target.value = "";
             if (file) void save(file);
         }} />
-        <button className={styles.button} aria-describedby={message ? description : undefined} type="button" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <Loader2 className={styles.spinner} aria-hidden="true" /> : <Camera aria-hidden="true" />}
-            {url ? "Profilbild ändern" : "Profilbild hinzufügen"}
-        </button>
-        {url && <button className={styles.portraitRemove} disabled={busy} type="button" onClick={() => void save(null)}>Foto entfernen</button>}
+        {url ? <Menu>
+            <MenuButton type="button" {...button}>{icon}</MenuButton>
+            <MenuItems className={styles.portraitMenu}>
+                <MenuItem><button type="button" onClick={() => input.current?.click()}><Camera size={16} aria-hidden="true" />Foto ändern</button></MenuItem>
+                <MenuItem><button type="button" onClick={() => {
+                    if (window.confirm("Möchtest du dein Profilbild entfernen?")) void save(null);
+                }}><Trash2 size={16} aria-hidden="true" />Foto entfernen</button></MenuItem>
+            </MenuItems>
+        </Menu> : <button type="button" {...button} onClick={() => input.current?.click()}>{icon}</button>}
         <span id={description} role="status" className={styles.portraitStatus}>{message}</span>
     </div>;
 }

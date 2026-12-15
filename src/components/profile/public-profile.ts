@@ -1,3 +1,4 @@
+import { ageInBerlin } from "@/lib/age";
 import type { AccountType, ProviderVerificationStatus } from "@/lib/types";
 
 /** Existing caller input. Preview-only fields never enter the public view model. */
@@ -54,22 +55,14 @@ function countryName(value: string | null | undefined) {
     }
 }
 
-function tags(value: string | null | undefined) {
+export function profileTags(value: string | null | undefined) {
     return [...new Set((value ?? "").split(",").map((tag) => tag.trim()).filter(Boolean))];
 }
 
 export function profileAgeYears(profile: VisibleProfile, now: Date = new Date()) {
     if (typeof profile.age_years === "number" && Number.isFinite(profile.age_years)
         && Number.isInteger(profile.age_years) && profile.age_years >= 0) return profile.age_years;
-    const parts = profile.birthdate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!parts) return null;
-    const [, rawYear, rawMonth, rawDay] = parts;
-    const year = Number(rawYear), month = Number(rawMonth) - 1, day = Number(rawDay);
-    const date = new Date(Date.UTC(year, month, day));
-    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
-    let age = now.getFullYear() - year;
-    if (now.getMonth() < month || (now.getMonth() === month && now.getDate() < day)) age -= 1;
-    return age >= 0 ? age : null;
+    return ageInBerlin(profile.birthdate, now);
 }
 
 export function profileInitials(name: string) {
@@ -99,10 +92,10 @@ export function toPublicProfile(profile: VisibleProfile, isStaff = false, now = 
         bio: clean(profile.bio),
         location: [clean(profile.city), countryName(profile.country)].filter(Boolean).join(", ") || null,
         memberSince: createdAt && !Number.isNaN(createdAt.getTime())
-            ? new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(createdAt) : null,
+            ? new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "Europe/Berlin" }).format(createdAt) : null,
         ageYears: isProvider ? null : profileAgeYears(profile, now),
-        skills: isProvider ? [] : tags(profile.skills),
-        interests: isProvider ? [] : tags(profile.interests),
+        skills: isProvider ? [] : profileTags(profile.skills),
+        interests: isProvider ? [] : profileTags(profile.interests),
         isStaff: isStaff || profile.is_staff === true,
         isVerifiedProvider: isProvider && profile.provider_verification_status === "verified",
     };

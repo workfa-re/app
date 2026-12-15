@@ -7,6 +7,7 @@ vi.mock("@/lib/auth", () => ({ getAuthState: auth.state }));
 vi.mock("@/lib/supabaseServer", () => ({ supabaseServer: async () => ({ auth: { getUser: auth.getUser, updateUser: auth.updateUser } }) }));
 vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdminClient: () => ({ rpc: auth.emailPermission }) }));
 import { getBuyerProfileIdentity, requestBuyerEmailChange, syncBuyerCustomerIdentity } from "@/lib/payments/buyer-identity.server";
+import { changeProfileEmail } from "@/app/actions/profile-email";
 import { POST } from "@/app/api/payments/account/email/route";
 
 const userId = "11111111-1111-4111-8111-111111111111", foreignId = "22222222-2222-4222-8222-222222222222";
@@ -133,5 +134,45 @@ describe("account email route boundary", () => {
     it("does not accept another account or unowned attributes", async () => {
         expect((await POST(request({ email: "new@example.test", userId: foreignId }))).status).toBe(400);
         expect((await POST(request({ email: "new@example.test" }, { "x-workfare-owner": foreignId }))).status).toBe(409); expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+});
+
+describe("profile email changes", () => {
+    beforeEach(() => {
+        vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://my.jobbridge.app");
+        vi.stubEnv("WORKFARE_DEMO_ENABLED", "false");
+        auth.state.mockResolvedValue({ ...state(), profile: { ...state().profile, id: userId, account_type: "job_seeker" } });
+    });
+    it.each(["job_provider", "job_seeker"])("uses the current owner and the profile return path for %s", async role => {
+        auth.state.mockResolvedValue({ ...state(), profile: { ...state().profile, id: userId, account_type: role } });
+        const fresh = { ...user(), new_email: "requested@example.test", email_change_sent_at: "2026-10-25T10:00:00Z" };
+        auth.getUser.mockResolvedValueOnce({ data: { user: user() }, error: null }).mockResolvedValue({ data: { user: fresh }, error: null });
+        expect(await changeProfileEmail(userId, "requested@example.test")).toEqual({status:"pending"});
+        expect(auth.emailPermission).toHaveBeenCalledWith("pay_assert_account_email_change", { p_user_id: userId });
+        expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ email: "requested@example.test" }, {
+            emailRedirectTo: "https://my.jobbridge.app/auth/callback?next=%2Fapp-home%2Fprofile",
+        });
+        expect(await changeProfileEmail(userId, "requested@example.test")).toEqual({status:"pending"});
+        expect(auth.updateUser).toHaveBeenCalledTimes(1);
+    });
+    it("blocks account switches, missing confirmations and stale identity data", async () => {
+        expect(await changeProfileEmail(foreignId, "other@example.test")).toHaveProperty("error");
+        auth.getUser.mockResolvedValue({data:{ user:{ ...user(), email:"different@example.test" } }, error:null});
+        expect(await changeProfileEmail(userId, "other@example.test")).toHaveProperty("error");
+        auth.state.mockResolvedValue({ state: "email-unconfirmed" });
+        expect(await changeProfileEmail(userId, "other@example.test")).toHaveProperty("error");
+        expect(auth.updateUser).not.toHaveBeenCalled();
+        expect(auth.emailPermission).not.toHaveBeenCalled();
+    });
+    it("never sends without family approval or in a simulated session", async () => {
+        auth.emailPermission.mockResolvedValueOnce({data:null,error:{message:"RECIPIENT_GUARDIAN_EMAIL_CHANGE_REQUIRES_REVIEW"}});
+        expect((await changeProfileEmail(userId,"new@example.test")).error).toMatch(/Familienfreigabe/);
+        auth.emailPermission.mockResolvedValueOnce({data:null,error:{message:"private database failure"}});
+        const failed = await changeProfileEmail(userId,"new@example.test");
+        expect(failed.error).toBeTruthy();
+        expect(failed.error).not.toContain("private database failure");
+        vi.stubEnv("WORKFARE_DEMO_ENABLED","true");
+        expect(await changeProfileEmail(userId, "new@example.test")).toHaveProperty("error");
+        expect(auth.updateUser).not.toHaveBeenCalled();
     });
 });
