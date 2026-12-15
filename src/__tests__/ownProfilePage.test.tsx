@@ -31,6 +31,12 @@ describe("own profile server data", () => {
         expect(page.props).not.toHaveProperty("lastLogin");
     });
 
+    it.each(["admin", "moderator", "analyst", "unrelated"])("matches the header's team flag for %s", async (role) => {
+        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile" }, systemRoles: [role], session: { user: {} } });
+        const page = await ProfilePage() as ReactElement<Record<string, unknown>>;
+        expect(page.props.isStaff).toBe(role !== "unrelated");
+    });
+
     it("passes independent relationship errors without hiding successful rows", async () => {
         state.guardians.mockResolvedValue({ error: "Elternfreigaben nicht verfügbar" });
         state.wards.mockResolvedValue({ wards: [{ id: "child", full_name: "Child", email: null }] });

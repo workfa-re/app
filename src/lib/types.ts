@@ -7,7 +7,11 @@ export type GuardianStatus = "none" | "pending" | "linked";
 export type ProviderVerificationStatus = "none" | "pending" | "verified" | "rejected";
 export type JobStatus = "draft" | "open" | "closed" | "reviewing" | "reserved" | "filled";
 export type ApplicationStatus = "submitted" | "withdrawn" | "accepted" | "rejected";
-export type SystemRoleType = "admin" | "moderator" | "analyst";
+const teamRoles = ["admin", "moderator", "analyst"] as const;
+export type SystemRoleType = (typeof teamRoles)[number];
+
+export const hasTeamRole = (roles: readonly string[]) =>
+  teamRoles.some((role) => roles.includes(role));
 export type MobileNavPreference = "top" | "bottom";
 
 export type Profile = {

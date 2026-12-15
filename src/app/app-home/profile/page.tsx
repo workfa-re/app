@@ -1,5 +1,6 @@
 import { expertise } from "@/lib/experts.server";
 import { requireCompleteProfile } from "@/lib/auth";
+import { hasTeamRole } from "@/lib/types";
 import { ProfileEditForm } from "@/components/profile/ProfileEditForm";
 import { getGuardians, getWards } from "@/app/actions/guardian";
 import { getGuardianApplicationAccess } from "@/lib/guardian/access-state.server";
@@ -25,7 +26,7 @@ export default async function ProfilePage() {
             }}
             pendingEmail={session.user.email_change_sent_at ? session.user.new_email : undefined}
             expertData={expertData}
-            isStaff={systemRoles.length > 0}
+            isStaff={hasTeamRole(systemRoles)}
             guardians={guardianResult.guardians ?? []}
             guardianAccess={guardianAccess}
             wards={wardsResult.wards ?? []}

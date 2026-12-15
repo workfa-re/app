@@ -47,6 +47,14 @@ describe("app shell data and page access contract", () => {
     expect(context.profile).toBe(context.profileLite);
   });
 
+  it("shows the current sign-in address while an email change is pending", async () => {
+    state.auth.mockResolvedValue({
+      state: "ready", profile, effectiveView: { viewRole: "job_seeker", roles: [] }, systemRoles: ["unrelated"],
+      session: { user: { email: "current@example.test", new_email: "next@example.test" } },
+    });
+    expect(await getAppHomeContext()).toMatchObject({ accountEmail: "current@example.test", isStaff: false });
+  });
+
   it("keeps redirects ahead of every protected query", async () => {
     for (const [status, href] of [["no-session", "/"], ["email-unconfirmed", "/"], ["incomplete-profile", "/onboarding"]]) {
       state.auth.mockResolvedValue({ state: status });
