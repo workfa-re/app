@@ -53,16 +53,17 @@ describe("public profile presentation boundary", () => {
         const output = toPublicProfile({ id: "person", account_type: "job_seeker", skills: " Mathe, , Garten, Mathe ",
             interests: " Musik, Sport ", created_at: "invalid", bio: " Hallo\nWelt ", city: " Rheinbach ", country: " DE " });
         expect(output).toMatchObject({ skills: ["Mathe", "Garten"], interests: ["Musik", "Sport"],
-            memberSince: null, bio: "Hallo\nWelt", location: "Rheinbach, Deutschland" });
-        expect(toPublicProfile({ id: "person", country: "at" }).location).toBe("Österreich");
-        expect(toPublicProfile({ id: "person", country: "Deutschland" }).location).toBe("Deutschland");
-        expect(toPublicProfile({ id: "person", country: "XY" }).location).toBe("XY");
+            memberSince: null, bio: "Hallo\nWelt", location: "Rheinbach" });
+        expect(toPublicProfile({ id: "person", country: "at" }).location).toBeNull();
+        expect(toPublicProfile({ id: "person", country: "Deutschland" }).location).toBeNull();
+        expect(toPublicProfile({ id: "person", country: "XY" }).location).toBeNull();
     });
 
     it("formats genuine membership dates and preserves trusted team flags", () => {
         expect(toPublicProfile({ id: "team", created_at: "2026-03-15T12:00:00Z", is_staff: true })).toMatchObject({
             memberSince: "März 2026", isStaff: true,
         });
+        expect(toPublicProfile({ id: "own", created_at: "2026-03-31T22:30:00Z" }).memberSince).toBe("April 2026");
         expect(toPublicProfile({ id: "own" }, true).isStaff).toBe(true);
         expect(profileInitials("  Alex  Beispiel  ")).toBe("AB");
         expect(profileInitials("")).toBe("W");

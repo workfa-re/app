@@ -63,7 +63,7 @@ DECLARE
       "bio": "Ich bin Mila und unterstütze gern Menschen in meiner Nachbarschaft. Dieses Profil ist frei erfunden.",
       "interests": "Garten, Tiere und Technik",
       "skills": "Zuverlässig, geduldig und gut organisiert",
-      "availability": "Nachmittags nach der Schule und samstags"
+      "availability": null
     },
     {
       "alias": "private-provider",
@@ -116,7 +116,7 @@ DECLARE
       "bio": "Ich helfe gern bei praktischen Aufgaben und lerne Neues dazu. Fiktives Beispielprofil.",
       "interests": "Sport, Garten und Bücher",
       "skills": "Teamarbeit und sorgfältiges Arbeiten",
-      "availability": "Am Wochenende und in den Ferien"
+      "availability": null
     }
   ],
   "jobs": [
@@ -587,7 +587,8 @@ BEGIN
       CASE WHEN v_role='guardian' THEN NULL ELSE v_local_market END, 'system', 'top', v_item->>'company_name',
       CASE WHEN v_role = 'company' THEN 'demo+' || p_session_id::text || '.company@example.test' END,
       CASE WHEN v_role = 'company' THEN 'Vollständig erfundene Organisation für die JobBridge-Demo.' END,
-      v_item->>'bio', v_item->>'interests', v_item->>'skills', v_item->>'availability',
+      v_item->>'bio', v_item->>'interests', v_item->>'skills',
+      CASE WHEN v_item->>'account_type' = 'job_provider' THEN v_item->>'availability' END,
       v_item->>'street', v_item->>'house_number', CASE WHEN v_role='guardian' THEN NULL ELSE '00000' END, NULL,
       -- Synthetic coordinates only. Approved demo providers need a complete location.
       CASE WHEN v_item->>'account_type'='job_provider' THEN 0 END,

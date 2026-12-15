@@ -15,6 +15,7 @@ import type { GuardianStatus } from "@/lib/types";
 import { CategoryArtwork } from "./CategoryArtwork";
 import { endPerfMark, startPerfMark } from "@/lib/perf";
 import { formatJobCompensation, formatJobDistance } from "./job-presentation";
+import { StaffBadge } from "@/components/ui/StaffBadge";
 import styles from "./JobDetail.module.css";
 import { JobPhotoGallery } from "./JobPhotoGallery";
 import { getActivityStatusMeta } from "@/lib/activity/chat";
@@ -123,7 +124,7 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
                                                 <span className={styles.avatar} aria-hidden="true">{job.creator.avatar_url && failedAvatar !== job.creator.avatar_url ? <img src={job.creator.avatar_url} alt="" loading="lazy" decoding="async" onError={() => setFailedAvatar(job.creator?.avatar_url ?? null)} /> : providerName.charAt(0).toUpperCase()}</span>
                                                 <span className={styles.providerCopy}>
                                                     <span className={styles.providerName}>{providerName}</span>
-                                                    <small>{job.creator.is_staff ? <><ShieldCheck size={12} aria-hidden="true" /> JobBridge Team</> : job.creator.provider_verification_status === "verified" ? <><ShieldCheck size={12} aria-hidden="true" /> Verifiziert{job.creator.city ? ` · ${job.creator.city}` : ""}</> : job.creator.city || "Auftraggeber"}</small>
+                                                    <small>{job.creator.is_staff ? <StaffBadge /> : job.creator.provider_verification_status === "verified" ? <><ShieldCheck size={12} aria-hidden="true" /> Verifiziert{job.creator.city ? ` · ${job.creator.city}` : ""}</> : job.creator.city || "Auftraggeber"}</small>
                                                     {job.creator.bio?.trim() && <span className={styles.providerBio}>{job.creator.bio}</span>}
                                                 </span>
                                                 <ArrowRight size={18} className={styles.personArrow} aria-hidden="true" />

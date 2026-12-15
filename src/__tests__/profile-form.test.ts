@@ -16,14 +16,17 @@ describe("profile editing contract", () => {
     });
     it("only sends the selected section and never sends identity, verification or email", () => {
         expect(buildProfileUpdate(draft, false, "public")).toEqual({bio: "Hallo", skills: "Mathe", interests: "Sport"});
-        expect(buildProfileUpdate(draft, false, "availability")).toEqual({availability_note: "Samstags"});
+        expect(draft).not.toHaveProperty("availabilityNote");
+        expect(buildProfileUpdate({ ...draft, availabilityNote: "Samstags" }, false, "availability")).toEqual({});
         expect(buildProfileUpdate(draft, false, "location")).toEqual({
             city: "Rheinbach", zip: "53359", street: "Beispielstraße", house_number: "2", lat: 0, lng: 0,
         });
     });
     it("keeps a provider's address out of ordinary updates and requires a complete verification request", () => {
         expect(buildProfileUpdate(draft, true, "public")).toEqual({ bio: "Hallo" });
-        expect(buildProfileUpdate(draft, true, "availability")).toEqual({ availability_note: "Samstags" });
+        const providerDraft = createProfileDraft({ ...profile, account_type: "job_provider" });
+        expect(buildProfileUpdate(providerDraft, true, "availability")).toEqual({ availability_note: "Samstags" });
+        expect(buildProfileUpdate({ ...providerDraft, availabilityNote: " " }, true, "availability")).toEqual({ availability_note: null });
         expect(buildProfileUpdate(draft, true, "location")).toEqual({});
         expect(providerAddress(draft)).toEqual({p_street:"Beispielstraße",p_house_number:"2",p_city:"Rheinbach",p_zip:"53359",p_lat:0,p_lng:0});
         for (const patch of [{houseNumber:" "},{city:""},{street:""},{zip:""},{zip:"abc"},{lat:null},{lat:91},{lng:185},{lng:Number.NaN}]) {

@@ -35,7 +35,8 @@ describe("public profile dialog", () => {
     it("shows sparse provider facts without an empty biography or invented statistics", () => {
         const html = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={provider} stats={{ jobsCompleted: 128, rating: 4.9 }} />);
         expect(html).toContain("Max Mustermann");
-        expect(html).toContain("Rheinbach, Deutschland");
+        expect(html).toContain("Rheinbach");
+        expect(html).not.toContain("Deutschland");
         expect(html).toContain("Adresse geprüft");
         expect(html).not.toContain("Über den Anbieter");
         expect(html).not.toContain("Noch keine Beschreibung");
@@ -48,7 +49,7 @@ describe("public profile dialog", () => {
     it("omits empty metadata groups but keeps a genuine provider biography and contact name", () => {
         const minimal = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ id: "minimal", full_name: "Max Mustermann" }} />);
         expect(minimal).not.toContain("<dl");
-        expect(minimal).not.toContain("Dabei seit");
+        expect(minimal).not.toContain("Mitglied seit");
 
         const html = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={{ ...provider, company_name: "Werkstatt am Markt", bio: "Hilfe für unsere kleine Werkstatt." }} />);
         expect(html).toContain("Werkstatt am Markt");

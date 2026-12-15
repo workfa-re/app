@@ -12,7 +12,7 @@ import ProfilePage from "@/app/app-home/profile/page";
 describe("own profile server data", () => {
     beforeEach(() => {
         vi.resetAllMocks();
-        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile" }, systemRoles: [], session: { user: { last_sign_in_at: "2026-10-24T10:00:00Z", email_confirmed_at: "2026-10-20T12:00:00Z" } } });
+        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile", account_type: "job_seeker", availability_note: "old" }, systemRoles: [], session: { user: { last_sign_in_at: "2026-10-24T10:00:00Z", email_confirmed_at: "2026-10-20T12:00:00Z" } } });
         state.guardians.mockResolvedValue({ guardians: [] });
         state.wards.mockResolvedValue({ wards: [] });
         state.access.mockResolvedValue(null);
@@ -27,7 +27,14 @@ describe("own profile server data", () => {
         expect(state.wards).toHaveBeenCalledOnce();
         resolveGuardians({ guardians: [{ id: "guardian", full_name: "Parent", email: null }] });
         const page = await result as ReactElement<Record<string, unknown>>;
-        expect(page.props).toMatchObject({ guardians: [{ id: "guardian" }], wards: [], guardianLoadError: null, wardsLoadError: null, emailConfirmed: true, lastLogin: { created_at: "2026-10-24T10:00:00Z" } });
+        expect(page.props).toMatchObject({ guardians: [{ id: "guardian" }], wards: [], guardianLoadError: null, wardsLoadError: null, emailConfirmed: true, profile: { availability_note: null } });
+        expect(page.props).not.toHaveProperty("lastLogin");
+    });
+
+    it.each(["admin", "moderator", "analyst", "unrelated"])("matches the header's team flag for %s", async (role) => {
+        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile" }, systemRoles: [role], session: { user: {} } });
+        const page = await ProfilePage() as ReactElement<Record<string, unknown>>;
+        expect(page.props.isStaff).toBe(role !== "unrelated");
     });
 
     it("passes independent relationship errors without hiding successful rows", async () => {
@@ -43,7 +50,7 @@ describe("own profile server data", () => {
         expect(page.props.emailConfirmed).toBe(true);
         expect(page.props.profile).toMatchObject({email:"confirmed@example.test"});
         expect(page.props.pendingEmail).toBe("next@example.test");
-        expect(page.props.lastLogin).toBeNull();
+        expect(page.props).not.toHaveProperty("lastLogin");
     });
 
     it("does not interpret phone or generic confirmation as email confirmation", async () => {

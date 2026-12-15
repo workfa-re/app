@@ -31,7 +31,7 @@ describe("integrated chat details profile", () => {
         expect(html).toContain("Bewerber");
         expect(html).toContain('aria-label="Profil von Mara Beispiel öffnen"');
         expect(html).toContain('aria-haspopup="dialog"');
-        for (const extra of ["17 Jahre", "Rheinbach, Deutschland", "Dabei seit", "Ich helfe gern im Garten und arbeite sorgfältig.", "Fahrradreparatur", "Natur"])
+        for (const extra of ["17 Jahre", "Rheinbach, Deutschland", "Mitglied seit", "Ich helfe gern im Garten und arbeite sorgfältig.", "Fahrradreparatur", "Natur"])
             expect(html).not.toContain(extra);
         expect(html.indexOf("Mara Beispiel")).toBeLessThan(html.indexOf("Hilfe im Garten"));
         expect(html).not.toContain("Profil ansehen");

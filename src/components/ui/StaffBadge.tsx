@@ -1,13 +1,10 @@
-import { ShieldCheck } from "lucide-react";
+import styles from "./StaffBadge.module.css";
 
-export function StaffBadge({ className = "" }: { className?: string }) {
+export function StaffBadge({ compact = false }: { compact?: boolean }) {
     return (
-        <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 whitespace-nowrap ${className}`}
-            title="Offizielles JobBridge-Team"
-        >
-            <ShieldCheck size={10} className="shrink-0" aria-hidden="true" />
-            <span>Team</span>
+        <span className={styles.badge} title="Offizielles JobBridge-Team">
+            <span className={styles.mark} aria-hidden="true" />
+            <span>{compact ? <><span className="sr-only">JobBridge-</span>Team</> : "JobBridge-Team"}</span>
         </span>
     );
 }

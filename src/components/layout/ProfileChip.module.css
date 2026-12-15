@@ -132,7 +132,6 @@
 .role { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; color: var(--profile-muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
 .role svg { flex: 0 0 auto; margin-top: 2px; }
 .role span { overflow-wrap: anywhere; }
-.staffBadge { flex: 0 0 auto; padding: 3px 7px; border: 1px solid var(--profile-rule); color: var(--profile-muted); background: transparent; font-size: 10px; font-weight: 500; line-height: 1.5; }
 
 .item {
     position: relative;

@@ -184,7 +184,7 @@ export function ProfileChip({ profile, className, isStaff, accountEmail }: Profi
                         <div className={styles.identity} role="presentation">
                             <div className={styles.identityHeading}>
                                 <p className={styles.name}>{name}</p>
-                                {isStaff && <StaffBadge className={styles.staffBadge} />}
+                                {isStaff && <StaffBadge compact />}
                             </div>
                             <p className={styles.email}>{accountEmail || "Keine E-Mail hinterlegt"}</p>
                             <div className={styles.role}>
@@ -196,7 +196,7 @@ export function ProfileChip({ profile, className, isStaff, accountEmail }: Profi
                         <Link href="/app-home/profile" prefetch={false} role="menuitem"
                             onClick={() => setIsOpen(false)} className={styles.item}>
                             {isCompany ? <Building2 size={18} aria-hidden="true" /> : <User size={18} aria-hidden="true" />}
-                            <span>{isCompany ? "Firmenprofil bearbeiten" : "Profil bearbeiten"}</span>
+                            <span>{isCompany ? "Firmenprofil" : "Mein Profil"}</span>
 
                         </Link>
 

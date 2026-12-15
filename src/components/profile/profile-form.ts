@@ -6,7 +6,7 @@ export type ProfileDraft = {
     bio: string;
     skills: string;
     interests: string;
-    availabilityNote: string;
+    availabilityNote?: string;
     city: string;
     zip: string;
     street: string;
@@ -20,7 +20,7 @@ export function createProfileDraft(profile: Profile): ProfileDraft {
         bio: profile.bio?.trim() ?? "",
         skills: profile.skills?.trim() ?? "",
         interests: profile.interests?.trim() ?? "",
-        availabilityNote: profile.availability_note?.trim() ?? "",
+        ...(profile.account_type === "job_provider" && { availabilityNote: profile.availability_note?.trim() ?? "" }),
         city: profile.city ?? "",
         zip: profile.zip ?? "",
         street: profile.street ?? "",
@@ -37,7 +37,7 @@ const nullable = (value: string) => value.trim() || null;
 export function buildProfileUpdate(draft: ProfileDraft, isProvider: boolean, section: ProfileSection) {
     switch (section) {
         case "availability":
-            return { availability_note: nullable(draft.availabilityNote) };
+            return isProvider && draft.availabilityNote !== undefined ? { availability_note: nullable(draft.availabilityNote) } : {};
         case "public":
             return isProvider ? { bio: nullable(draft.bio) } : {
                 bio: nullable(draft.bio),

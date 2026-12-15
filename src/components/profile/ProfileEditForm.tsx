@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronRight, Eye, Loader2, LockKeyhole, Pencil, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Eye, Loader2, LockKeyhole, Pencil, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { isAdultBirthdate } from "@/lib/age";
@@ -21,7 +21,7 @@ import { ProviderAvatarEditor } from "./ProviderAvatarEditor";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { ProfileAddressFields } from "./ProfileAddressFields";
-import { profileAgeYears, profileTags } from "./public-profile";
+import { profileAgeYears, profileMemberSince, profileTags } from "./public-profile";
 import { buildProfileUpdate, createProfileDraft, providerAddress, sectionChanged, type ProfileDraft, type ProfileSection } from "./profile-form";
 import styles from "./ProfileEditForm.module.css";
 
@@ -37,15 +37,13 @@ type ProfileEditFormProps = {
     wardsLoadError?: string | null;
     pendingEmail?: string;
     emailConfirmed?: boolean;
-    lastLogin?: { created_at: string } | null;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" });
-const signInFormatter = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
-function formatDate(value: string | null | undefined, includeTime = false) {
+function formatDate(value: string | null | undefined) {
     if (!value) return "Nicht hinterlegt";
     const date = new Date(value.length === 10 ? `${value}T12:00:00Z` : value);
-    return Number.isFinite(date.getTime()) ? (includeTime ? signInFormatter : dateFormatter).format(date) : "Nicht hinterlegt";
+    return Number.isFinite(date.getTime()) ? dateFormatter.format(date) : "Nicht hinterlegt";
 }
 
 type Section = ProfileSection | "email";
@@ -112,15 +110,17 @@ function addressText(value: ProfileDraft) {
 }
 
 export function ProfileEditForm(props: ProfileEditFormProps) {
-    const { profile, className, isStaff = false, emailConfirmed, lastLogin, pendingEmail } = props;
+    const { profile, className, isStaff = false, emailConfirmed, pendingEmail } = props;
     const router = useRouter();
     const params = useSearchParams();
     const focus = params.get("focus");
     const isProvider = profile.account_type === "job_provider";
     const isCompany = isProvider && profile.provider_kind === "company";
     const isVerified = isProvider && profile.provider_verification_status === "verified";
-    const name = (isCompany ? profile.company_name : profile.full_name)?.trim() || "Dein Konto";
+    const name = (isCompany && profile.company_name?.trim()) || profile.full_name?.trim()
+        || (isProvider ? "Jobanbieter" : "JobBridge-Mitglied");
     const role = isCompany ? "Unternehmen" : isProvider ? "Privater Jobanbieter" : "Jobsuchend";
+    const memberSince = profileMemberSince(profile.created_at);
     const saved = createProfileDraft(profile);
     const providerReady = isProvider && hasCompleteProviderAddress(profile);
     const fromCreateJob = isProvider && focus === "provider-verification" && params.get("from") === "create-job";
@@ -285,9 +285,15 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
                     </div>
                     <ProviderAvatarEditor owner={profile.id} url={profile.avatar_url ?? null} onSave={() => router.refresh()} />
                     <div className={styles.identityCopy}>
-                        <h2 id="public-profile-heading">{name}</h2>
+                        <div className={styles.nameLine}>
+                            <h2 id="public-profile-heading">{name}</h2>
+                            {isStaff && <StaffBadge compact />}
+                        </div>
                         <p>{[role, saved.city].filter(Boolean).join(" · ")}</p>
-                        {isStaff && <StaffBadge className={styles.staff} />}
+                        {memberSince && <p className={styles.membership}>
+                            <CalendarDays size={14} strokeWidth={1.7} aria-hidden="true" />
+                            Mitglied seit {memberSince}
+                        </p>}
                         {isVerified && <p className={styles.trust}><ShieldCheck size={15} aria-hidden="true" />Adresse geprüft</p>}
                     </div>
                 </div>
@@ -323,8 +329,8 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
                 </div>
             </section>
 
-            <div className={styles.account} aria-label="Dein Konto" role="group">
-                <section className={cn(styles.panel, styles.personal)} aria-labelledby="private-profile-heading">
+            <div className={styles.privateColumn}>
+                <section className={styles.panel} aria-labelledby="private-profile-heading">
                     <div className={styles.heading}>
                         <h2 id="private-profile-heading">Persönliche Daten</h2>
                         <span className={styles.visibility}><LockKeyhole size={14} aria-hidden="true" />Privat</span>
@@ -354,7 +360,6 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
                             <dt>{isCompany ? "Firmenadresse" : "Wohnadresse"}</dt>
                             <dd>
                                 {addressText(saved) || "Nicht hinterlegt"}
-                                {saved.street && profile.country && profile.country !== "DE" && <span> · {profile.country}</span>}
                                 {isProvider && !providerReady && <p className={styles.hint}>
                                     {profile.provider_verification_status === "rejected" ? "Bitte prüfe deine Adresse und reiche sie erneut ein."
                                         : "Für dein erstes Angebot brauchst du eine vollständige Adresse."}</p>}
@@ -365,40 +370,30 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
                                     <Link className={styles.returnLink} href="/app-home/offers/new">Weiter zum Jobangebot</Link>}
                             </dd>
                         </div>
-                        <div className={styles.detail}>
+                        {isProvider && <div className={styles.detail}>
                             <dt><label htmlFor={editing === "availability" ? "availabilityNote" : undefined}>Verfügbarkeit</label></dt>
                             <dd>
                                 {editing !== "availability" && (saved.availabilityNote || "Nicht hinterlegt")}
-                                {editor("availability", <input id="availabilityNote" className={styles.input} value={draft.availabilityNote}
+                                {editor("availability", <input id="availabilityNote" className={styles.input} value={draft.availabilityNote ?? ""}
                                     onChange={event => update({ availabilityNote: event.target.value })} placeholder="Zum Beispiel samstags ab 10 Uhr" />)}
                                 {editButton("availability")}
                             </dd>
-                        </div>
+                        </div>}
+                        {isCompany && profile.full_name?.trim() !== name && <Detail label="Ansprechperson">{profile.full_name}</Detail>}
                         <Detail label="Geburtsdatum">{formatDate(profile.birthdate)}</Detail>
                         {isCompany && <Detail label="Kontakt-E-Mail des Unternehmens">{profile.company_contact_email}</Detail>}
                         {isCompany && profile.company_message && <Detail label="Nachricht aus der Registrierung">{profile.company_message}</Detail>}
                     </dl>
                 </section>
 
-                <section className={cn(styles.panel, styles.accountInfo)} aria-labelledby="account-heading">
-                    <h2 id="account-heading">Konto</h2>
-                    <dl className={styles.facts}>
-                        <Detail label={isCompany ? "Ansprechperson" : "Vollständiger Name"}>{profile.full_name}</Detail>
-                        <Detail label="Land">{profile.country === "DE" ? "Deutschland" : profile.country}</Detail>
-                        <Detail label="Mitglied seit">{formatDate(profile.created_at)}</Detail>
-                        {lastLogin && <Detail label="Letzte Anmeldung">{formatDate(lastLogin.created_at, true)}</Detail>}
-                    </dl>
-                </section>
-            </div>
-            <div className={styles.related}>
                 <ProfileLinks {...props} />
-                {isProvider && <div className={styles.panel}><ProviderOpenJobs providerId={profile.id} /></div>}
             </div>
+            {isProvider && <div className={cn(styles.panel, styles.offers)}><ProviderOpenJobs providerId={profile.id} /></div>}
         </div>
         <UserProfileModal isOpen={showPreview} onClose={() => setShowPreview(false)} isStaff={isStaff}
             preview isDraft={previewDraft} profile={{
                 id: profile.id, full_name: profile.full_name, company_name: isCompany ? profile.company_name : null,
-                account_type: profile.account_type, avatar_url: profile.avatar_url, city, country: profile.country,
+                account_type: profile.account_type, avatar_url: profile.avatar_url, city,
                 created_at: profile.created_at, provider_verification_status: addressDraft ? null : profile.provider_verification_status,
                 age_years: isProvider ? null : profileAgeYears({ id: profile.id, birthdate: profile.birthdate }),
                 bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills,

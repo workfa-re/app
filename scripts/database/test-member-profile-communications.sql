@@ -1,4 +1,4 @@
--- Disposable release database after member_profiles_and_communication_alerts.
+-- Disposable release database after remove_seeker_availability.
 begin;
 set local plpgsql.check_asserts=on;
 create temporary table profile_test as select gen_random_uuid() child,gen_random_uuid() guardian,gen_random_uuid() outsider,
@@ -22,12 +22,20 @@ do $$ declare f record; url text; sent jsonb; blocked boolean:=false;begin
   blocked:=false;
   begin perform public.set_member_portrait(f.child,null,null); exception when serialization_failure then blocked:=true;end;
   assert blocked,'Cannot replace a newer image';
-  update public.profiles set bio='Über mich',skills='Mathe, Technik',interests='Sport',availability_note='Mittwochs' where id=f.child;
-  assert (select bio='Über mich' and skills='Mathe, Technik' and interests='Sport' and availability_note='Mittwochs' from public.profiles where id=f.child);
+  update public.profiles set bio='Über mich',skills='Mathe, Technik',interests='Sport' where id=f.child;
+  assert (select bio='Über mich' and skills='Mathe, Technik' and interests='Sport' and availability_note is null from public.profiles where id=f.child);
+  begin
+    update public.profiles set availability_note='Mittwochs' where id=f.child;
+    raise exception 'Seeker availability must be rejected';
+  exception when check_violation then
+    assert sqlerrm like '%profiles_seeker_no_availability%';
+  end;
   assert (select profile_id=f.guardian and relationship='guardian' and name='Miriam' from public.my_family_members());
   sent:=public.chat_direct_send(f.thread,gen_random_uuid(),'Vertraulicher Inhalt');
   update profile_test set message=(sent#>>'{message,id}')::uuid;
   perform set_config('request.jwt.claim.sub',f.guardian::text,true);
+  update public.profiles set availability_note='Dienstags' where id=f.guardian;
+  assert (select availability_note='Dienstags' from public.profiles where id=f.guardian);
   assert (select profile_id=f.child and relationship='child' from public.my_family_members());
   perform set_config('request.jwt.claim.sub',f.outsider::text,true);
   assert not exists(select from public.my_family_members()),'Family relations must remain private';

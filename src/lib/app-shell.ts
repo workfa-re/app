@@ -3,8 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getAuthState } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabaseServer";
-import type { Market } from "@/lib/types";
-import type { AccountType, Profile } from "@/lib/types";
+import { hasTeamRole, type AccountType, type Market, type Profile } from "@/lib/types";
 import type { AppHeaderProfile, AppHomeSnapshot, EffectiveViewSnapshot } from "@/lib/types/platform";
 import { normalizeNotificationItem, parseNotificationPage } from "@/components/notifications/notificationPayload";
 import type { NotificationItem } from "@/components/notifications/notificationTypes";
@@ -94,8 +93,8 @@ export const getAppHomeContext = cache(async (): Promise<AppHomeContext> => {
     profile: normalizedProfile,
     profileLite: normalizedProfile,
     effectiveView,
-    isStaff: authState.systemRoles.some((role) => ["admin", "moderator", "analyst"].includes(role)),
-    accountEmail: profile.email?.trim() || null,
+    isStaff: hasTeamRole(authState.systemRoles),
+    accountEmail: authState.session?.user.email?.trim() || profile.email?.trim() || null,
   };
 });
 
