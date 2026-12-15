@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { currentMailSender } from "@/lib/brand-compat";
 export async function sendMembershipCancellationReceipt(
     email: string,
     reference: string,
@@ -42,7 +43,7 @@ export async function sendMembershipCancellationReceipt(
     });
     try {
         await transport.sendMail({
-            from,
+            from: currentMailSender(from),
             to: email,
             messageId:`<jobbridge-membership-cancellation-${reference}-${details.phase}@jobbridge.app>`,
             subject:

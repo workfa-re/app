@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { OnboardingRole } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { validateOnboardingBirthdate } from "@/lib/onboarding-validation";
 
 interface CinematicDateInputProps {
@@ -88,14 +87,14 @@ export function CinematicDateInput({ value, onChange, error, role, onErrorChange
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHasBlurred(true);
       }}
     >
-      <div className={cn("onboarding-date-control flex min-h-14 overflow-hidden rounded-[10px] border bg-white/[0.03]", activeError ? "border-rose-400/50" : "border-white/15")}>
+      <div className="onboarding-date-control">
         {([
           { key: "day", label: "Tag", placeholder: "TT", length: 2, autoComplete: "bday-day", ref: dayRef },
           { key: "month", label: "Monat", placeholder: "MM", length: 2, autoComplete: "bday-month", ref: monthRef },
           { key: "year", label: "Jahr", placeholder: "JJJJ", length: 4, autoComplete: "bday-year", ref: yearRef },
         ] as const).map((field) => (
           <div className="onboarding-date-segment min-w-0 flex-1" key={field.key}>
-            <label htmlFor={`${inputId}-${field.key}`} className="onboarding-date-label block px-3 pt-2 text-xs text-slate-400">
+            <label htmlFor={`${inputId}-${field.key}`} className="sr-only">
               {field.label}
             </label>
             <input
@@ -118,7 +117,7 @@ export function CinematicDateInput({ value, onChange, error, role, onErrorChange
                 if (field.key === "month" && digits.length === 2 && number >= 1 && number <= 12) yearRef.current?.focus();
               }}
               onKeyDown={(event) => handleKeyDown(event, field.key)}
-              className="onboarding-date-field w-full bg-transparent px-3 pb-2 pt-1 text-base text-white placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/60"
+              className="onboarding-date-field"
             />
           </div>
         ))}

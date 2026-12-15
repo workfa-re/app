@@ -60,8 +60,7 @@ export function LocationStep({ onComplete, initialRegion, onBusyChange, editing 
   }
 
   return <>
-    <OnboardingHeading title={editing ? "Ort ändern" : "Wo wohnst du?"}
-      subtitle="Prüfe, ob JobBridge in deinem Ort verfügbar ist." />
+    <OnboardingHeading title={editing ? "Ort ändern" : "Wo wohnst du?"} />
     <form className="onboarding-details-form" onSubmit={event => { event.preventDefault(); void handleContinue(); }}>
       <fieldset className="onboarding-field" disabled={checking} aria-busy={checking}>
         <label htmlFor={fieldId}>Ort oder Postleitzahl</label>

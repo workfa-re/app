@@ -3,16 +3,15 @@
 import { ageInBerlin } from "@/lib/age";
 import { appOriginForHost } from "@/lib/app-origin";
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { OnboardingFrame, OnboardingHeading as CardHeader, OnboardingChoice as ChoiceTile } from "./onboarding/OnboardingFrame";
+import { OnboardingFrame, OnboardingHeading as CardHeader } from "./onboarding/OnboardingFrame";
 import { ButtonPrimary } from "./ui/ButtonPrimary";
-import { ButtonSecondary } from "./ui/ButtonSecondary";
 import { signUpWithEmail, signInWithEmail } from "@/lib/authClient";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { useEmailResend } from "@/lib/hooks/useEmailResend";
 import { type OnboardingRole, type Profile } from "@/lib/types";
 import { safeInternalRedirectOr } from "@/lib/safe-redirect";
 import { readBrandStorage, writeBrandStorage, removeBrandStorage } from "@/lib/brand-storage";
-import { ArrowRight, BriefcaseBusiness, HandHeart, Building2, Eye, EyeOff, Loader2, Pencil, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { LocationStep } from "./onboarding/LocationStep";
 import { ProviderAddressStep } from "./onboarding/ProviderAddressStep";
 import { CinematicDateInput } from "@/components/ui/CinematicDateInput";
@@ -34,6 +33,12 @@ import {
 type Step = OnboardingStep;
 
 type AuthMode = "signup" | "signin" | null;
+
+const accountOptions = [
+  { value: "youth", title: "Jobs finden", age: "14–20 Jahre", detail: "Taschengeldjobs in deiner Nähe" },
+  { value: "adult", title: "Privatperson", age: "ab 18", detail: "Jobs anbieten oder Elternfreigaben erteilen" },
+  { value: "company", title: "Organisation", age: "ab 18", detail: "Jobs für Firmen oder Vereine anbieten" },
+] as const;
 
 type OnboardingDraft = {
   version: 1;
@@ -122,6 +127,25 @@ function writeOnboardingDraft(draft: Omit<OnboardingDraft, "version" | "updatedA
 function clearOnboardingDraft() {
   if (typeof window === "undefined") return;
   try { removeBrandStorage(window.localStorage, ONBOARDING_DRAFT_KEY); } catch { /* Storage is unavailable. */ }
+}
+
+function ReviewRow({ label, onEdit, children, detail }: {
+  label: string;
+  onEdit?: () => void;
+  children: ReactNode;
+  detail?: ReactNode;
+}) {
+  return (
+    <div className="onboarding-summary-row">
+      <dt>
+        {label}
+        {onEdit && <button type="button" className="onboarding-link onboarding-summary-edit"
+          onClick={onEdit} aria-label={`${label} ändern`}>Ändern</button>}
+      </dt>
+      <dd>{children}</dd>
+      {detail && <dd className="onboarding-summary-meta">{detail}</dd>}
+    </div>
+  );
 }
 
 function OnboardingStatus({ children }: { children: ReactNode }) {
@@ -578,11 +602,11 @@ function OnboardingSession({
     try {
       if (!profileData.role) throw new Error("Keine Rolle ausgewählt.");
       const profileError = getOnboardingProfileError(profileData);
-      if (profileError) throw new Error(`${profileError} Bitte prüfe „Profil bearbeiten“.`);
-      if (!profileData.region || !profileData.marketId) throw new Error("Bitte prüfe deine Region noch einmal über „Region bearbeiten“.");
+      if (profileError) throw new Error(`${profileError} Bitte prüfe „Profil ändern“.`);
+      if (!profileData.region || !profileData.marketId) throw new Error("Bitte prüfe deinen Ort noch einmal über „Ort ändern“.");
       if (profileData.role === "company") {
         const companyError = getOnboardingCompanyError(profileData);
-        if (companyError) throw new Error(`${companyError} Bitte prüfe „Organisation bearbeiten“.`);
+        if (companyError) throw new Error(`${companyError} Bitte prüfe „Organisation ändern“.`);
       }
 
       if (onboardingNeedsProviderAddress(profileData.role)) {
@@ -730,7 +754,7 @@ function OnboardingSession({
       <div className="onboarding-step-transition" key={step}>
         {(step === "welcome" || step === "mode") && (
           <div className="onboarding-entry-panel">
-            <CardHeader title={<>Willkommen bei <span>JobBridge.</span></>}
+            <CardHeader title={<>Willkommen bei <span>JobBridge</span></>}
               subtitle={<>Finde Taschengeldjobs in deiner Nähe <span>oder biete selbst einen Job an.</span></>} />
             <div className="onboarding-entry-actions">
               <button type="button" className="onboarding-primary" onClick={() => beginAuth("signup")}>
@@ -762,10 +786,10 @@ function OnboardingSession({
           <div className="onboarding-step-panel">
             <CardHeader
               title={passwordResetOpen ? "Passwort zurücksetzen" : mode === "signup" ? "Konto erstellen" : "Anmelden"}
-              subtitle={passwordResetOpen ? "Wir schicken dir einen Link, mit dem du ein neues Passwort festlegen kannst."
-                : mode !== "signup" ? "Schön, dass du wieder da bist."
+              subtitle={passwordResetOpen ? "Wir schicken dir einen Link für ein neues Passwort."
+                : mode !== "signup" ? undefined
                 : familySetup ? "Lege die Zugangsdaten für dein Familienkonto fest."
-                : <>JobBridge ist in <strong>{profileData.region}</strong> verfügbar. Wir schicken dir gleich einen Code per E-Mail.</>}
+                : profileData.region ? <>JobBridge ist in <strong>{profileData.region}</strong> verfügbar.</> : undefined}
             />
             <form
               onSubmit={(e) => {
@@ -838,7 +862,7 @@ function OnboardingSession({
                 </ButtonPrimary>
               </div>}
               <div className="onboarding-switch">
-                {!passwordResetOpen && (mode === "signup" ? "Schon ein Konto? " : "Noch kein Konto? ")}
+                {!passwordResetOpen && <span>{mode === "signup" ? "Schon ein Konto?" : "Noch kein Konto?"}</span>}
                 <button type="button" className="onboarding-link" disabled={authBusy}
                   onClick={() => passwordResetOpen ? prevStep() : beginAuth(mode === "signup" ? "signin" : "signup")}>
                   {passwordResetOpen ? "Zurück zur Anmeldung" : mode === "signup" ? "Anmelden"
@@ -858,14 +882,15 @@ function OnboardingSession({
               </div>
             ) : (
               <>
-                <CardHeader title="Bestätige deine E-Mail"
-                  subtitle={<>Gib den achtstelligen Code ein, den wir an <strong>{email}</strong> geschickt haben.</>} />
+                <CardHeader title="E-Mail bestätigen"
+                  subtitle={<>Wir haben den Code an <strong>{email}</strong> geschickt.</>} />
                 <form onSubmit={handleVerifyCode} className="onboarding-code-form" aria-busy={loading || resendLoading}>
                   <div className="onboarding-field">
                     <label htmlFor="email-confirmation-code">Bestätigungscode</label>
                     <input id="email-confirmation-code" type="text" inputMode="numeric"
                       autoComplete="one-time-code" aria-invalid={Boolean(codeError)}
-                      pattern="[0-9]{8}" placeholder="12345678" value={code}
+                      aria-describedby={codeError ? "onboarding-code-error" : undefined}
+                      pattern="[0-9]{8}" placeholder="8 Ziffern" value={code}
                       disabled={loading || resendLoading} required
                       onChange={event => {
                         setCode(event.target.value.replace(/\D/g, "").slice(0, 8));
@@ -873,13 +898,13 @@ function OnboardingSession({
                         setCodeMessage(null);
                       }} />
                   </div>
-                  {codeError ? <OnboardingInlineFeedback>{codeError}</OnboardingInlineFeedback>
+                  {codeError ? <p id="onboarding-code-error" className="onboarding-code-error" role="alert">{codeError}</p>
                     : emailConfirmStatus && <OnboardingInlineFeedback tone={emailConfirmStatusTone}>{emailConfirmStatus}</OnboardingInlineFeedback>}
                   <ButtonPrimary type="submit" className="onboarding-primary" loading={loading}
                     disabled={resendLoading || code.length !== 8}>
                     Code prüfen <ArrowRight size={20} aria-hidden="true" />
                   </ButtonPrimary>
-                  <ButtonSecondary className="onboarding-secondary" loading={resendLoading}
+                  <button type="button" className="onboarding-link onboarding-resend"
                     onClick={async () => {
                       setCodeError(null);
                       setCodeMessage(null);
@@ -889,8 +914,9 @@ function OnboardingSession({
                       }
                     }}
                     disabled={resendCooldown > 0 || resendLoading || loading}>
-                    {resendCooldown > 0 ? `Code erneut senden (${resendCooldown} s)` : "Code erneut senden"}
-                  </ButtonSecondary>
+                    {resendLoading ? "Code wird gesendet …" : resendCooldown > 0
+                      ? `Code erneut senden in ${resendCooldown} s` : "Code erneut senden"}
+                  </button>
                 </form>
               </>
             )}
@@ -898,58 +924,24 @@ function OnboardingSession({
         )}
         {step === "role" && (
           <div className="onboarding-step-panel">
-            <CardHeader
-              title="Wie möchtest du JobBridge nutzen?"
-            />
-
-            <div className="onboarding-roles">
-              {[
-                {
-                  value: "youth" as OnboardingRole,
-                  title: "Jobs finden",
-                  description: "Ich bin 14 bis 20 Jahre alt und suche einen Taschengeldjob.",
-                  icon: <BriefcaseBusiness size={22} aria-hidden="true" />,
-                },
-                {
-                  value: "adult" as OnboardingRole,
-                  title: "Privatperson oder Elternteil",
-                  description: "Ich möchte Jobs anbieten oder eine Elternfreigabe erteilen. Ab 18 Jahren.",
-                  icon: <HandHeart size={22} aria-hidden="true" />,
-                },
-                {
-                  value: "company" as OnboardingRole,
-                  title: "Organisation oder Unternehmen",
-                  description: "Ich biete im Namen einer Organisation Jobs an. Ab 18 Jahren.",
-                  icon: <Building2 size={22} aria-hidden="true" />,
-                },
-              ].map((role) => {
-                const active = profileData.role === role.value;
-                return (
-                  <ChoiceTile
-                    key={role.value}
-                    onClick={() => {
-                      setProfileData((prev) => ({ ...prev, role: role.value }));
+            <CardHeader title="Kontoart wählen" />
+            <fieldset className="onboarding-roles">
+              <legend className="sr-only">Wie möchtest du JobBridge nutzen?</legend>
+              {accountOptions.map(option => (
+                <label key={option.value} className="onboarding-option">
+                  <span>
+                    <span className="onboarding-option-title">{option.title} <small>{option.age}</small></span>
+                    <span className="onboarding-option-text">{option.detail}</span>
+                  </span>
+                  <input type="radio" name="account-type" value={option.value}
+                    checked={profileData.role === option.value}
+                    onChange={() => {
+                      setProfileData(prev => ({ ...prev, role: option.value }));
                       setErrorMsg(null);
-                    }}
-                    selected={active}
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="onboarding-option-icon">
-                        {role.icon}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="onboarding-option-title">
-                          {role.title}
-                        </div>
-                        <div className="onboarding-option-text">
-                          {role.description}
-                        </div>
-                      </div>
-                    </div>
-                  </ChoiceTile>
-                );
-              })}
-            </div>
+                    }} />
+                </label>
+              ))}
+            </fieldset>
 
             {errorMsg && (
               <OnboardingInlineFeedback className="mb-6">
@@ -958,16 +950,14 @@ function OnboardingSession({
             )}
 
             <ButtonPrimary onClick={nextStep} disabled={!profileData.role} className="onboarding-primary">
-              Weiter
+              {editingFromSummary && profileData.role === editingFromSummary.role ? "Übernehmen" : "Weiter"}
+              <ArrowRight size={20} aria-hidden="true" />
             </ButtonPrimary>
           </div>
         )}
         {step === "profile" && (
           <div className="onboarding-step-panel">
-            <CardHeader
-              title="Dein Profil"
-              subtitle="Gib deinen Namen und dein Geburtsdatum an."
-            />
+            <CardHeader title="Dein Profil" />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1011,13 +1001,16 @@ function OnboardingSession({
                   }}
                 />}
                 <p className="onboarding-field-hint">
-                  {providerUpgrade ? "Aus deinem Elternkonto übernommen." : "Für die Prüfung der Altersvoraussetzungen."}
+                  {providerUpgrade ? "Aus deinem Elternkonto übernommen." : profileData.role === "youth"
+                    ? "Für die Jobsuche musst du 14 bis 20 Jahre alt sein."
+                    : "Für dieses Konto musst du mindestens 18 Jahre alt sein."}
                 </p>
               </div>
               {errorMsg && !showDateError && <OnboardingInlineFeedback>{errorMsg}</OnboardingInlineFeedback>}
               <div className="onboarding-details-actions">
                 <ButtonPrimary type="submit" className="onboarding-primary">
                   {editingFromSummary ? "Änderungen übernehmen" : "Weiter"}
+                  <ArrowRight size={20} aria-hidden="true" />
                 </ButtonPrimary>
               </div>
             </form>
@@ -1025,10 +1018,7 @@ function OnboardingSession({
         )}
         {step === "contact" && (
           <div className="onboarding-step-panel">
-            <CardHeader
-              title="Deine Organisation"
-              subtitle="Hinterlege die Kontaktdaten deines Unternehmens."
-            />
+            <CardHeader title="Deine Organisation" />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1038,7 +1028,7 @@ function OnboardingSession({
             >
               <div className="onboarding-field">
                 <label htmlFor="company-name">
-                  Firmenname / Organisation
+                  Name der Organisation
                 </label>
                 <input
                   id="company-name"
@@ -1050,7 +1040,7 @@ function OnboardingSession({
                     setProfileData((prev) => ({ ...prev, companyName: e.target.value }))
                   }
                   maxLength={160}
-                  placeholder="Musterfirma GmbH"
+                  placeholder="Firma oder Verein"
                   required
                 />
               </div>
@@ -1076,9 +1066,7 @@ function OnboardingSession({
                 />
               </div>
               <div className="onboarding-field">
-                <label htmlFor="company-message">
-                  Nachricht
-                </label>
+                <label htmlFor="company-message">Welche Jobs möchtet ihr anbieten?</label>
                 <textarea
                   id="company-message"
                   name="message"
@@ -1088,7 +1076,7 @@ function OnboardingSession({
                   }
                   maxLength={2000}
                   rows={3}
-                  placeholder="Welche Jobs möchtest du anbieten?"
+                  placeholder="Beschreibe kurz die Aufgaben"
                   required
                 />
               </div>
@@ -1108,50 +1096,48 @@ function OnboardingSession({
         )}
         {step === "summary" && (
           <div className="onboarding-step-panel">
-            <CardHeader
-              title="Deine Angaben"
-              subtitle="Prüfe kurz, ob alles stimmt."
-            />
+            <CardHeader title="Deine Angaben" />
             {isSaving ? (
               <OnboardingStatus>Profil wird gespeichert …</OnboardingStatus>
             ) : (
               <>
                 <dl className="onboarding-summary-list">
-                  <div className="onboarding-summary-row">
-                    <div>
-                      <dt>Rolle</dt>
-                      <dd>{profileData.role === "youth" ? "Jobs finden" : profileData.role === "adult" || profileData.role === "senior" ? "Privatperson oder Elternteil" : "Organisation oder Unternehmen"}</dd>
-                      {profileData.role === "youth" && <dd className="onboarding-summary-meta">14–20 Jahre</dd>}
-                    </div>
-                    {!providerUpgrade && <button type="button" className="onboarding-icon-button onboarding-summary-edit" onClick={() => editSummary("role")} aria-label="Rolle bearbeiten" title="Rolle bearbeiten"><Pencil aria-hidden="true" /></button>}
-                  </div>
-                  <div className="onboarding-summary-row">
-                    <div>
-                      <dt>Profil</dt>
-                      <dd>{profileData.fullName}</dd>
-                      <dd className="onboarding-summary-meta">{profileData.birthdate ? new Date(`${profileData.birthdate}T12:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "Geburtsdatum fehlt"}</dd>
-                    </div>
-                    <button type="button" className="onboarding-icon-button onboarding-summary-edit" onClick={() => editSummary("profile")} aria-label="Profil bearbeiten" title="Profil bearbeiten"><Pencil aria-hidden="true" /></button>
-                  </div>
-                  <div className="onboarding-summary-row">
-                    <div><dt>Region</dt><dd>{profileData.region || "Bitte eine Region wählen"}</dd></div>
-                    <button type="button" className="onboarding-icon-button onboarding-summary-edit" onClick={() => editSummary("location")} aria-label="Region bearbeiten" title="Region bearbeiten"><Pencil aria-hidden="true" /></button>
-                  </div>
-                  {onboardingNeedsProviderAddress(profileData.role) && <div className="onboarding-summary-row">
-                    <div><dt>{profileData.role === "company" ? "Geschäftsadresse" : "Private Adresse"}</dt><dd>{providerAddress ? `${providerAddress.street} ${providerAddress.houseNumber}` : "Bitte Adresse ergänzen"}</dd>
-                      {providerAddress && <dd className="onboarding-summary-meta">{providerAddress.zip} {providerAddress.city}</dd>}</div>
-                    <button type="button" className="onboarding-icon-button onboarding-summary-edit" onClick={() => editSummary("address")} aria-label="Adresse bearbeiten" title="Adresse bearbeiten"><Pencil aria-hidden="true" /></button>
-                  </div>}
-                  {profileData.role === "company" && <div className="onboarding-summary-row">
-                    <div><dt>Organisation</dt><dd>{profileData.companyName}</dd><dd className="onboarding-summary-meta">{profileData.companyEmail}</dd>{profileData.companyMessage && <dd className="onboarding-summary-meta">{profileData.companyMessage}</dd>}</div>
-                    <button type="button" className="onboarding-icon-button onboarding-summary-edit" onClick={() => editSummary("contact")} aria-label="Organisation bearbeiten" title="Organisation bearbeiten"><Pencil aria-hidden="true" /></button>
-                  </div>}
+                  <ReviewRow label="Profil" onEdit={() => editSummary("profile")}
+                    detail={profileData.birthdate ? new Date(`${profileData.birthdate}T12:00:00`).toLocaleDateString("de-DE", {
+                      day: "numeric", month: "long", year: "numeric",
+                    }) : "Geburtsdatum fehlt"}>
+                    {profileData.fullName.trim()}
+                  </ReviewRow>
+                  <ReviewRow label="Kontoart" onEdit={providerUpgrade ? undefined : () => editSummary("role")}>
+                    {accountOptions.find(option => option.value === profileData.role)?.title ?? "Privatperson"}
+                  </ReviewRow>
+                  <ReviewRow label="Ort" onEdit={() => editSummary("location")}>
+                    {profileData.region || "Bitte einen Ort wählen"}
+                  </ReviewRow>
+                  {profileData.role === "company" && (
+                    <ReviewRow label="Organisation" onEdit={() => editSummary("contact")}
+                      detail={<>{profileData.companyEmail}<br />{profileData.companyMessage}</>}>
+                      {profileData.companyName}
+                    </ReviewRow>
+                  )}
+                  {onboardingNeedsProviderAddress(profileData.role) && (
+                    <ReviewRow label={profileData.role === "company" ? "Geschäftsadresse" : "Adresse"}
+                      onEdit={() => editSummary("address")}
+                      detail={providerAddress && `${providerAddress.zip} ${providerAddress.city}`}>
+                      {providerAddress ? `${providerAddress.street} ${providerAddress.houseNumber}` : "Bitte Adresse ergänzen"}
+                    </ReviewRow>
+                  )}
                 </dl>
-                {profileData.role === "youth" && (ageInBerlin(profileData.birthdate) ?? 18) < 18 && <div className="onboarding-summary-note"><ShieldCheck aria-hidden="true" /><p>Vor deiner ersten Bewerbung brauchst du eine Elternfreigabe. Du kannst sie nach der Registrierung in deinem Konto anfordern.</p></div>}
+                {profileData.role === "youth" && (ageInBerlin(profileData.birthdate) ?? 18) < 18 && (
+                  <div className="onboarding-summary-note">
+                    <ShieldCheck aria-hidden="true" />
+                    <p>Vor deiner ersten Bewerbung brauchst du eine Elternfreigabe. Du kannst sie später im Konto anfordern.</p>
+                  </div>
+                )}
                 {errorMsg && <OnboardingInlineFeedback>{errorMsg}</OnboardingInlineFeedback>}
                 <div className="onboarding-summary-actions">
                   <ButtonPrimary onClick={handleCompleteOnboarding} className="onboarding-primary" loading={isSaving}>
-                    Profil speichern und starten
+                    Profil speichern <ArrowRight size={20} aria-hidden="true" />
                   </ButtonPrimary>
                 </div>
               </>

@@ -5,6 +5,11 @@ export function currentBrandLabel(value: string | null | undefined): string {
   return value?.trim().replace(/\b(?:workfare|job[ _-]?bridge)\b/gi, BRAND_NAME) || BRAND_NAME;
 }
 
+/** Keep the verified SMTP address and any custom sender name intact. */
+export function currentMailSender(from: string): string {
+  return from.replace(/^(?:"Workfare"|Workfare)(?=[ \t]*<)/i, BRAND_NAME);
+}
+
 /** Link first-party contacts to their Microsoft 365 mailboxes. */
 export function currentContactEmail(value: string | null | undefined): string {
   const email = value?.trim();
