@@ -10,6 +10,7 @@ export type ExpertMessage = {
     at?: string | null;
     until?: string | null;
     level?: number | null;
+    feedback?: string | null;
 };
 
 const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
@@ -26,20 +27,35 @@ const escape = (x: string) =>
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#39;");
 
-export function expertLetter(m: ExpertMessage) {
+export function expertLetter(m: ExpertMessage, sample = false) {
     if (!m.subjects.length || !m.subjects.every(isSubject)) throw Error("subject");
     const topic = new Intl.ListFormat("de").format(m.subjects.map((id) => subjects[id]));
     const scope = m.level ? `${topic} bis Klasse ${m.level}` : topic;
     const slot = m.at ? when.format(new Date(m.at)) + " Uhr (Berlin)" : "";
-    const action = "Zum Expertenbereich";
+    const action =
+        m.event === "needs_info"
+            ? "Jetzt antworten"
+            : m.event === "approved"
+              ? "Deine Auszeichnung ansehen"
+              : "Zum Expertenbereich";
     const url = "https://app.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts";
     let heading: string, body: string;
+    let award = "";
+    let detail = "";
     let notice = "Alle Anträge und Rückmeldungen findest du in deinem JobBridge-Profil.";
     switch (m.event) {
         case "approved":
             if (!m.until || !m.level) throw Error("scope");
             heading = `Du bist jetzt Experte für ${topic}`;
-            body = `Dein Nachweis wurde anerkannt. Du kannst dich ab jetzt auf Nachhilfe in ${scope} bewerben. Deine Freigabe gilt bis zum ${date.format(new Date(m.until))}.`;
+            body = "Du hast es geschafft! Ab jetzt kannst du dich auf passende Nachhilfejobs bewerben.";
+            award = "Gültig bis zum " + date.format(new Date(m.until));
+            detail = `<tr><td style="padding:24px 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td width="86" valign="middle"><img src="cid:award@jobbridge.team" width="70" height="74" alt="" style="display:block"></td>
+                <td valign="middle" class="ink" style="color:#0d233f;font-size:21px;line-height:26px;font-weight:625;letter-spacing:-.03em">${escape(scope)}<br>
+                <span class="prose" style="color:#536273;font-size:15px;line-height:22px;font-weight:425;letter-spacing:0">${escape(award)}</span></td>
+              </tr></table></td></tr>`;
+            notice =
+                "Wenn du später eine höhere Klasse unterrichten möchtest, kannst du jederzeit einen weiteren Nachweis einreichen.";
             break;
         case "submitted":
             heading = "Dein Antrag ist eingegangen";
@@ -74,13 +90,18 @@ export function expertLetter(m: ExpertMessage) {
             body = `Der Termin für ${topic} ist aufgehoben. Dein Antrag bleibt offen. Im Expertenbereich kannst du uns einen neuen Termin vorschlagen.`;
             break;
         case "needs_info":
-            heading = "Wir haben eine Rückfrage";
-            body = `Für ${topic} brauchen wir noch eine Angabe von dir. Lies die Rückmeldung in deinem Profil und reiche einen neuen Nachweis ein oder frage ein Gespräch an.`;
+            heading = "Eine Frage zu deinem Antrag";
+            body = `Für die Nachhilfe in ${topic} fehlt uns noch eine Angabe.`;
+            notice = "Antworte direkt im Expertenbereich. Dort kannst du auch einen neuen Nachweis einreichen.";
+            break;
+        case "reply":
+            heading = "Deine Antwort ist angekommen";
+            body = `Danke für deine Nachricht zu ${topic}. Wir prüfen deinen Antrag weiter und melden uns bei dir.`;
             break;
         case "rejected":
             heading = "Dein Antrag für " + topic;
-            body =
-                "Diesmal konnten wir deinen Antrag nicht freigeben. Du kannst einen neuen Nachweis einreichen oder uns dein Wissen im Videogespräch zeigen.";
+            body = "Wir können deinen Antrag für die Nachhilfe diesmal nicht freigeben.";
+            notice = "Du kannst einen neuen Nachweis einreichen oder uns dein Wissen im Videogespräch zeigen.";
             break;
         case "withdraw":
             heading = "Antrag zurückgezogen";
@@ -93,17 +114,41 @@ export function expertLetter(m: ExpertMessage) {
         default:
             throw Error("event");
     }
+    const response = m.feedback?.trim();
+    const label =
+        m.event === "needs_info"
+            ? "Unsere Frage"
+            : m.event === "rejected"
+              ? "Grund für die Ablehnung"
+              : "Nachricht vom JobBridge-Team";
+    if (response) {
+        detail += `<tr><td style="padding:20px 0 12px"><p class="ink" style="margin:0 0 7px;font-size:15px;font-weight:600;color:#0d233f">${label}</p>
+          <p class="prose" style="margin:0;color:#304155;line-height:26px;font-size:17px">${escape(response).replaceAll("\n", "<br>")}</p></td></tr>`;
+    }
+    if (sample) notice = "Das ist eine Testmail mit einem Beispiel. Dein Konto bleibt unverändert.";
     const subject =
+        (sample ? "[Test] " : "") +
         (m.event === "approved"
             ? "Nachhilfe freigegeben · " + scope
-            : heading + (heading.includes(topic) || m.subjects.length > 1 ? "" : " · " + topic)) + " · JobBridge";
+            : heading + (heading.includes(topic) || m.subjects.length > 1 ? "" : " · " + topic)) +
+        " · JobBridge";
     return {
         subject,
         messageId: `<expert-${m.id}@jobbridge.team>`,
-        text: [heading, body, action + "\n" + url, notice, "Dein JobBridge-Team", "support@jobbridge.team"].join(
-            "\n\n",
-        ),
+        text: [
+            heading,
+            body,
+            award && scope + "\n" + award,
+            response && label + "\n" + response,
+            action + "\n" + url,
+            notice,
+            "Dein JobBridge-Team",
+            "support@jobbridge.team",
+        ]
+            .filter(Boolean)
+            .join("\n\n"),
         html: renderEmail({
+            detail,
             subject: escape(subject),
             preview: escape(heading),
             heading: escape(heading),

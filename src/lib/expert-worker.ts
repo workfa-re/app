@@ -1,7 +1,20 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { deliver, guardianMailConfigured } from "@/lib/guardian/permission-mail.server";
 import { expertLetter, type ExpertMessage } from "./expert-mail";
+
+let artwork: Buffer | undefined;
+export async function sendExpertLetter(mail: ExpertMessage, sample = false) {
+    const { messageId, ...letter } = expertLetter(mail, sample);
+    if (mail.event === "approved" && !artwork) {
+        const source = await readFile(join(process.cwd(), "public", "illustrations", "auszeichnung.svg"));
+        artwork = await sharp(source).resize(210).png().toBuffer();
+    }
+    await deliver(mail.email, letter, messageId, mail.event === "approved" ? { award: artwork } : {});
+}
 
 let running = false;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -17,8 +30,7 @@ export async function sendExpertMail() {
             const mail = data as unknown as ExpertMessage;
             let sent = false;
             try {
-                const { messageId, ...letter } = expertLetter(mail);
-                await deliver(mail.email, letter, messageId);
+                await sendExpertLetter(mail);
                 sent = true;
             } catch {
                 // Leave delivery errors and recipient data out of server logs.

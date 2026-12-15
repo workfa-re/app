@@ -484,15 +484,122 @@
         justify-items: start;
     }
 }
-.mark .expertLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
 .mark .requirement {
-    color: var(--app-ink, CanvasText);
-    font-weight: 500;
+    color: var(--blue);
+    font-weight: 550;
 }
-.mark:has(.requirement) {
-    column-gap: 10px;
+.page .available {
+    color: var(--blue);
+    margin-bottom: 5px;
+    font-weight: 550;
+}
+.areas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 25px;
+    padding: 0;
+    margin: 10px 0 0;
+    list-style: none;
+}
+.areas li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    color: var(--gray);
+    font-size: 15px;
+    font-weight: 550;
+    border-bottom: 1px solid var(--line);
+}
+.areas svg {
+    flex: none;
+}
+.areas span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.areas small {
+    color: var(--gray);
+    font-size: 13px;
+    font-weight: 400;
+}
+.teamResponse {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.teamResponse summary {
+    cursor: pointer;
+    color: var(--blue);
+    padding-block: 6px;
+}
+.answer {
+    display: grid;
+    gap: 5px;
+    font-size: 14px;
+    min-width: 0;
+}
+.answer textarea {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--app-ground, Canvas);
+    font-size: 16px;
+}
+.answer div {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.row:has(.answer) > div:first-child {
+    flex: 1;
+    width: 100%;
+}
+@media (max-width: 620px) {
+    .areas {
+        gap: 0 10px;
+    }
+    .areas li {
+        flex-direction: column;
+        align-items: start;
+        gap: 8px;
+        font-size: 14px;
+    }
+    .areas span {
+        display: block;
+    }
+    .award .earned {
+        padding-right: 0;
+    }
+    .award:has(.earned) img {
+        width: 52px;
+        top: 11px;
+    }
+}
+@media (max-width: 350px) {
+    .areas {
+        grid-template-columns: 1fr;
+    }
+    .areas li {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+    }
+    .areas span {
+        display: flex;
+    }
+}
+
+.options[hidden] {
+    display: none;
+}
+.answer {
+    margin-top: 12px;
 }

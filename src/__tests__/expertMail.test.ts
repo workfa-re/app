@@ -30,6 +30,20 @@ describe("Expert notifications", () => {
         }
         expect(letter.messageId).toBe(expertLetter(mail).messageId);
     });
+    it("shows only the public reply, escapes markup and distinguishes questions from refusals", () => {
+        for (const [event, title] of [
+            ["needs_info", "Unsere Frage"],
+            ["rejected", "Grund für die Ablehnung"],
+            ["approved", "Nachricht vom JobBridge-Team"],
+        ]) {
+            const letter = expertLetter({ ...mail, event, feedback: "Hallo <Team> & danke!" });
+            expect(letter.html).toContain(title);
+            expect(letter.html).toContain("Hallo &lt;Team&gt; &amp; danke!");
+            expect(letter.text).toContain("Hallo <Team> & danke!");
+            expect(letter.html.includes("cid:award@jobbridge.team")).toBe(event === "approved");
+        }
+        expect(expertLetter(mail, true).subject).toMatch(/^\[Test\]/);
+    });
     it("uses Berlin time and never includes a transferable room URL", () => {
         for (const event of ["schedule", "confirm", "changed", "reminder"]) {
             const letter = expertLetter({ ...mail, event });
@@ -66,7 +80,7 @@ describe("Expert notifications", () => {
         deliver.mockResolvedValueOnce(undefined).mockRejectedValueOnce(Error("temporary"));
         await sendExpertMail();
         const { messageId, ...letter } = expertLetter(mail);
-        expect(deliver).toHaveBeenCalledWith(mail.email, letter, messageId);
+        expect(deliver).toHaveBeenCalledWith(mail.email, letter, messageId, { award: expect.any(Buffer) });
         expect(rpc).toHaveBeenCalledWith("expert_dispatch", {
             p_action: "sent",
             p_id: mail.id,

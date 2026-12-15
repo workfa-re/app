@@ -84,9 +84,21 @@ const claim = async (id) => {
   return { ...base, revision: 1, status: 'reviewing', note: 'Nur intern sichtbar', checked: true }
 }
 const math = await claim(requests.find((x) => x.subject === 'math').id)
-await staff.rpc('approved', { ...math, schoolYear: 10, grade: 2, proofDate: sql('select current_date') })
+await staff.rpc('approved', {
+  ...math,
+  note: '',
+  feedback: 'Deine Freigabe ist da.',
+  schoolYear: 10,
+  grade: 2,
+  proofDate: sql('select current_date'),
+})
 assert.equal(evidenceCount(), '1')
 const physics = await claim(requests.find((x) => x.subject === 'physics').id)
+await assert.rejects(
+  staff.rpc('rejected', { ...physics, note: '', feedback: 'Bitte reiche ein neues Zeugnis ein.' }),
+  /invalid/,
+)
+await assert.rejects(staff.rpc('rejected', { ...physics, feedback: '' }), /invalid/)
 await staff.rpc('rejected', { ...physics, feedback: 'Versuche es im Gespräch.' })
 assert.equal(evidenceCount(), '0')
 assert.ok(!JSON.stringify(await mine()).includes(math.note))
@@ -221,7 +233,11 @@ for (let n = 0; n < 300; n++) {
     sent.push('retry')
     continue
   }
-  if (mail.email === who.email) sent.push(mail.event)
+  if (mail.email === who.email) {
+    if (mail.event === 'approved' && mail.level === 9) assert.equal(mail.feedback, 'Deine Freigabe ist da.')
+    if (mail.event === 'rejected') assert.equal(mail.feedback, 'Versuche es im Gespräch.')
+    sent.push(mail.event)
+  }
   assert.equal(await dispatch('sent', mail.id, mail.lease), true)
   assert.equal(await dispatch('sent', mail.id, mail.lease), false)
 }
@@ -237,6 +253,32 @@ assert.equal(
 )
 console.log(
   'PASS Own receipt, two-person access, overlap, confirmation, cancellation, missed appointment, attendance, mail lease and retry',
+)
+const intake = await staff.rpc('register', {
+  kind: 'experts',
+  email: who.email,
+  subject: 'history',
+  method: 'call',
+  level: 7,
+  note: math.note,
+})
+const recorded = await staff.rpc('detail', { kind: 'experts', id: intake.id })
+assert.equal(recorded.method, 'call')
+assert.equal(recorded.history[0].note, math.note)
+assert.ok(!JSON.stringify(await mine()).includes(math.note))
+const question = 'In welchem Jahr hast du die Klasse abgeschlossen?'
+const record = await claim(intake.id)
+await staff.rpc('needs_info', { ...record, feedback: question, note: '' })
+const reply = { id: record.id, question, message: 'Im Juli 2026.' }
+assert.equal((await mine('reply', { ...reply, question: 'Alt' })).error, 'changed')
+assert.equal((await mine('reply', reply)).requests.find((r) => r.id === record.id).status, 'open')
+assert.equal((await mine('reply', reply)).error, 'changed')
+const thread = (await staff.rpc('detail', record)).history
+assert.equal(thread[0].response, reply.message)
+assert.equal(thread[1].response, question)
+await mine('withdraw', { id: record.id })
+console.log(
+  'PASS Private handover, separate feedback, no reason on approval, mandatory refusal, applicant response',
 )
 apply(tenth)
 const extra = (await mine('submit', { ...request, subjects: ['english'] })).requests.find(

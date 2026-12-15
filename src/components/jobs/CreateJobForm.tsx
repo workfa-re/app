@@ -287,7 +287,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                                         "text-xs font-medium text-center transition-colors duration-150",
                                         isSelected ? "text-[var(--brand)]" : "text-[var(--text-default)]"
                                     )}>
-                                        {category.label}{category.id === "tutoring" && <span className="block text-[11px] font-medium text-[var(--brand)]">Expertenkategorie</span>}
+                                        {category.label}{category.id === "tutoring" && <span className="sr-only"> · Expertenkategorie</span>}
                                     </span>
                                 </button>
                             );

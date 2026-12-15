@@ -61,3 +61,9 @@ export async function changeInterview(
     if (!result.error) revalidatePath("/app-home/profile", "layout");
     return result;
 }
+export async function replyToReview(id: string, question: string | null, message: string): Promise<Expertise> {
+    if (typeof message !== "string" || !message.trim() || message.length > 400) return { error: "invalid" };
+    const result = await expertise("reply", { id, question, message: message.trim() });
+    if (!result.error) revalidatePath("/app-home/profile", "layout");
+    return result;
+}

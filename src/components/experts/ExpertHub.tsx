@@ -5,11 +5,33 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Clapperboard, CodeXml, FileUp, Video } from "lucide-react";
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    ChevronRight,
+    Clapperboard,
+    CodeXml,
+    FileUp,
+    Video,
+    PenTool,
+    Camera,
+    Music2,
+    Languages,
+} from "lucide-react";
 import { levels, subjectIds, subjects, type Subject, type Expertise, type ExpertRequest } from "@/lib/experts";
-import { saveExpertise, withdrawExpertise } from "@/app/app-home/profile/experts/actions";
+import { saveExpertise, withdrawExpertise, replyToReview } from "@/app/app-home/profile/experts/actions";
 import { Interview, PreferredTime } from "./Interview";
 import styles from "./Experts.module.css";
+
+const futureAreas = [
+    { label: "Videoschnitt", icon: Clapperboard },
+    { label: "Webentwicklung", icon: CodeXml },
+    { label: "Grafikdesign", icon: PenTool },
+    { label: "Fotografie", icon: Camera },
+    { label: "Musikunterricht", icon: Music2 },
+    { label: "Sprachtraining", icon: Languages },
+];
 
 const errors: Record<string, string> = {
     date: "Wähle einen neuen Termin innerhalb der nächsten 90 Tage.",
@@ -64,6 +86,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const [answerId, setAnswerId] = useState<string>();
     const [confirmId, setConfirmId] = useState<string>();
     const earned = rows
         .filter((r) => r.active)
@@ -138,6 +161,17 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
             setLoading(false);
         }
     };
+    const update = (next: Expertise, message: string) => {
+        setNotice("");
+        setError(next.error ?? "");
+        if (!next.error) {
+            setLatest({ base: initial, value: next });
+            setNotice(message);
+            setAnswerId(undefined);
+            router.refresh();
+        }
+        activeStep.current?.focus();
+    };
     const problem = error || data.error;
     return (
         <section className={styles.page}>
@@ -189,7 +223,8 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                 <>
                     <section className={styles.award}>
                         <div>
-                            <h2>{earned.length ? "Geprüfte Nachhilfe" : "Nachhilfe geben"}</h2>
+                            <small className={styles.available}>Jetzt verfügbar</small>
+                            <h2>Nachhilfe</h2>
                             {earned.length ? (
                                 earned.map((r) => (
                                     <div key={r.id} className={styles.earned}>
@@ -199,11 +234,20 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                                 {subjects[r.subject]} · bis Klasse {r.level}
                                             </strong>
                                             <small>Gültig bis {until(r.until!)}</small>
+                                            {r.feedback && (
+                                                <details className={styles.teamResponse}>
+                                                    <summary>Nachricht vom JobBridge-Team</summary>
+                                                    <span>{r.feedback}</span>
+                                                </details>
+                                            )}
                                         </span>
                                     </div>
                                 ))
                             ) : (
-                                <p>Mit deiner Auszeichnung kannst du dich auf passende Nachhilfejobs bewerben.</p>
+                                <p>
+                                    Wähle aus {subjectIds.length} Schulfächern. Zeig uns mit einem Zeugnis oder im
+                                    Videogespräch, was du kannst.
+                                </p>
                             )}
                             {data.canSubmit ? (
                                 <button className={styles.primary} onClick={() => start()}>
@@ -234,16 +278,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                                 key={r.meetingId ?? "pending"}
                                                 request={r}
                                                 allowed={!!data.canSubmit}
-                                                updated={(next, message) => {
-                                                    setNotice("");
-                                                    setError(next.error ?? "");
-                                                    if (!next.error) {
-                                                        setLatest({ base: initial, value: next });
-                                                        setNotice(message);
-                                                        router.refresh();
-                                                    }
-                                                    activeStep.current?.focus();
-                                                }}
+                                                updated={update}
                                             />
                                         ) : (
                                             <p>
@@ -266,8 +301,62 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                         {r.feedback && !r.withdrawn && (
                                             <p className={styles.reply}>{r.feedback}</p>
                                         )}
+                                        {r.status === "needs_info" &&
+                                            data.canSubmit &&
+                                            (answerId !== r.id ? (
+                                                <button className={styles.text} onClick={() => setAnswerId(r.id)}>
+                                                    Antworten
+                                                </button>
+                                            ) : (
+                                                <form
+                                                    className={styles.answer}
+                                                    onSubmit={async (event) => {
+                                                        event.preventDefault();
+                                                        const message = String(
+                                                            new FormData(event.currentTarget).get("message") ?? "",
+                                                        );
+                                                        if (!message.trim() || loading) return;
+                                                        setLoading(true);
+                                                        try {
+                                                            update(
+                                                                await replyToReview(r.id, r.feedback, message),
+                                                                "Deine Antwort ist beim Team eingegangen.",
+                                                            );
+                                                        } catch {
+                                                            setError("unavailable");
+                                                        } finally {
+                                                            setLoading(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <label>
+                                                        Deine Antwort
+                                                        <textarea
+                                                            name="message"
+                                                            rows={3}
+                                                            maxLength={400}
+                                                            required
+                                                            placeholder="Schreib dem JobBridge-Team …"
+                                                        />
+                                                    </label>
+                                                    <div>
+                                                        <button className={styles.text} disabled={loading}>
+                                                            Antwort senden
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setAnswerId(undefined)}
+                                                        >
+                                                            Abbrechen
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            ))}
                                     </div>
-                                    <div className={styles.options}>
+                                    <div
+                                        className={styles.options}
+                                        hidden={r.status === "needs_info" && answerId === r.id}
+                                    >
                                         {data.canSubmit && !busy(r.subject) && (
                                             <>
                                                 <button onClick={() => start(r)} className={styles.text}>
@@ -289,7 +378,9 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                                     </button>
                                                 </>
                                             ) : (
-                                                <button onClick={() => setConfirmId(r.id)}>Zurückziehen</button>
+                                                <button onClick={() => setConfirmId(r.id)}>
+                                                    Antrag zurückziehen
+                                                </button>
                                             ))}
                                     </div>
                                 </article>
@@ -297,21 +388,18 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                         </section>
                     )}
                     <section>
-                        <h2>Weitere Bereiche</h2>
-                        <div className={styles.soon}>
-                            <span>
-                                <Clapperboard size={20} />
-                                Videoschnitt
-                            </span>
-                            <small>In Planung</small>
-                        </div>
-                        <div className={styles.soon}>
-                            <span>
-                                <CodeXml size={20} />
-                                Webentwicklung
-                            </span>
-                            <small>In Planung</small>
-                        </div>
+                        <h2>Weitere Fachbereiche</h2>
+                        <ul className={styles.areas}>
+                            {futureAreas.map(({ label, icon: Icon }) => (
+                                <li key={label}>
+                                    <Icon size={22} strokeWidth={1.6} aria-hidden />
+                                    <span>
+                                        {label}
+                                        <small>In Planung</small>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 </>
             )}

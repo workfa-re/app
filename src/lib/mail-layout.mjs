@@ -107,7 +107,7 @@ export function renderEmail(message) {
               <p class="prose" style="margin:16px 0 0;font-size:18px;line-height:28px;letter-spacing:-.012em;font-weight:425;color:#304155">${message.body}</p>
             </td>
           </tr>
-          ${primary(message)}
+          ${message.detail || ""}${primary(message)}
           <tr>
             <td style="padding-top:${message.code || message.action ? 0 : 20}px">
               <p class="prose" style="margin:0;color:#304155;font-size:18px;line-height:28px;letter-spacing:-.012em;font-weight:425">${message.notice}</p>

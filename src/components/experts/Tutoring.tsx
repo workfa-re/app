@@ -5,11 +5,9 @@ import styles from "./Experts.module.css";
 export function ExpertBadge({ scope }: { scope?: Scope }) {
     return (
         <span className={styles.mark} title="Expertenjob · Fachwissen erforderlich">
-            <span className={styles.expertLabel}>
-                <ExpertIcon />
-                Expertenjob
-            </span>
-            {scope && <span className={styles.requirement}>{scopeLabel(scope)}</span>}
+            <ExpertIcon />
+            <span className="sr-only">Expertenjob · </span>
+            <span className={styles.requirement}>{scope ? scopeLabel(scope) : "Nachhilfe"}</span>
         </span>
     );
 }
@@ -19,7 +17,13 @@ export function TutorFields({ value, onChange }: { value: Selection; onChange: (
     return (
         <fieldset className={styles.tutor}>
             <legend className="sr-only">Anforderungen für die Nachhilfe</legend>
-            <ExpertBadge />
+            <ExpertBadge
+                scope={
+                    value.subject && value.level
+                        ? { tutor_subject: value.subject, tutor_level: Number(value.level) }
+                        : undefined
+                }
+            />
             <p>
                 {value.subject && value.level
                     ? `Wer sich bewirbt, braucht eine Freigabe für ${scopeLabel({ tutor_subject: value.subject, tutor_level: Number(value.level) })} oder höher.`

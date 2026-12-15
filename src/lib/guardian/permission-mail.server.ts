@@ -33,14 +33,29 @@ function safeToRetry(error: unknown) {
     return command === "CONN" && ["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "EDNS"].includes(code ?? "");
 }
 
-export async function deliver(email: string, letter: ReturnType<typeof codeLetter>, messageId?: string) {
+export async function deliver(
+    email: string,
+    letter: ReturnType<typeof codeLetter>,
+    messageId?: string,
+    team?: { award?: Buffer },
+) {
     if (!guardianMailConfigured()) throw new Error("mail_unavailable");
     const start = Date.now();
     for (let attempt = 0; ; attempt++) {
         const transport = guardianTransport();
         try {
+            const sender = currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || "");
             const info = await transport.sendMail({
-                from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""),
+                from: team ? { name: "JobBridge-Team", address: sender.match(/<([^<>]+)>\s*$/)?.[1] ?? sender } : sender,
+                ...(team ? { replyTo: "support@jobbridge.team" } : {}),
+                ...(team?.award ? {
+                    attachments: [{
+                        content: team.award,
+                        cid: "award@jobbridge.team",
+                        contentType: "image/png",
+                        contentDisposition: "inline" as const,
+                    }],
+                } : {}),
                 to: email, subject: letter.subject, text: letter.text, html: letter.html,
                 ...(messageId ? { messageId } : {}),
                 disableFileAccess: true, disableUrlAccess: true,

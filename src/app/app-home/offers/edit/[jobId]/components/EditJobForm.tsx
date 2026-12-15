@@ -133,7 +133,7 @@ export function EditJobForm({ job, marketName, paymentRequired = false, resumePu
                                 className={cn("app-glass-control", styles.option, styles.category)}
                             >
                                 {category.id === "tutoring" ? <ExpertIcon size={28} /> : <Icon size={28} strokeWidth={1.5} />}
-                                <span className="text-center text-xs font-semibold">{category.label}{category.id === "tutoring" && <span className="block text-[11px] font-medium text-[var(--brand)]">Expertenkategorie</span>}</span>
+                                <span className="text-center text-xs font-semibold">{category.label}{category.id === "tutoring" && <span className="sr-only"> · Expertenkategorie</span>}</span>
                             </button>
                         );
                     })}
