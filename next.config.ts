@@ -34,6 +34,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
   async headers() {
+    // Mail readers load this public typeface from outside the application.
+    const emailFont = { source: "/brand/email/v1/Geist-Latin.woff2", headers: [
+      { key: "Access-Control-Allow-Origin", value: "*" },
+    ] };
     const guardianPrivacy = { source: "/guardian/:path*", headers: [
       { key: "Referrer-Policy", value: "no-referrer" },
       { key: "Cache-Control", value: "private, no-store, max-age=0" },
@@ -55,7 +59,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },
         ],
-      }, guardianPrivacy, meetingDevices];
+      }, guardianPrivacy, meetingDevices, emailFont];
     }
 
     // Runtime identity validation lives in the server-only demo environment helper.
@@ -106,7 +110,7 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=()" },
       ],
-    }, guardianPrivacy, meetingDevices];
+    }, guardianPrivacy, meetingDevices, emailFont];
   },
 };
 
