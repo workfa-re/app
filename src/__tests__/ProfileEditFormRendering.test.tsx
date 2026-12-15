@@ -52,7 +52,12 @@ describe("own profile overview and editing contract", () => {
         expect(html).toContain("Öffentliche Vorschau");
         expect(html).not.toMatch(/<input(?![^>]*type="file")[^>]*>/);
         expect(html).not.toContain("Profilbild hinzufügen");
-        expect(html).toContain("Noch keine öffentlichen Bewertungen");
+        expect(html).not.toContain("Noch keine öffentlichen Bewertungen");
+        expect(html).not.toContain("<details");
+        expect(html.match(/href="\/guardian\/access"/g)).toHaveLength(1);
+        expect(html).not.toContain(seeker.email);
+        expect(html).not.toContain(guardian.email);
+        expect(html).not.toContain(seeker.street);
         expect(html).not.toContain("<textarea");
         expect(html).not.toMatch(/<button[^>]*type="submit"/);
         expect(html).not.toContain("Abbrechen");
@@ -62,7 +67,8 @@ describe("own profile overview and editing contract", () => {
     it("keeps contact, full address and availability out of the public card", () => {
         const html = renderProfile();
         const publicCard = text(section(html, "public-profile-heading"));
-        const privateCard = text(section(html, "private-profile-heading"));
+        state.search = "focus=location";
+        const privateCard = section(renderProfile(), "private-profile-heading");
         expect(publicCard).toContain("Ich helfe gerne im Garten.");
         expect(publicCard).toContain("Gartenarbeit");
         for (const privateValue of [seeker.email, seeker.street, seeker.house_number, seeker.zip, seeker.availability_note]) {
@@ -71,9 +77,9 @@ describe("own profile overview and editing contract", () => {
         }
         expect(publicCard).toContain("Für andere sichtbar");
         expect(privateCard).toContain("Nur für dich sichtbar");
-        expect(privateCard).toContain("Weitere Kontodaten");
-        expect(html).toMatch(/<details[^>]*><summary>Weitere Kontodaten/);
-        expect(html).not.toMatch(/<details[^>]*\bopen(?:=|\s|>)/);
+        expect(privateCard).toContain("Geburtsdatum");
+        expect(privateCard).toContain(guardian.email);
+        expect(privateCard).not.toContain("<details");
     });
 
     it("supports the seeker location deep link with one save bar and private availability", () => {
@@ -123,13 +129,14 @@ describe("profile trust and linked accounts", () => {
         const html = text(renderProfile({ profile: { ...provider, provider_verification_status: status }, guardians: [] }));
         expect(html).not.toContain("Adresse geprüft");
         expect(html).not.toContain("Adresse bestätigt");
-        expect(html).toContain("Deine Adresse ist hinterlegt");
+        expect(html).toContain("Wohnadresse");
         expect(html).toContain("Adresse ändern");
         expect(html).not.toContain("wird geprüft");
         expect(html).not.toContain("Nach der Freigabe");
     });
 
     it("uses the auth email confirmation independently of a legacy profile field", () => {
+        state.search = "focus=location";
         expect(text(renderProfile({ emailConfirmed: false }))).toContain("E-Mail-Bestätigung ausstehend");
         expect(text(renderProfile({ emailConfirmed: false }))).not.toContain("E-Mail bestätigt");
         expect(text(renderProfile({ profile: { ...seeker, email_verified_at: null }, emailConfirmed: true }))).toContain("E-Mail bestätigt");
@@ -138,15 +145,15 @@ describe("profile trust and linked accounts", () => {
     it("does not claim active parental approval from a stale profile flag", () => {
         const html = text(renderProfile({ guardians: [], guardianAccess: null, profile: { ...seeker, guardian_status: "linked" } }));
         expect(html).not.toContain("Elternfreigabe aktiv");
-        expect(html).toContain("Elternfreigabe ergänzen");
-        expect(html).toContain("Einladung erstellen");
+        expect(html).toContain("Elternfreigabe einholen");
+        expect(html.match(/Deine Familie/g)).toHaveLength(1);
     });
 
     it("keeps parental links optional for adult seekers", () => {
         const html = text(renderProfile({ guardians: [], profile: { ...seeker, birthdate: "2000-05-10", guardian_status: "none" } }));
-        expect(html).not.toContain("Elternfreigabe ergänzen");
+        expect(html).not.toContain("Elternfreigabe einholen");
         expect(html).not.toContain("Für Bewerbungen benötigst du eine Elternfreigabe.");
-        expect(html).toContain("freiwillig verknüpfen");
+        expect(html).toContain("freiwillig");
         expect(html).toContain("Eltern einladen");
     });
 
@@ -154,20 +161,20 @@ describe("profile trust and linked accounts", () => {
         const html = text(renderProfile({ guardianAccess: { guardianStatus: "pending", hasActiveGuardian: false, canApply: false, isVerified: false } }));
         expect(html).toContain("Mara Schneider");
         expect(html).not.toContain("Elternfreigabe aktiv");
-        expect(html).toContain("Für Bewerbungen benötigst du eine Elternfreigabe.");
+        expect(html).toContain("Elternfreigabe ausstehend");
     });
 
     it("shows actual active relationships even when the old profile status is stale", () => {
         const html = text(renderProfile({ profile: { ...seeker, guardian_status: "none" }, guardians: [guardian] }));
         expect(html).toContain("Elternfreigabe aktiv");
         expect(html).toContain("Mara Schneider");
-        expect(html).not.toContain("Elternfreigabe ergänzen");
+        expect(html).not.toContain("Elternfreigabe einholen");
     });
 
     it("keeps pending invitations distinct from a confirmed relationship", () => {
         const html = text(renderProfile({ profile: { ...seeker, guardian_status: "pending" }, guardians: [], guardianAccess: null }));
         expect(html).toContain("Elternfreigabe ausstehend");
-        expect(html).toContain("Link anzeigen");
+        expect(html).toContain("Deine Familie");
         expect(html).not.toContain("Elternfreigabe aktiv");
     });
 
@@ -175,8 +182,8 @@ describe("profile trust and linked accounts", () => {
         const html = renderProfile({ profile: provider, guardians: [], wards: [child], guardianLoadError: "Elternfreigaben gerade nicht verfügbar." });
         expect(html).toContain('role="alert"');
         expect(text(html)).toContain("Elternfreigaben gerade nicht verfügbar.");
-        expect(text(html)).toContain("Deine Eltern");
-        expect(text(html)).toContain("Deine Kinder");
+        expect(text(html)).toContain("Deine Familie");
+        expect(html).toContain('href="/guardian/access"');
         expect(text(html)).toContain("Leon Schneider");
         expect(text(html)).toContain("Erneut laden");
         expect(text(html)).not.toContain("Noch keine Person verknüpft");
@@ -187,10 +194,11 @@ describe("profile trust and linked accounts", () => {
         expect(html).toContain("Elternfreigaben nicht verfügbar.");
         expect(html).not.toContain("Elternfreigabe aktiv");
         expect(html).not.toContain("Einladung erstellen");
-        expect(html).not.toContain("Elternfreigabe ergänzen");
+        expect(html).not.toContain("Elternfreigabe einholen");
     });
 
     it("renders company and empty identities without invented verification or missing labels", () => {
+        state.search = "focus=provider-verification";
         const company = text(renderProfile({ profile: { ...provider, provider_kind: "company", company_name: "Garten & Nachbarschaft", company_contact_email: "office@example.invalid" }, guardians: [] }));
         expect(company).toContain("Firmenprofil");
         expect(company).toContain("Ansprechperson");

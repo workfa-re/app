@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { FamilyDialog } from "./FamilyDialog";
 import { useId, useState, type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, ChevronRight, LockKeyhole, Loader2 } from "lucide-react";
+import { ArrowRight, ChevronRight, LockKeyhole, Loader2 } from "lucide-react";
 import { FAMILY_DECLARATION_TEXT, GUARDIAN_DECLARATION_TEXT, GUARDIAN_DECLARATION_VERSION, type GuardianConsentInput, type GuardianInvitationPreview, type GuardianRelationshipType } from "@/lib/guardian/types";
 import { guardianInitials } from "./guardian-client";
 import styles from "./Guardian.module.css";
@@ -97,7 +98,7 @@ export function guardianReviewCopy(invitation: Pick<GuardianInvitationPreview, "
         subline: "Freiwillig · Für Bewerbungen nicht erforderlich",
         declaration: FAMILY_DECLARATION_TEXT,
         checkbox: "Ich möchte diese freiwillige Familienverknüpfung herstellen.",
-        scope: "Für Bewerbungen nicht erforderlich. Private Chats und Zahlungsdaten bleiben getrennt.",
+        scope: "Das ist keine Elternfreigabe. Private Chats und Zahlungsdaten bleiben getrennt.",
         button: "Familie verbinden",
     };
     return {
@@ -105,10 +106,23 @@ export function guardianReviewCopy(invitation: Pick<GuardianInvitationPreview, "
         name: invitation.childName || "Dein Kind",
         subline: "",
         declaration: GUARDIAN_DECLARATION_TEXT,
-        checkbox: `Ich bin gesetzlich vertretungsberechtigt und erteile ${invitation.childName || "meinem Kind"} die beschriebene Elternfreigabe.`,
-        scope: "Für altersgerechte, zulässige Tätigkeiten. Keine Zahlungsfreigabe bei Stripe und kein vollständiger Zugriff auf private Chats. Gesetzliche Grenzen und weitere erforderliche Einwilligungen gelten weiterhin.",
+        checkbox: `Ich darf ${invitation.childName || "mein Kind"} gesetzlich vertreten und erteile die Freigabe.`,
+        scope: "Du kannst die Freigabe jederzeit für die Zukunft widerrufen.",
         button: "Freigabe erteilen",
     };
+}
+
+// Keep the signed text identical to the version recorded by the database.
+export function DeclarationLink({ declaration, permission }: { declaration: string; permission: boolean }) {
+    const [open, setOpen] = useState(false);
+    return <>
+        <button type="button" className={styles.explainLink} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {permission ? "Vollständige Erklärung" : "Erklärung zur Verbindung"}
+        </button>
+        <FamilyDialog open={open} onClose={() => setOpen(false)} title={permission ? "Elternfreigabe" : "Familienverbindung"}>
+            {declaration.split(/(?<=\.) /).map(sentence => <p key={sentence} className={styles.intro}>{sentence}</p>)}
+        </FamilyDialog>
+    </>;
 }
 
 export type GuardianReviewProfile = { fullName: string; birthdate: string; adultConfirmed: true };
@@ -129,7 +143,7 @@ export function GuardianConsentReview({ invitation, busy, profile, onConfirm }: 
         {!permission && <h2>{copy.title}</h2>}
         <form className={`${styles.form} ${styles.review}`} onSubmit={submit}>
             <div className={styles.summary}><span className={styles.avatar} aria-hidden="true">{guardianInitials(copy.name)}</span><div><strong>{copy.name}</strong>{copy.subline && <span>{copy.subline}</span>}</div></div>
-            {permission && <p className={styles.scope}>Dein Kind darf sich auf passende Jobs bewerben und mit Anbietern schreiben. Über Nachhilfe für dein Kind entscheidest du einzeln.</p>}
+            {permission && <p className={styles.scope}>Dein Kind darf sich bewerben und mit Anbietern schreiben. Nachhilfe für dein Kind erlaubst du separat.</p>}
             {completeProfile ? <>
                 <label className={styles.field}>Dein vollständiger Name<input name="fullName" autoComplete="name" placeholder="Vor- und Nachname" defaultValue={profile.fullName || ""} minLength={3} maxLength={120} required disabled={busy} /></label>
                 <label className={styles.field}>Dein Geburtsdatum<input name="birthdate" type="date" autoComplete="bday" defaultValue={profile.birthdate || ""} required disabled={busy} /></label>
@@ -142,15 +156,8 @@ export function GuardianConsentReview({ invitation, busy, profile, onConfirm }: 
             </label>
             <div className={styles.consentGroup}>
                 <label className={styles.consent}><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} required disabled={busy} aria-describedby={scopeId} /><span>{completeProfile ? "Ich bin volljährig. " : ""}{copy.checkbox}</span></label>
-                <p id={scopeId} className={styles.fieldHint}>{permission ? "Bei gemeinsamer Sorge bestätige nur, wenn du für euch beide handeln darfst. Du kannst jederzeit für die Zukunft widerrufen." : copy.scope}</p>
-                <details className={styles.details}><summary><ChevronRight size={15} aria-hidden="true" />{invitation.minorRequired && invitation.direction === "child_to_guardian" ? "Vollständige Erklärung lesen" : "Erklärung zur Verbindung lesen"}</summary>
-                    <p>{copy.declaration}</p>
-                    {permission && <>
-                        <p>{copy.scope}</p>
-                        <p>Prüft vor jeder Zusage, ob Aufgabe und Arbeitszeit für dein Kind erlaubt sind. Diese Freigabe schließt keinen Vertrag über einen Job ab.</p>
-                        <p>Im Familienkonto siehst du Aufträge, Kontaktpersonen und die Zahlungsübersicht. Du kannst die Verbindung dort lösen oder deine Zustimmung über den persönlichen Link widerrufen. Bestehende Vereinbarungen enden dadurch nicht automatisch.</p>
-                    </>}
-                </details>
+                <p id={scopeId} className={styles.fieldHint}>{copy.scope}</p>
+                <DeclarationLink declaration={copy.declaration} permission={!!permission} />
             </div>
             <Submit busy={busy} disabled={!accepted || !relationshipType}>{busy ? "Wird bestätigt …" : copy.button}</Submit>
         </form>
@@ -159,11 +166,10 @@ export function GuardianConsentReview({ invitation, busy, profile, onConfirm }: 
 
 export function GuardianSuccess({ pending, consentRequired, receiptUrl, receiptSent = false, receiptUnavailable = false, onContinue }: { pending: boolean; consentRequired: boolean; receiptUrl?: string | null; receiptSent?: boolean; receiptUnavailable?: boolean; onContinue: () => void }) {
     return <div className={styles.success} role="status">
-        <CheckCircle2 size={27} strokeWidth={1.5} aria-hidden="true" />
-        <h2>{pending ? "Verbindung angefragt" : consentRequired ? "So geht es weiter" : "Ihr seid verbunden"}</h2>
-        <p>{pending ? "Dein Elternteil bestätigt die Freigabe im eigenen Konto." : consentRequired ? "Dein Kind kann sich jetzt bewerben. In deiner Familienübersicht siehst du die Jobs und kannst die Freigabe jederzeit widerrufen." : "Die freiwillige Familienverknüpfung ist aktiv. Deine privaten Chats und Zahlungsdaten bleiben geschützt."}</p>
-        {receiptUrl ? <><p className={styles.fieldHint}>{receiptSent ? "Die Bestätigung mit deinem persönlichen Widerrufslink wurde per E-Mail versendet." : "Dein persönlicher Beleg ist verfügbar. Die Zustellung per E-Mail konnte noch nicht bestätigt werden."}</p><Link href={receiptUrl} prefetch={false} className={styles.quiet}>Freigabe und Widerrufslink ansehen<ChevronRight size={15} aria-hidden="true" /></Link></> : null}
-        {receiptUnavailable ? <p className={styles.fieldHint}>Die Bestätigung per E-Mail ist gerade nicht verfügbar. Deine Freigabe ist gespeichert und bleibt über dein Familienkonto widerrufbar.</p> : null}
+        <p>{pending ? "Dein Elternteil bestätigt die Freigabe im eigenen Konto." : consentRequired ? "Dein Kind kann sich jetzt auf passende Jobs bewerben." : "Ihr seht die Verbindung jetzt in euren Familienkonten."}</p>
+        {receiptUrl ? <p className={styles.fieldHint}>{receiptSent ? "Die Bestätigung wurde per E-Mail versendet." : "Der E-Mail-Versand ist unbestätigt. Du kannst deinen Beleg hier öffnen."}</p> : null}
+        {receiptUnavailable ? <p className={styles.fieldHint}>E-Mail nicht verfügbar. Du kannst die Freigabe im Familienkonto widerrufen.</p> : null}
         <button type="button" className={`${styles.action} ${styles.primary} ${styles.glass}`} onClick={onContinue}>Zur Familienübersicht<ArrowRight size={16} aria-hidden="true" /></button>
+        {receiptUrl && <Link href={receiptUrl} prefetch={false} className={styles.quiet}>Beleg und Widerruf<ChevronRight size={15} aria-hidden="true" /></Link>}
     </div>;
 }

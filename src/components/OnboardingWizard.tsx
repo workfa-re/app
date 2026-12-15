@@ -695,7 +695,7 @@ function OnboardingSession({
       if (providerUpgrade) { router.push("/guardian/access"); return; }
       setStep("welcome");
     } else if (step === "auth") {
-      if (familySetup) { router.push(guardianReturnPath(safeRedirectTo) || "/guardian/access"); return; }
+      if (familySetup) return;
       if (mode === "signup") {
         setStep("location");
       } else {
@@ -743,7 +743,7 @@ function OnboardingSession({
     setStep(nextStep);
   };
   const authBusy = loading || resettingPassword || isSaving || checkingRegion || resendLoading || checkingLink;
-  const canGoBack = step !== "role" || Boolean(editingFromSummary);
+  const canGoBack = passwordResetOpen || editingFromSummary !== null || (step !== "role" && !(familySetup && step === "auth"));
   const progress = passwordResetOpen || editingFromSummary ? undefined : onboardingProgress(step, mode, familySetup, providerUpgrade);
   // Once the name passes validation, the remaining error belongs to the date fields.
   const showDateError = step === "profile" && !providerUpgrade && profileData.fullName.trim().length >= 2;
@@ -794,7 +794,7 @@ function OnboardingSession({
               title={passwordResetOpen ? "Passwort zurücksetzen" : mode === "signup" ? familySetup ? "Familienkonto erstellen" : "Konto erstellen" : "Anmelden"}
               subtitle={passwordResetOpen ? "Wir schicken dir einen Link für ein neues Passwort."
                 : mode !== "signup" ? undefined
-                : familySetup ? "Bestätige gleich deine eigene E-Mail-Adresse. Danach prüfst du die Einladung und entscheidest über die Freigabe."
+                : familySetup ? "Bestätige deine E-Mail-Adresse, um die Einladung zu prüfen."
                 : profileData.region ? <>JobBridge ist in <strong>{profileData.region}</strong> verfügbar.</> : undefined}
             />
             <form

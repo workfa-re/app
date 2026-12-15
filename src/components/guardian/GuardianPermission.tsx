@@ -8,7 +8,8 @@ import { getGuardianPermission, requestGuardianPermissionCode, revokeGuardianPer
 import { GUARDIAN_DECLARATION_TEXT, GUARDIAN_DECLARATION_VERSION } from "@/lib/guardian/types";
 import type { PermissionPreview } from "@/lib/guardian/permission.server";
 import { guardianSignupHref } from "@/lib/guardian/navigation";
-import { GuardianPrivacy } from "./GuardianForms";
+import { DeclarationLink, GuardianPrivacy } from "./GuardianForms";
+import { FamilyDialog } from "./FamilyDialog";
 import { GuardianShell } from "./GuardianShell";
 import { guardianAction } from "./guardian-client";
 import styles from "./Guardian.module.css";
@@ -35,6 +36,7 @@ function GuardianPermission({ token, initialReceipt }: { token?: string; initial
     const [preview, setPreview] = useState<PermissionPreview | null>(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
+    const [confirmRevoke, setConfirmRevoke] = useState(false);
     const [available, setAvailable] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [email, setEmail] = useState("");
@@ -115,8 +117,24 @@ function GuardianPermission({ token, initialReceipt }: { token?: string; initial
         <div className={`${styles.surface} ${styles.stack}`} aria-busy={loading || busy}>
             {loading ? <p className={styles.loading} role="status"><Loader2 size={18} className={styles.spinner} aria-hidden="true" />Link wird geprüft …</p>
                 : preview?.status === "approved" ? <>
-                    <div className={styles.success} role="status"><CheckCircle2 size={27} aria-hidden="true" /><h2>Zustimmung hinterlegt</h2><p>Die Elternfreigabe für {preview.childName || "dein Kind"} wurde gespeichert. {preview.accountLinked ? "Du kannst sie hier oder in deinem Familienkonto verwalten." : "Es wurde kein Konto angelegt."}</p></div>
-                    {receipt ? <><p className={styles.fieldHint}>{receiptSent ? "Dein persönlicher Widerrufslink wurde auch per E-Mail verschickt. " : ""}Bewahre diesen persönlichen Link auf. Damit kannst du deine Zustimmung jederzeit widerrufen. Teile ihn nicht.</p><button type="button" className={`${styles.action} ${styles.glass}`} onClick={() => { void navigator.clipboard.writeText(new URL(`/guardian/permission#receipt=${receipt}`, window.location.origin).href).then(() => setCopied(true)).catch(() => setError("Bitte kopiere den Link aus der Adressleiste.")); }}>{copied ? "Link kopiert" : "Persönlichen Link kopieren"}</button><details className={styles.details}><summary><ChevronRight size={15} aria-hidden="true" />Zustimmung widerrufen</summary><p>Für neue Bewerbungen wird danach wieder eine gültige Elternfreigabe benötigt, sofern keine weitere vorliegt.</p><button type="button" className={`${styles.action} ${styles.glass}`} disabled={busy} onClick={() => void revoke()}>Zustimmung widerrufen</button></details></> : <p className={styles.fieldHint}>Für einen Widerruf benötigst du den persönlichen Link aus der ursprünglichen Bestätigung.</p>}
+                    <div className={styles.success} role="status"><CheckCircle2 size={27} aria-hidden="true" /><h2>Freigabe erteilt</h2><p>Die Elternfreigabe für {preview.childName || "dein Kind"} wurde gespeichert. {preview.accountLinked ? "Du kannst sie hier oder in deinem Familienkonto verwalten." : "Es wurde kein Konto angelegt."}</p></div>
+                    {receipt ? <>
+                        <p className={styles.fieldHint}>{receiptSent && "Dein Widerrufslink wurde per E-Mail versendet. "}Bewahre den Link sicher auf und teile ihn nicht.</p>
+                        <button type="button" className={`${styles.action} ${styles.glass}`} onClick={async () => {
+                            try {
+                                await navigator.clipboard.writeText(new URL(`/guardian/permission#receipt=${receipt}`, window.location.origin).href);
+                                setCopied(true); setError(null);
+                            } catch { setError("Bitte kopiere den Link aus der Adressleiste."); }
+                        }}>{copied ? "Link kopiert" : "Widerrufslink kopieren"}</button>
+                        <button type="button" className={styles.quiet} disabled={busy} onClick={() => setConfirmRevoke(true)}>Freigabe widerrufen</button>
+                        <FamilyDialog open={confirmRevoke} onClose={() => setConfirmRevoke(false)} title="Freigabe widerrufen?" busy={busy}>
+                            <p className={styles.intro}>Ohne eine andere gültige Freigabe kann sich dein Kind nicht mehr bewerben. Bestehende Aufträge bleiben bestehen.</p>
+                            <div className={styles.dialogChoices}>
+                                <button type="button" className={styles.familySecondary} onClick={() => setConfirmRevoke(false)}>Abbrechen</button>
+                                <button type="button" className={styles.dangerAction} disabled={busy} onClick={() => { setConfirmRevoke(false); void revoke(); }}>Widerrufen</button>
+                            </div>
+                        </FamilyDialog>
+                    </> : <p className={styles.fieldHint}>Den Link zum Widerruf findest du in deiner Bestätigung.</p>}
                 </> : preview?.status === "revoked" ? <div className={styles.success} role="status"><h2>Zustimmung widerrufen</h2><p>Die Freigabe ist nicht mehr aktiv. Bestehende Familienkonten und andere gültige Zustimmungen bleiben davon getrennt.</p></div>
                     : preview && preview.direction === "child_to_guardian" && preview.minorRequired ? <>
                         <h2>Für {preview.childName || "dein Kind"}</h2>
@@ -127,7 +145,14 @@ function GuardianPermission({ token, initialReceipt }: { token?: string; initial
                                     <label className={styles.field}>Bestätigungscode<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" minLength={8} maxLength={8} required disabled={busy} /></label>
                                     <label className={styles.field}>Dein vollständiger Name<input name="fullName" autoComplete="name" minLength={3} maxLength={120} required disabled={busy} /></label>
                                     <label className={styles.field}>Deine Beziehung<select name="relationshipType" defaultValue="" required disabled={busy}><option value="" disabled>Bitte auswählen</option><option value="mother">Mutter</option><option value="father">Vater</option><option value="legal_guardian">Gesetzliche Vertretung</option></select></label>
-                                    <div className={styles.consentGroup}><label className={styles.consent}><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} required disabled={busy} aria-describedby="permission-scope" /><span>Ich bin volljährig, gesetzlich vertretungsberechtigt und erteile {preview.childName || "meinem Kind"} die beschriebene Elternfreigabe.</span></label><p id="permission-scope" className={styles.fieldHint}>Dein Kind darf sich auf altersgerechte, zulässige Jobs bewerben und mit Anbietern schreiben. Du gibst keine Zahlungen frei. Bei gemeinsamer Sorge bestätige nur, wenn du für euch beide handeln darfst.</p><details className={styles.details}><summary><ChevronRight size={15} aria-hidden="true" />Vollständige Erklärung lesen</summary><p>{GUARDIAN_DECLARATION_TEXT}</p><p>Du erhältst einen persönlichen Link. Damit kannst du die Freigabe jederzeit für die Zukunft widerrufen. Bestehende Vereinbarungen enden dadurch nicht automatisch.</p></details></div>
+                                    <div className={styles.consentGroup}>
+                                        <label className={styles.consent}>
+                                            <input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} required disabled={busy} aria-describedby="permission-scope" />
+                                            <span>Ich bin volljährig. Ich darf {preview.childName || "mein Kind"} gesetzlich vertreten und erteile die Freigabe.</span>
+                                        </label>
+                                        <p id="permission-scope" className={styles.fieldHint}>Die Freigabe gilt für Bewerbungen und Nachrichten. Du kannst sie jederzeit für die Zukunft widerrufen.</p>
+                                        <DeclarationLink declaration={GUARDIAN_DECLARATION_TEXT} permission />
+                                    </div>
                                     <button className={`${styles.action} ${styles.primary} ${styles.glass}`} disabled={busy || !accepted} type="submit">{busy ? "Wird bestätigt …" : "Zustimmung erteilen"}</button>
                                     <button type="button" className={styles.quiet} disabled={busy} onClick={() => { setChallenge(null); setError(null); }}>E-Mail ändern oder neuen Code anfordern</button>
                                 </form>}

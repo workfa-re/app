@@ -24,17 +24,38 @@ function guardianSmtpOptions() {
 }
 function guardianTransport() { return nodemailer.createTransport(guardianSmtpOptions()); }
 
-async function deliver(email: string, letter: ReturnType<typeof codeLetter>) {
+// A temporary SMTP rejection or a failed connection before DATA cannot have
+// queued a message. Never replay a message on an ambiguous final response.
+function safeToRetry(error: unknown) {
+    if (!error || typeof error !== "object") return false;
+    const { responseCode, command, code } = error as { responseCode?: number; command?: string; code?: string };
+    if (typeof responseCode === "number") return responseCode >= 400 && responseCode < 500;
+    return command === "CONN" && ["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "EDNS"].includes(code ?? "");
+}
+
+export async function deliver(email: string, letter: ReturnType<typeof codeLetter>, messageId?: string) {
     if (!guardianMailConfigured()) throw new Error("mail_unavailable");
-    const transport = guardianTransport();
-    try {
-        await transport.sendMail({
-            from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""),
-            to: email, ...letter,
-            disableFileAccess: true, disableUrlAccess: true,
-            headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" },
-        });
-    } finally { transport.close(); }
+    const start = Date.now();
+    for (let attempt = 0; ; attempt++) {
+        const transport = guardianTransport();
+        try {
+            const info = await transport.sendMail({
+                from: currentMailSender(process.env.WORKFARE_GUARDIAN_MAIL_FROM || ""),
+                to: email, subject: letter.subject, text: letter.text, html: letter.html,
+                ...(messageId ? { messageId } : {}),
+                disableFileAccess: true, disableUrlAccess: true,
+                headers: { "X-Mailgun-Track": "no", "X-Mailgun-Track-Clicks": "no", "X-Mailgun-Track-Opens": "no" },
+            });
+            const address = info.accepted?.[0];
+            if (info.accepted?.length !== 1 || info.rejected?.length || typeof address !== "string" || address.toLowerCase() !== email.toLowerCase()) {
+                throw new Error("mail_not_accepted");
+            }
+            return;
+        } catch (error) {
+            if (attempt || Date.now() - start > 5500 || !safeToRetry(error)) throw error;
+        } finally { transport.close(); }
+        await new Promise(resolve => setTimeout(resolve, 400));
+    }
 }
 
 export async function sendGuardianCode(email: string, code: string) {

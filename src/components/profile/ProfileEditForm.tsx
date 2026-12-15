@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, Clock, Eye, Loader2, LockKeyhole, MapPin, Pencil, Plus, ShieldCheck, Users, X } from "lucide-react";
+import { Check, ChevronRight, Clock, Eye, Loader2, LockKeyhole, MapPin, Pencil, ShieldCheck, Users, X } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import type { GuardianApplicationAccess } from "@/lib/guardian/types";
 import { cn } from "@/lib/utils";
@@ -13,13 +13,12 @@ import { LocationAutocomplete, type LocationDetails } from "@/components/ui/Loca
 import { UserProfileModal } from "./UserProfileModal";
 import { ProviderAvatarEditor } from "./ProviderAvatarEditor";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { ProfileReviewStatus } from "./ProfileReviewStatus";
 import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { profileAgeYears } from "./public-profile";
 import { StaffBadge } from "@/components/ui/StaffBadge";
 import { ProviderVerificationModal } from "./ProviderVerificationModal";
 import { GuardianConsentModal } from "@/components/GuardianConsentModal";
-import { getGuardians, getWards, type LinkedAccount } from "@/app/actions/guardian";
+import type { LinkedAccount } from "@/app/actions/guardian";
 import { buildProfileUpdate, createProfileDraft, type ProfileDraft } from "./profile-form";
 import { ExpertEntry } from "@/components/experts/ExpertEntry";
 import type { Expertise } from "@/lib/experts";
@@ -50,7 +49,7 @@ function tags(value: string) {
     return [...new Set(value.split(",").map(part => part.trim()).filter(Boolean))];
 }
 
-export function ProfileEditForm({ profile, expertData, className, isStaff = false, guardians = [], guardianAccess = null, wards = [], guardianLoadError = null, wardsLoadError = null, emailConfirmed = false, lastLogin = null }: ProfileEditFormProps) {
+export function ProfileEditForm({ profile, expertData, className, isStaff = false, guardians = [], guardianAccess = null, wards = [], guardianLoadError: guardianError = null, wardsLoadError: wardsError = null, emailConfirmed = false, lastLogin = null }: ProfileEditFormProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [avatarURL, setAvatarURL] = useState(profile.avatar_url ?? null);
@@ -77,15 +76,24 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
     const [showPreview, setShowPreview] = useState(false);
     const [showVerification, setShowVerification] = useState(false);
     const [showGuardian, setShowGuardian] = useState(false);
-    const [guardianResult, setGuardianResult] = useState<{ people: LinkedAccount[]; error: string | null } | null>(null);
-    const [wardsResult, setWardsResult] = useState<{ people: LinkedAccount[]; error: string | null } | null>(null);
-    const [reloading, setReloading] = useState(false);
-    const guardiansList = guardianResult?.people ?? guardians;
-    const wardsList = wardsResult?.people ?? wards;
-    const guardianError = guardianResult ? guardianResult.error : guardianLoadError;
-    const wardsError = wardsResult ? wardsResult.error : wardsLoadError;
+    const [reloading, startTransition] = useTransition();
     const consentRequired = !isProvider && !isAdultBirthdate(profile.birthdate);
     const guardianRequired = consentRequired && !guardianError && guardianAccess?.canApply !== true;
+    const pending = guardianAccess?.guardianStatus === "pending" || profile.guardian_status === "pending";
+    const linked = guardians.length > 0 || wards.length > 0;
+    const inviteOnly = !isProvider && !linked && !guardianError && !wardsError && (!consentRequired || guardianRequired);
+    const familyNames = [...guardians, ...wards].map(person => person.full_name).filter(Boolean).join(" · ");
+    const familyStatus = guardianError || wardsError ? ""
+        : guardianRequired ? pending || linked ? "Elternfreigabe ausstehend" : "Elternfreigabe einholen"
+        : consentRequired ? "Elternfreigabe aktiv" : !linked ? isProvider ? "Kind einladen" : "Eltern einladen · freiwillig" : "";
+    const familyLabel = [familyNames, familyStatus].filter(Boolean).join(" · ");
+    const familyRow = <>
+        <span className={styles.familyIcon}><Users size={24} strokeWidth={1.65} aria-hidden="true" /></span>
+        <span><strong>Deine Familie</strong>{familyLabel && <span>{familyLabel}</span>}</span>
+        <ChevronRight size={19} aria-hidden="true" />
+    </>;
+    const showPrivate = editing || (isProvider && (focusTarget === "provider-verification" || focusTarget === "location"));
+    const hasBio = !!draft.bio.trim() || (!isProvider && (tags(draft.skills).length > 0 || tags(draft.interests).length > 0));
     const payload = useMemo(() => buildProfileUpdate(draft, isProvider), [draft, isProvider]);
     const isDirty = JSON.stringify(payload) !== JSON.stringify(buildProfileUpdate(savedDraft, isProvider));
     const visibleCity = isProvider ? profile.city : draft.city;
@@ -145,17 +153,7 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
             setSaving(false);
         }
     }
-    async function refreshRelationships() {
-        setReloading(true);
-        await Promise.all([
-            getGuardians().then(result => setGuardianResult({ people: result.guardians ?? [], error: result.error ?? null })).catch(() => setGuardianResult({ people: [], error: "Die Elternfreigaben konnten gerade nicht geladen werden." })),
-            getWards().then(result => setWardsResult({ people: result.wards ?? [], error: result.error ?? null })).catch(() => setWardsResult({ people: [], error: "Die verknüpften Kinder konnten gerade nicht geladen werden." })),
-        ]);
-        setReloading(false);
-        router.refresh();
-    }
-
-    return <section className={cn(styles.page, className)}>
+    return <section className={cn(styles.page, !editing && styles.overview, className)}>
         <header className={styles.header}>
             <h1>{isCompany ? "Firmenprofil" : "Dein Profil"}</h1>
             {!editing && <button ref={editButtonRef} type="button" className={styles.button} onClick={() => { setEditing(true); setSaveState(null); requestAnimationFrame(() => bioRef.current?.focus({ preventScroll: true })); }}><Pencil aria-hidden="true" />Bearbeiten</button>}
@@ -171,11 +169,9 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
                             <p className={styles.role}>{role}</p>
                             {isStaff && <StaffBadge className={styles.staffBadge} />}
                         </div>
-                        <ProfileReviewStatus />
                         <div className={styles.identityFacts}>
                             {visibleCity && <p className={styles.identityMeta}><MapPin aria-hidden="true" /><span>{visibleCity}</span></p>}
                             {isProvider && isVerified && <p className={styles.identityTrust}><ShieldCheck aria-hidden="true" /><span>Adresse geprüft</span></p>}
-                            {!isProvider && (consentRequired ? guardianAccess?.canApply === true : guardiansList.length > 0) && <p className={styles.identityTrust}><ShieldCheck aria-hidden="true" /><span>{consentRequired ? "Elternfreigabe aktiv" : "Familie verknüpft"}</span></p>}
                         </div>
                     </div>
                 </div>
@@ -184,8 +180,23 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
             </aside>
             <form className={styles.form} onSubmit={save} aria-label="Dein Profil bearbeiten">
                 <fieldset disabled={saving} className={styles.fields}>
-                    {expertData && !editing && <ExpertEntry data={expertData}/>}
-                    <section className={styles.panel} aria-labelledby="public-profile-heading">
+                    {!editing && <nav className={cn(styles.panel, styles.profileLinks)} aria-label="Meine Bereiche">
+                        {inviteOnly ? <button type="button" onClick={() => setShowGuardian(true)} className={styles.profileRow}>{familyRow}</button>
+                            : <Link className={styles.profileRow} href="/guardian/access" prefetch={false}>{familyRow}</Link>}
+                        {(guardianError || wardsError) && <div className={styles.loadError} role="alert">
+                            {guardianError && <p>{guardianError}</p>}{wardsError && <p>{wardsError}</p>}
+                            <button type="button" className={styles.button} disabled={reloading} onClick={() => startTransition(() => router.refresh())}>
+                                {reloading && <Loader2 className={styles.spinner} aria-hidden="true" />}{reloading ? "Wird geladen …" : "Erneut laden"}
+                            </button>
+                        </div>}
+                        {expertData && <ExpertEntry data={expertData} className={styles.profileRow} />}
+                        {isProvider && !showPrivate && <button type="button" className={styles.profileRow} onClick={() => setShowVerification(true)}>
+                            <span className={styles.familyIcon}><MapPin size={22} aria-hidden="true" /></span>
+                            <span><strong>Wohnadresse</strong><span>{hasProviderAddress ? "Adresse ändern" : "Adresse angeben"}</span></span>
+                            <ChevronRight size={19} aria-hidden="true" />
+                        </button>}
+                    </nav>}
+                    {(editing || hasBio) && <section className={styles.panel} aria-labelledby="public-profile-heading">
                         <div className={styles.sectionHeading}><h2 id="public-profile-heading">Öffentliches Profil</h2><span className={styles.visibility}><Eye aria-hidden="true" />Für andere sichtbar</span></div>
                         {editing ? <div className={styles.formGrid}>
                             <div className={styles.field}><label htmlFor="bio">{isCompany ? "Über das Unternehmen" : "Über mich"}</label><textarea ref={bioRef} id="bio" rows={4} className={styles.input} value={draft.bio} onChange={event => change("bio", event.target.value)} placeholder={isProvider ? "Wer du bist und welche Unterstützung du suchst." : "Was du gerne machst und wobei du helfen kannst."} /></div>
@@ -194,27 +205,20 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
                                 <div className={styles.field}><label htmlFor="interests">Interessen</label><input id="interests" className={styles.input} value={draft.interests} onChange={event => change("interests", event.target.value)} placeholder="Zum Beispiel Sport, Technik" /><span className={styles.fieldHint}>Mit Komma trennen</span></div>
                             </div>}
                         </div> : <div className={styles.publicSummary}>
-                            <h3 className={styles.aboutTitle}>{isCompany ? "Über das Unternehmen" : "Über mich"}</h3>
-                            {draft.bio.trim() ? <p className={styles.bio}>{draft.bio.trim()}</p> : <p className={styles.empty}>Erzähle kurz, {isProvider ? "wer du bist und welche Unterstützung du suchst." : "was du gerne machst und wobei du helfen kannst."}</p>}
+                            {draft.bio.trim() && <p className={styles.bio}>{draft.bio.trim()}</p>}
                             {!isProvider && <div className={styles.tagGroups}>
                                 <ProfileTags title="Fähigkeiten" values={tags(draft.skills)} />
                                 <ProfileTags title="Interessen" values={tags(draft.interests)} />
                             </div>}
                         </div>}
-                    </section>
+                    </section>}
                     {!editing && isProvider && <ProviderOpenJobs providerId={profile.id} />}
-                    <section className={styles.panel} aria-labelledby="private-profile-heading">
+                    {showPrivate && <section className={styles.panel} aria-labelledby="private-profile-heading">
                         <div className={styles.sectionHeading}><h2 id="private-profile-heading">Private Angaben</h2><span className={styles.visibility}><LockKeyhole aria-hidden="true" />Nur für dich sichtbar</span></div>
-                        <details className={styles.privateDisclosure} open={editing || focusTarget === "location" || (focusTarget === "provider-verification" && isProvider) || undefined}>
-                            <summary>Anschrift, Verfügbarkeit und Kontakt <ChevronDown size={16} aria-hidden="true" /></summary>
                         {isProvider && <div id="provider-verification-section" tabIndex={-1} className={styles.notice}>
                             <MapPin aria-hidden="true" />
                             <div className={styles.noticeCopy}><strong>{hasProviderAddress ? "Deine Adresse ist hinterlegt" : "Deine Wohnadresse"}</strong><p>{hasProviderAddress ? "Sie bleibt privat. Du kannst deinen Job jetzt erstellen." : "Hinterlege deine Adresse, bevor du deinen ersten Job veröffentlichst."}</p></div>
                             <button type="button" className={styles.button} onClick={() => setShowVerification(true)}>{hasProviderAddress ? "Adresse ändern" : "Adresse angeben"}</button>
-                        </div>}
-                        {guardianRequired && <div className={styles.notice}>
-                            <Users aria-hidden="true" /><div className={styles.noticeCopy}><strong>{profile.guardian_status === "pending" ? "Elternfreigabe ausstehend" : "Elternfreigabe ergänzen"}</strong><p>{profile.guardian_status === "pending" ? "Dein Einladungslink wartet auf die Bestätigung." : "Für Bewerbungen benötigst du eine Elternfreigabe."}</p></div>
-                            <button type="button" className={styles.button} onClick={() => setShowGuardian(true)}>{profile.guardian_status === "pending" ? "Link anzeigen" : "Einladung erstellen"}</button>
                         </div>}
                         <div className={styles.privateGrid}>
                             <div id="location-section" className={styles.privateGroup} tabIndex={-1}>
@@ -237,35 +241,22 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
                                 <div><dt>E-Mail</dt><dd>{profile.email || "Nicht hinterlegt"}</dd></div>
                                 <div><dt className={styles.srOnly}>E-Mail-Bestätigung</dt><dd className={styles.detailNote}>{emailConfirmed ? <><Check aria-hidden="true" />E-Mail bestätigt</> : <><Clock aria-hidden="true" />E-Mail-Bestätigung ausstehend</>}</dd></div>
                                 {isCompany && <div><dt>Kontakt-E-Mail des Unternehmens</dt><dd>{profile.company_contact_email || "Nicht hinterlegt"}</dd></div>}
+                                {editing && [...guardians, ...wards].map(person => <div key={person.id}>
+                                    <dt>{person.full_name || "Verknüpftes Konto"}</dt>
+                                    <dd>{person.email}</dd>
+                                    {person.linked_at && <dd className={styles.detailNote}>Verbunden seit {formatDate(person.linked_at)}</dd>}
+                                </div>)}
                             </dl></div>
                         </div>
-                        <details className={styles.disclosure}><summary>Weitere Kontodaten<ChevronDown aria-hidden="true" /></summary><dl className={styles.dataList}>
+                        <dl className={styles.dataList} aria-label="Kontodaten">
                             <div><dt>Geburtsdatum</dt><dd>{formatDate(profile.birthdate)}</dd></div>
                             <div><dt>Land</dt><dd>{profile.country === "DE" ? "Deutschland" : profile.country || "Nicht hinterlegt"}</dd></div>
                             <div><dt>Mitglied seit</dt><dd>{formatDate(profile.created_at)}</dd></div>
                             {lastLogin && <div><dt>Letzte Anmeldung</dt><dd>{formatDate(lastLogin.created_at, true)}</dd></div>}
                             {isCompany && <div><dt>Unternehmen</dt><dd>{profile.company_name || "Nicht hinterlegt"}</dd></div>}
                             {isCompany && profile.company_message && <div className={styles.wide}><dt>Nachricht aus der Registrierung</dt><dd>{profile.company_message}</dd></div>}
-                        </dl></details>
-                        </details>
-                    </section>
-                    <section className={styles.panel} aria-labelledby="linked-accounts-heading">
-                        <div className={styles.sectionHeading}><h2 id="linked-accounts-heading">Familie</h2><span className={styles.visibility}><LockKeyhole aria-hidden="true" />Privat</span></div>
-                        {consentRequired && !isProvider && guardiansList.length > 0 && <Link href="/guardian/access" className={styles.button}><Users aria-hidden="true" />Familie und Nachhilfeanfragen</Link>}
-                        <details className={styles.privateDisclosure} open={Boolean(guardianError || wardsError || (consentRequired && !guardiansList.length && !isProvider)) || undefined}>
-                            <summary>{guardiansList.length + wardsList.length > 0
-                                ? "Verknüpfte Familienkonten" : "Familienkonten verwalten"}<ChevronDown size={16} aria-hidden="true" /></summary>
-                        {(guardiansList.length > 0 || guardianError) && <div className={styles.relationshipGroup}>
-                            <div className={styles.groupHeading}><h3>{consentRequired ? "Deine Elternfreigaben" : "Deine Eltern"}</h3>{!isProvider && guardiansList.length > 0 && <button type="button" className={cn(styles.button, styles.smallButton)} onClick={() => setShowGuardian(true)} aria-label="Elternteil hinzufügen"><Plus aria-hidden="true" />Hinzufügen</button>}</div>
-                            <LinkedPeople people={guardiansList} />
-                            {guardianError && <p role="alert" className={styles.loadError}>{guardianError}</p>}
-                        </div>}
-                        {(wardsList.length > 0 || wardsError) && <div className={styles.relationshipGroup}><h3>Deine Kinder</h3><LinkedPeople people={wardsList} />{wardsError && <p role="alert" className={styles.loadError}>{wardsError}</p>}</div>}
-                        {!isProvider && guardiansList.length === 0 && !guardianError && <div className={styles.relationshipGroup}><p className={styles.empty}>{consentRequired ? "Ein Elternteil bestätigt deine Teilnahme. Einen vollständigen Anbieteraccount braucht er dafür nicht." : "Du kannst deine Eltern freiwillig verknüpfen. Für deine Bewerbungen brauchst du keine Elternfreigabe."}</p><button type="button" className={styles.button} onClick={() => setShowGuardian(true)}><Plus aria-hidden="true" />Eltern einladen</button></div>}
-                        {(isProvider || wardsList.length > 0) && <Link href="/guardian/access" className={styles.button}><Users aria-hidden="true" />Familienbereich öffnen</Link>}
-                        {(guardianError || wardsError) && <button type="button" className={styles.button} disabled={reloading} onClick={() => void refreshRelationships()}>{reloading && <Loader2 className={styles.spinner} aria-hidden="true" />}{reloading ? "Wird geladen …" : "Erneut laden"}</button>}
-                        </details>
-                    </section>
+                        </dl>
+                    </section>}
                 </fieldset>
                 {editing && <div className={styles.saveBar}>
                     <span className={styles.feedback} role={saveState?.type === "error" ? "alert" : "status"} data-state={saveState?.type}>{saveState?.message || (saving ? "Änderungen werden gespeichert …" : isDirty ? "Ungespeicherte Änderungen" : "Noch keine Änderungen")}</span>
@@ -281,7 +272,7 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
             age_years: isProvider ? null : profileAgeYears({ id: profile.id, birthdate: profile.birthdate }),
             bio: draft.bio, interests: isProvider ? null : draft.interests, skills: isProvider ? null : draft.skills,
         }} />
-        <GuardianConsentModal isOpen={showGuardian} onClose={() => { setShowGuardian(false); void refreshRelationships(); }} variant={guardiansList.length > 0 ? "add" : "initial"} consentRequired={consentRequired} guardianStatus={guardiansList.length > 0 ? "linked" : profile.guardian_status === "pending" ? "pending" : "none"} />
+        <GuardianConsentModal isOpen={showGuardian} onClose={() => { setShowGuardian(false); router.refresh(); }} consentRequired={consentRequired} guardianStatus={pending ? "pending" : "none"} />
         <ProviderVerificationModal isOpen={showVerification} onClose={() => setShowVerification(false)} onSubmitted={() => { setShowVerification(false); router.refresh(); }} />
     </section>;
 }
@@ -289,12 +280,4 @@ export function ProfileEditForm({ profile, expertData, className, isStaff = fals
 function ProfileTags({ title, values }: { title: string; values: string[] }) {
     if (!values.length) return null;
     return <div><h3>{title}</h3><ul className={styles.tags}>{values.map(value => <li key={value}>{value}</li>)}</ul></div>;
-}
-function LinkedPeople({ people }: { people: LinkedAccount[] }) {
-    return <ul className={styles.people}>{people.map(person => <li key={person.id} className={styles.person}>
-        <ProfileAvatar url={null} name={person.full_name || "Verknüpftes Konto"} className={styles.personAvatar} />
-        <div className={styles.personCopy}><strong>{person.full_name || "Verknüpftes Konto"}</strong><span><ShieldCheck aria-hidden="true" />Verbunden</span>
-            {(person.email || person.linked_at) && <details className={styles.personDetails}><summary>Kontaktdetails<ChevronDown aria-hidden="true" /></summary>{person.email && <p>{person.email}</p>}{person.linked_at && <p>Verknüpft seit {formatDate(person.linked_at)}</p>}</details>}
-        </div>
-    </li>)}</ul>;
 }

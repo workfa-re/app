@@ -74,17 +74,6 @@
 .consentGroup { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .consentGroup .fieldHint { padding-left: 30px; }
 .consentGroup .details { margin-left: 30px; }
-.workspaceOffer { display: flex; flex-direction: column; gap: 18px; padding: 24px 28px; border-radius: 30px; }
-.workspaceOffer h2 { margin: 0; font-size: 17px; line-height: 1.4; font-weight: 550; letter-spacing: -.025em; text-wrap: balance; }
-.workspaceOffer p { margin: 8px 0 0; color: var(--guardian-muted); font-size: 13px; line-height: 1.7; text-wrap: pretty; }
-.workspaceOffer .action { align-self: flex-start; }
-.workspaceLink { display: inline-flex; align-self: center; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border-radius: 9px; color: var(--guardian-accent); font-size: 14px; text-decoration: none; }
-.accountSettings { padding-top: 9px; box-shadow: 0 -1px 0 var(--guardian-rule); }
-.accountSettings > summary { gap: 10px; color: var(--guardian-ink); font-size: 13px; font-weight: 450; }
-.accountSettings > summary > span { flex: 1; }
-.accountSettings > summary > svg:first-child { rotate: 0deg; color: var(--guardian-muted); }
-.accountSettings > summary > svg:last-child { rotate: 0deg; }
-.accountSettings[open] > summary > svg:last-child { rotate: 90deg; }
 .accountSettingsBody { padding: 7px 0 0; }
 .accountSettingsBody .fieldHint { margin-bottom: 0; overflow-wrap: anywhere; }
 .accountSettingsBody .fieldHint strong { color: var(--guardian-ink); font-weight: 450; }
@@ -110,7 +99,6 @@
 .success .action { margin-top: 9px; }
 .relationships { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
 .relationship { display: flex; flex-direction: column; align-items: stretch; gap: 15px; min-width: 0; }
-.permissionNote { margin: -3px 0 0; color: var(--guardian-muted); font-size: 13px; line-height: 1.6; text-wrap: pretty; }
 .payoutDetails > .stack { gap: 12px; padding-top: 3px; }
 .payoutDetails > .stack > p { margin: 0; }
 .payoutSetup { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--guardian-field); box-shadow: inset 0 1px 0 var(--guardian-rule); }
@@ -136,9 +124,7 @@
 .dialog[data-closed] { opacity: 0; translate: 0 8px; }
 .dialog h2 { padding-right: 48px; font-size: 27px; }
 .close { position: absolute; top: 17px; right: 17px; background: transparent; border: 0; color: var(--guardian-muted); }
-.dialogIcon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 0 23px; border-radius: 50%; color: var(--guardian-accent); }
 .invite { margin-top: 23px; display: flex; flex-direction: column; gap: 17px; }
-.inviteLink { display: flex; flex-direction: column; gap: 10px; }
 .expiry { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--guardian-muted); font-size: 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
 .banner { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; padding: 20px 22px; border-radius: 26px; }
 .bannerIcon { flex: 0 0 20px; margin-top: 2px; color: var(--guardian-accent); }
@@ -159,7 +145,6 @@
     .heading h1 { font-size: 31px; }
     .heading p,.intro { font-size: 14px; }
     .surface { padding: 23px; border-radius: 28px; }
-    .workspaceOffer { padding: 23px; border-radius: 28px; }
     .modalScroll { padding-inline: 16px; }
     .dialog h2 { font-size: 25px; }
     .close { top: 14px; right: 14px; }
@@ -212,13 +197,7 @@
 /* The family workspace gives each child a complete, independent overview. */
 .familyMain { max-width: 760px; min-height: 0; justify-content: flex-start; padding-top: 42px; gap: 25px; }
 .familyWorkspace { gap: 22px; }
-.familyWorkspace > .account { margin-bottom: 0; padding: 0 3px; }
 .logout { color: var(--guardian-muted); }
-.familyWorkspace > .action { align-self: flex-start; }
-.familySettings { padding: 10px 24px; }
-.familySettings > .accountSettings { padding-top: 0; box-shadow: none; }
-.familyEmpty h2 { font-size: 19px; }
-.familyEmpty p { margin: 9px 0 0; color: var(--guardian-muted); font-size: 14px; line-height: 1.7; text-wrap: pretty; }
 .relationships { gap: 22px; }
 .relationships > .relationship + .relationship { padding-top: 28px; border-top: 1px solid transparent; }
 .childCard { gap: 20px; }
@@ -229,11 +208,11 @@
 .childAvatar { display: grid; place-items: center; flex: 0 0 70px; width: 70px; height: 70px; border-radius: 50%; color: var(--guardian-accent); font-size: 23px; font-weight: 500; overflow: hidden; }
 .childAvatar img, .partnerAvatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .childPrivacy { margin: 0; color: var(--guardian-muted); font-size: 13px; line-height: 1.7; }
-.childViews { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 5px; border-radius: 22px; }
+.childViews { display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr); gap: 3px; padding: 3px; border-radius: 15px; background: color-mix(in srgb,var(--guardian-ink) 6%,transparent); }
 .childViews > button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; min-height: 87px; padding: 14px 18px; border: 1px solid transparent; border-radius: 17px; color: var(--guardian-muted); background: transparent; cursor: pointer; }
 .childViews > button[aria-pressed="true"] { color: var(--guardian-accent); background: var(--guardian-field); box-shadow: var(--app-glass-shadow,var(--guardian-card-shadow)); }
-.childViews > button > strong { color: var(--guardian-ink); font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.childViews > button > span { font-size: 12px; line-height: 1.5; }
+.childViews > button > strong { color: var(--guardian-ink); font-size: 13px; font-weight: 590; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.childViews > button > span { font-size: 13px; font-weight: 540; line-height: 1.5; }
 .childViews > button:disabled { cursor: default; }
 .childJobs { min-width: 0; }
 .childJobs > ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -257,7 +236,6 @@
 @media (max-width: 540px) {
     .familyMain { padding-top: 32px; gap: 22px; }
     .familyWorkspace { gap: 19px; }
-    .familySettings { padding: 9px 20px; }
     .relationships { gap: 18px; }
     .relationships > .relationship + .relationship { padding-top: 23px; }
     .childCard { gap: 18px; }
@@ -265,7 +243,6 @@
     .childHeading h2 { font-size: 22px; }
     .childAvatar { flex-basis: 62px; width: 62px; height: 62px; font-size: 21px; }
     .childViews > button { min-height: 82px; padding: 12px 14px; }
-    .childViews > button > strong { font-size: 26px; }
     .childJob { padding: 14px; }
     .childJobHeading { gap: 10px; }
     .childJobHeading h3 { font-size: 14px; }
@@ -282,7 +259,7 @@
 
 /* Family screens share the onboarding paper and blue, while the embedded
    payment, profile and verification panels keep their host's theme. */
-.theme.page {
+.theme.page, .theme.modalRoot {
     --guardian-ground: #fff;
     --guardian-ink: #101114;
     --guardian-muted: #565961;
@@ -293,9 +270,9 @@
     --guardian-card-shadow: 0 2px 6px #0e346005, 0 12px 32px #0e346007;
     --family-soft: #edf3ff;
     --family-input: #cdd2dc;
-    padding-top: max(14px,env(safe-area-inset-top));
 }
-:global(.dark) .theme.page {
+.theme.page { padding-top: max(14px,env(safe-area-inset-top)); }
+:global(.dark) .theme.page, :global(.dark) .theme.modalRoot {
     --guardian-ground: #000;
     --guardian-ink: #fafafa;
     --guardian-muted: #b1b2b8;
@@ -341,7 +318,7 @@
 .page .childAvatar { width: 54px; height: 54px; flex-basis: 54px; font-size: 18px; }
 .scope { margin: -2px 0 3px; color: var(--guardian-ink); }
 .page .field { font-weight: 570; gap: 6px; }
-.page .field input, .page .field select {
+.page .field input, .page .field select, .familyDialog .field input, .familyDialog .field select {
     min-height: 49px; padding: 11px 14px; border: 1px solid var(--family-input); border-radius: 14px;
     background-color: var(--guardian-field); font-size: 16px; font-weight: 420; box-shadow: 0 2px 3px #0e346005;
 }
@@ -351,7 +328,6 @@
 .page .consent { font-size: 14px; line-height: 1.5; padding: 3px 0; }
 .page .consent input { margin-top: 2px; }
 .page .fieldHint, .page .consentGroup .details { font-size: 13px; line-height: 1.52; }
-.page .consentGroup .details summary { color: var(--guardian-accent); font-weight: 550; }
 .page .consentGroup { gap: 5px; }
 .page .primary {
     min-height: 50px; background: #1645c9; color: white; font-size: 16px;
@@ -370,18 +346,16 @@
 .page .childHeading { gap: 14px; }
 .page .childHeading p { margin-top: 2px; }
 .page .childHeading h2 { font-size: 23px; font-weight: 620; }
-.page .childCard > .details > summary { font-size: 15px; font-weight: 525; }
-.page .childViews > button { min-height: 68px; padding: 10px 15px; }
-.page .childViews > button[aria-pressed="true"] { background: var(--family-soft); box-shadow: none; }
+.page .childViews > button { min-height: 42px; padding: 6px; flex-direction: row-reverse; gap: 7px; align-items: center; justify-content: center; border-radius: 12px; }
+.page .childViews > button[aria-pressed="true"] { background: var(--guardian-card); color: var(--guardian-ink); box-shadow: 0 1px 5px #0001; }
 .requests { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--guardian-rule); padding-top: 6px; }
-.requestTop, .requestMeta, .requestToggle { display: flex; gap: 9px; align-items: center; justify-content: space-between; }
-.requestTop h3, .requestToggle { font-size: 16px; font-weight: 590; letter-spacing: -.02em; }
-.requestTop > .quiet { width: 44px; margin-right: -8px; }
+.requestMeta, .requestToggle { display: flex; gap: 9px; align-items: center; justify-content: space-between; }
+.requestToggle { font-size: 16px; font-weight: 590; letter-spacing: -.02em; }
 .requestToggle { min-height: 44px; cursor: pointer; text-align: left; color: var(--guardian-accent); }
 .requestForm, .requestRow { display: grid; min-width: 0; grid-template-columns: minmax(0,1fr); gap: 8px; }
 .requestForm { gap: 14px; padding-bottom: 10px; }
 .pair { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px; }
-.requestRow { padding: 18px 20px; background: color-mix(in srgb,var(--family-soft) 64%,var(--guardian-card)); border-radius: 20px; color: var(--guardian-ink); }
+.requestRow { padding: 18px 20px; background: color-mix(in srgb,var(--guardian-accent) 6%,var(--guardian-card)); border-radius: 20px; color: var(--guardian-ink); }
 .requestMeta { color: var(--guardian-accent); font-size: 13px; }
 .requestMeta strong { font-weight: 590; }
 .requestRow h4 { font-size: 18px; letter-spacing: -.025em; font-weight: 610; line-height: 1.35; }
@@ -390,7 +364,6 @@
 .requestRow .actions .action { width: auto; min-height: 46px; padding-inline: 12px; font-size: 15px; }
 .requestRow > a.action { width: max-content; max-width: 100%; }
 .requestRow > .quiet { justify-self: start; color: var(--guardian-accent); }
-.requests .details article { margin: 8px 0; background: var(--guardian-ground); border: 1px solid var(--guardian-rule); }
 @media (max-width: 540px) {
     .page .brand { font-size: 20px; gap: 1px; }
     .page .brand img { width: 40px; }
@@ -410,7 +383,6 @@
     .requestRow { padding: 14px; }
     .page .childHeading h2 { font-size: 20px; }
     .scope { font-size: 14px; }
-    .page .childCard > .details > summary { min-height: 45px; }
 }
 @media (max-width: 370px) {
     .page .siteHeader { gap: 6px; margin-inline: -5px; }
@@ -423,4 +395,81 @@
     .pair { grid-template-columns: minmax(0, 1fr); }
     .requestRow .actions { align-items: stretch; flex-direction: column; }
 }
-@media (forced-colors: active) { .page .primary, .page .field input, .page .field select { border-color: ButtonText; } }
+@media (forced-colors: active) { .page .primary, .page .field input, .page .field select, .familyDialog .field input, .familyDialog .field select { border-color: ButtonText; } }
+/* Shared invitation, account and consent surfaces. */
+.familyDialog { width: min(100%, 446px); padding: 28px; background: var(--guardian-card); color: var(--guardian-ink); border: 1px solid var(--guardian-rule); }
+.familyDialog::before { display: none; }
+.familyDialog h2 { font-size: 25px; line-height: 1.2; font-weight: 640; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.familyDialog .close { top: 17px; right: 15px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.invite { margin-top: 15px; gap: 18px; }
+.inviteIntro, .familyWarning, .familyDialog .intro { font-size: 15px; line-height: 1.5; text-wrap: pretty; margin: 0; color: var(--guardian-muted); }
+.familyDialog .intro { margin-top: 16px; }
+.firstInvite h2 { font-weight: 625; font-size: 22px; }
+.familyWarning { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; padding: 13px 15px; border-radius: 16px; background: color-mix(in srgb,var(--guardian-ink) 4.5%,transparent); color: var(--guardian-ink); }
+.familyWarning svg { flex: none; margin-top: 2px; color: #b5391e; }
+.linkReady { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-weight: 590; color: var(--guardian-accent); font-size: 14px; }
+.linkReady time { margin-left: auto; font-size: 13px; color: var(--guardian-muted); font-weight: 425; font-variant-numeric: tabular-nums; }
+.inviteActions, .dialogChoices { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dialogChoices { margin-top: 22px; }
+.familyPrimary, .familySecondary, .dangerAction {
+    display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: 48px; max-width: 100%; padding: 10px 12px;
+    flex: 1 1 auto; font-size: 15px; font-weight: 565; line-height: 1.4; border-radius: 26px; cursor: pointer; transition: background-color .16s ease, transform .16s ease;
+}
+.familyPrimary { color: white; background: #1645c9; }
+.familySecondary { color: var(--guardian-ink); background: color-mix(in srgb,var(--guardian-ink) 6%,transparent); }
+.dangerAction { color: #b02020; }
+:global(.dark) .familyPrimary { color: #080808; background: #fafafa; }
+:global(.dark) :is(.familyWarning svg, .dangerAction) { color: #ff9988; }
+.familyPrimary:disabled, .familySecondary:disabled, .dangerAction:disabled { cursor: default; opacity: .6; }
+.familyDialog .fieldHint, .familyDialog .quiet { font-size: 14px; line-height: 1.55; }
+.familyDialog .requestForm { margin-top: 20px; padding-bottom: 0; }
+.accountProfile { display: grid; margin: 18px 0 10px; padding-bottom: 16px; border-bottom: 1px solid var(--guardian-rule); overflow-wrap: anywhere; }
+.accountProfile span { font-size: 14px; color: var(--guardian-muted); }
+.explainLink, .familyShortcut, .historyLink { display: inline-flex; align-items: center; gap: 7px; width: fit-content; min-height: 44px; font-size: 14px; line-height: 1.4; font-weight: 525; color: var(--guardian-accent); cursor: pointer; text-align: left; }
+.explainLink { margin: -4px 0 -7px 30px; }
+.familyTitle, .familyBar, .memberActions { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.familyTitle .familyShortcut { color: var(--guardian-ink); }
+.familyBar { justify-content: flex-start; column-gap: 24px; }
+.memberActions { border-top: 1px solid var(--guardian-rule); padding-top: 6px; margin-bottom: -8px; }
+.memberActions .familyShortcut, .historyLink { color: var(--guardian-muted); font-size: 13px; }
+.history { display: grid; margin-top: 22px; gap: 12px; }
+.jobsView:not([hidden]) { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 13px; }
+.jobsTitle { font-size: 17px; font-weight: 615; letter-spacing: -.02em; margin: 5px 0 -4px; }
+.requestToggle { justify-content: start; width: 100%; }
+.requestToggle svg:last-child { margin-left: auto; }
+.page .childJob { padding: 6px 1px; border-radius: 0; background: transparent; box-shadow: none; }
+.page .childJob + .childJob { border-top: 1px solid var(--guardian-rule); padding-top: 16px; }
+.page .childJobHeading h3 { font-size: 16px; font-weight: 605; }
+.page .childPartner { margin-top: 5px; }
+.page .childJobStatus { font-size: 12px; }
+.page .childViews > button > strong { color: inherit; }
+.page .main:has(.success) > .surface { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.page .main:has(.success) > .surface::before { display: none; }
+.page .success { gap: 10px; }
+.page .success > p:first-child { font-size: 17px; color: var(--guardian-ink); line-height: 1.5; }
+@media (hover:hover) {
+  .familyShortcut:hover, .historyLink:hover, .explainLink:hover { color: var(--guardian-accent); text-decoration: underline; text-underline-offset: 3px; }
+  .familyPrimary:hover:enabled, .familySecondary:hover:enabled { filter: brightness(.94); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .familyPrimary:active:enabled, .familySecondary:active:enabled { transform: scale(.98); }
+}
+@media (max-width:540px) {
+    .familyDialog { padding: 24px 20px; border-radius: 24px; }
+    .familyDialog .close { top: 15px; right: 12px; }
+    .familyDialog h2 { font-size: 23px; }
+    .familyWarning { padding: 12px; }
+    .page .familyMain { gap: 15px; }
+    .page .familyWorkspace { gap: 8px; }
+    .familyBar { gap: 0 12px; justify-content: space-between; }
+    .familyBar .familyShortcut { font-size: 13px; }
+    .memberActions { gap: 0 10px; }
+    .memberActions .familyShortcut { font-size: 13px; gap: 5px; }
+}
+@media (max-width:375px) {
+    .inviteActions, .dialogChoices { display: grid; grid-template-columns: 1fr; }
+    .linkReady time { flex-basis: 100%; margin-left: 22px; }
+    .memberActions { display: grid; }
+    .page .childViews > button { padding: 3px; gap: 4px; }
+    .page .childViews > button > span { font-size: 12px; }
+}
