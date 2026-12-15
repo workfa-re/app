@@ -10,7 +10,7 @@ import { signUpWithEmail, signInWithEmail } from "@/lib/authClient";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { useEmailResend } from "@/lib/hooks/useEmailResend";
 import { type OnboardingRole, type Profile } from "@/lib/types";
-import { safeInternalRedirectOr } from "@/lib/safe-redirect";
+import { appDestinationAfterLogin, safeInternalRedirectOr } from "@/lib/safe-redirect";
 import { readBrandStorage, writeBrandStorage, removeBrandStorage } from "@/lib/brand-storage";
 import { ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { LocationStep } from "./onboarding/LocationStep";
@@ -369,7 +369,7 @@ function OnboardingSession({
         clearOnboardingDraft();
         setCodeMessage("Code bestätigt. Du wirst weitergeleitet...");
         confirmationTransition.current = setTimeout(() => {
-          if (epoch === confirmationEpoch.current) window.location.href = safeRedirectTo;
+          if (epoch === confirmationEpoch.current) window.location.href = appDestinationAfterLogin(safeRedirectTo, window.location.hash);
         }, 1000); // Give user a moment to see success
         return true;
       }
@@ -516,7 +516,7 @@ function OnboardingSession({
       }
 
       clearOnboardingDraft();
-      window.location.href = safeRedirectTo;
+      window.location.href = appDestinationAfterLogin(safeRedirectTo, window.location.hash);
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err, "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es noch einmal."));
     } finally {
@@ -636,7 +636,7 @@ function OnboardingSession({
       }
 
       clearOnboardingDraft();
-      window.location.href = safeRedirectTo;
+      window.location.href = appDestinationAfterLogin(safeRedirectTo, window.location.hash);
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err, "Speichern fehlgeschlagen. Bitte versuche es erneut."));
     } finally {

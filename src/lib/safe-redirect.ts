@@ -37,3 +37,17 @@ export function getSafeInternalRedirect(value: unknown): string | null {
 export function safeInternalRedirectOr(value: unknown, fallback: string) {
   return getSafeInternalRedirect(value) ?? fallback;
 }
+
+// The browser keeps the fragment across the host and sign-in redirects. Only
+// carry known section links across the final client-side navigation. Never
+// include private receipt fragments in an Auth request or a return parameter.
+export function appDestinationAfterLogin(value: unknown, fragment: string) {
+  const destination = safeInternalRedirectOr(value, "/app-home");
+  if (!fragment || destination.includes("#")) return destination;
+  const path = destination.split("?")[0];
+  if ((path === "/app-home/profile" && fragment === "#linked-accounts-heading")
+    || (path === "/app-home/settings/payments" && fragment === "#payment-method-title")) {
+    return destination + fragment;
+  }
+  return destination;
+}

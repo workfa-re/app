@@ -49,6 +49,7 @@ describe("own profile overview and editing contract", () => {
     it("starts as a readable overview with inline edit entries and no editable fields or save action", () => {
         const html = renderProfile();
         expect(html).toContain('aria-labelledby="private-profile-heading"');
+        expect(html).toContain('id="linked-accounts-heading">Deine Familie');
         expect(text(html).match(/Anna Schneider/g)).toHaveLength(1);
         expect(text(html).match(/Mitglied seit April 2026/g)).toHaveLength(1);
         for (const removed of ["Dein Konto", "Vollständiger Name", "Land", "Deutschland", "Letzte Anmeldung", "Verfügbarkeit", seeker.availability_note]) {
