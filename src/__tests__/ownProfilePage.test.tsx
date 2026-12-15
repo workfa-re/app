@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
 const state = vi.hoisted(() => ({ requireProfile: vi.fn(), guardians: vi.fn(), wards: vi.fn(), access: vi.fn() }));
+vi.mock("@/lib/experts.server", () => ({ expertise: async () => ({ canSubmit:true,requests:[] }) }));
 vi.mock("@/lib/guardian/access-state.server", () => ({ getGuardianApplicationAccess: state.access }));
 vi.mock("@/lib/auth", () => ({ requireCompleteProfile: state.requireProfile }));
 vi.mock("@/app/actions/guardian", () => ({ getGuardians: state.guardians, getWards: state.wards }));

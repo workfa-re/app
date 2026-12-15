@@ -72,14 +72,13 @@ describe("job presentation", () => {
         const withPhoto = renderToStaticMarkup(<JobCard job={job} previewImageUrl="https://example.invalid/optional-job-photo.jpg" onSelect={() => {}} />);
         expect(withPhoto).toContain('src="https://example.invalid/optional-job-photo.jpg"');
         expect(withPhoto).toContain('aria-label="Foto zur Aufgabe · Gartenarbeit"');
-        expect(withPhoto).toContain('src="/illustrations/categories/garden-motion-poster-v1.webp"');
+        expect(withPhoto).toContain('src="/illustrations/categories/garden.svg"');
         expect(withPhoto).not.toContain("garden-motion-v1.webp");
         const withoutPhoto = renderToStaticMarkup(<JobCard job={job} onSelect={() => {}} />);
         expect(withoutPhoto).not.toContain("optional-job-photo.jpg");
         expect(withoutPhoto).toContain('aria-label="Hilfe im Garten ansehen"');
-        expect(withoutPhoto).toContain('media="(prefers-reduced-motion: no-preference)"');
-        expect(withoutPhoto).toContain('srcSet="/illustrations/categories/garden-motion-v1.webp"');
-        expect(withoutPhoto).toContain('src="/illustrations/categories/garden-motion-poster-v1.webp"');
+        expect(withoutPhoto).not.toContain('garden-motion-v1.webp');
+        expect(withoutPhoto).toContain('src="/illustrations/categories/garden.svg"');
     });
     it("does not reuse a provider portrait as the job illustration", () => {
         const html = renderToStaticMarkup(<JobCard job={{ ...job, creator: { ...job.creator!, avatar_url: "https://example.invalid/provider-portrait.jpg" } }} onSelect={() => {}} />);

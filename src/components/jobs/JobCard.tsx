@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Lock, MapPin, Repeat2 } from "lucide-react";
 import { timeAgo } from "@/lib/utils";
 import type { JobsListItem } from "@/lib/types/platform";
+import { ExpertBadge } from "@/components/experts/Tutoring";
 import { CategoryArtwork } from "./CategoryArtwork";
 import { warmJobsUI } from "@/lib/ui-warmup";
 import { formatJobCompensation, formatJobDistance } from "./job-presentation";
@@ -56,7 +57,8 @@ export const JobCard = memo(function JobCard({ job, isApplied, isLocked, hideSta
             <div className={styles.content}>
                 <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl ?? job.preview_image_url} className={styles.artwork} />
                 <div className={styles.main}>
-                    {(job.job_kind === "recurring" || providerStatus && statusLabel) && <div className={styles.topline}>
+                    {(job.category === "tutoring" || job.job_kind === "recurring" || providerStatus && statusLabel) && <div className={styles.topline}>
+                        {job.category === "tutoring" && <ExpertBadge scope={job}/>}
                         {job.job_kind === "recurring" && <span className={styles.kind}><Repeat2 size={13} strokeWidth={1.6} aria-hidden="true" /> Regelmäßig</span>}
                         {providerStatus && statusLabel && <span className={styles.category}>{statusLabel}</span>}
                     </div>}

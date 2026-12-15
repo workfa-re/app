@@ -7,7 +7,9 @@ import dynamic from "next/dynamic";
 import { ArrowRight, CalendarDays, Coins, Lock, MapPin, Repeat2, ShieldCheck, WalletCards, X } from "lucide-react";
 import { VerificationRequiredModal } from "@/components/auth/VerificationRequiredModal";
 import { UserProfileModal, type VisibleProfile } from "@/components/profile/UserProfileModal";
-import { JobApplicationModal } from "@/components/jobs/JobApplicationModal";
+import { ExpertBadge } from "@/components/experts/Tutoring";
+import { expertPath } from "@/lib/experts";
+import { JobApplicationPanel } from "@/components/jobs/JobApplicationModal";
 import type { JobsListItem } from "@/lib/types/platform";
 import type { GuardianStatus } from "@/lib/types";
 import { CategoryArtwork } from "./CategoryArtwork";
@@ -38,6 +40,7 @@ interface JobDetailModalProps {
 }
 
 export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, availableForApplication = true, guardianStatus, previewImageUrl, recipientGate }: JobDetailModalProps) {
+    const [submitting,setSubmitting] = useState(false);
     const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false);
     const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -54,6 +57,8 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
     useEffect(() => {
         setIsProfileModalOpen(false);
         setSelectedProfile(null);
+        setIsApplicationModalOpen(false);
+        setSubmitting(false);
     }, [isOpen, job?.id]);
 
     useEffect(() => {
@@ -63,6 +68,8 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
     }, [isOpen]);
 
     if (!job) return null;
+    const applying = isApplicationModalOpen && isAvailable;
+    const requiresExpert = job.category === "tutoring" && !job.expertEligible;
     const compensation = formatJobCompensation(job.wage_hourly, job.payment_type);
     const distance = formatJobDistance(job.distance_km);
     const isActiveApplication = ["submitted", "negotiating", "accepted"].includes(job.application_status || "");
@@ -83,16 +90,18 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
 
     return <>
         <Transition appear show={isOpen} as={Fragment} afterLeave={onClosed}>
-            <Dialog as="div" className={styles.root + " app-portal-surface relative z-50"} onClose={onClose}>
+            <Dialog as="div" className={styles.root + " app-portal-surface relative z-50"} onClose={() => { if (!submitting) { if (applying) setIsApplicationModalOpen(false); else onClose(); } }}>
                 <div className={styles.backdrop} />
                 <div className={styles.viewport}>
                     <Transition.Child as={Fragment} enter="transition-[opacity,transform] duration-220 motion-reduce:transition-none" enterFrom="opacity-0 translate-y-2 motion-reduce:translate-y-0" enterTo="opacity-100 translate-y-0" leave="transition-[opacity,transform] duration-150 motion-reduce:transition-none" leaveFrom="opacity-100 translate-y-0" leaveTo="opacity-0 translate-y-1 motion-reduce:translate-y-0">
-                        <Dialog.Panel className={styles.sheet}>
+                        <Dialog.Panel className={styles.sheet} data-applying={applying || undefined}>
+                            {applying ? <JobApplicationPanel onLoading={setSubmitting} onClose={() => setIsApplicationModalOpen(false)} jobTitle={job.title} jobId={job.id} canApply={canApply} guardianStatus={guardianStatus} recipientGate={recipientGate} /> : <>
                             <button type="button" className={styles.close} onClick={onClose} aria-label="Jobdetails schließen"><X size={21} aria-hidden="true" /></button>
                             <div className={styles.scroll}>
                                 <header className={styles.detailHeader} data-gallery={Boolean(job.photo_ids?.length) || undefined}>
                                     {!job.photo_ids?.length && <CategoryArtwork categoryId={job.category} previewImageUrl={previewImageUrl ?? job.preview_image_url} className={styles.detailArtwork} />}
                                     <div className={styles.detailHeading}>
+                                        {job.category === "tutoring" && <ExpertBadge scope={job}/>}
                                         <Dialog.Title as="h2" className={styles.title}>{job.title}</Dialog.Title>
                                     </div>
                                     <p className={styles.detailCompensation} data-missing={!compensation.amount || undefined}><span className={styles.amount}>{compensation.amount || "Vergütung offen"}</span>{compensation.amount && <span className={styles.unit}>{compensation.unit}</span>}</p>
@@ -135,8 +144,11 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
                                         <p>{isActiveApplication ? "Gespräch, Termin und nächste Schritte findest du unter „Nachrichten“." : "Den bisherigen Verlauf findest du im Archiv unter „Nachrichten“."}</p>
                                     </div>
                                     <Link href={conversationHref} className={styles.action} prefetch={false}>{isActiveApplication ? "Gespräch öffnen" : "Verlauf ansehen"}<ArrowRight size={18} aria-hidden="true" /></Link>
+                                </> : isAvailable && requiresExpert ? <>
+                                    <div className={styles.footerCopy}><strong>Expertenjob für Nachhilfe</strong><p>Für die Bewerbung brauchst du die Freigabe für dieses Fach und diese Klasse.</p></div>
+                                    <Link href={expertPath(job)} className={styles.action}>Zum Nachweis<ArrowRight size={18} aria-hidden="true" /></Link>
                                 </> : isAvailable ? <>
-                                    <div className={styles.paymentSummary}><span className={styles.paymentIcon}>{needsPayout ? <WalletCards size={21} strokeWidth={1.5} aria-hidden="true" /> : <Coins size={21} strokeWidth={1.5} aria-hidden="true" />}</span><div className={styles.footerCopy}><strong>{needsPayout ? "Bereit für deine Auszahlung" : "Für dich reserviert, sobald du dich bewirbst"}</strong><p>{needsPayout ? "Richte dein Auszahlkonto ein. Danach geht es hier weiter." : "Danach klärst du die Details direkt mit dem Anbieter."}</p></div></div>
+                                    <div className={styles.paymentSummary}><span className={styles.paymentIcon}>{needsPayout ? <WalletCards size={21} strokeWidth={1.5} aria-hidden="true" /> : <Coins size={21} strokeWidth={1.5} aria-hidden="true" />}</span><div className={styles.footerCopy}><strong>{needsPayout ? "Auszahlkonto fehlt" : "Deine Bewerbung reserviert den Job"}</strong><p>{needsPayout ? "Richte dein Auszahlkonto ein. Danach geht es hier weiter." : "Danach klärst du die Details direkt mit dem Anbieter."}</p></div></div>
                                     {needsPayout ? <Link href={getRecipientSettingsHref(job.id)} className={styles.action}>Auszahlkonto einrichten<ArrowRight size={18} aria-hidden="true" /></Link> :
                                         <button type="button" className={styles.action} onClick={() => { if (!canApply) setIsVerificationModalOpen(true); else { startPerfMark("job-apply-open"); setIsApplicationModalOpen(true); } }}>{!canApply ? <><Lock size={17} aria-hidden="true" />Elternfreigabe einholen</> : <>Jetzt bewerben<ArrowRight size={18} aria-hidden="true" /></>}</button>}
                                 </> : <>
@@ -144,12 +156,13 @@ export function JobDetailModal({ job, isOpen, onClose, onClosed, canApply, avail
                                     <Link href="/app-home/jobs" onClick={onClose} className={styles.action} prefetch={false}>Freie Jobs ansehen<ArrowRight size={18} aria-hidden="true" /></Link>
                                 </>}
                             </footer>
+                            </>}
                         </Dialog.Panel>
                     </Transition.Child>
                 </div>
             </Dialog>
         </Transition>
-        <JobApplicationModal isOpen={isApplicationModalOpen && isAvailable} onClose={() => setIsApplicationModalOpen(false)} jobTitle={job.title} jobId={job.id} canApply={canApply} guardianStatus={guardianStatus} recipientGate={recipientGate} />
+
         <VerificationRequiredModal isOpen={isVerificationModalOpen} onClose={() => setIsVerificationModalOpen(false)} guardianStatus={guardianStatus as GuardianStatus} />
         <UserProfileModal isOpen={isProfileModalOpen && isOpen} onClose={() => setIsProfileModalOpen(false)} profile={selectedProfile} isStaff={Boolean(job.creator?.is_staff)} />
     </>;

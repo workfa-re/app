@@ -834,6 +834,8 @@ export type Database = {
           preview_image_url: string | null
           address_reveal_policy: string | null
           category: string | null
+          tutor_subject: string | null
+          tutor_level: number | null
           completed_at: string | null
           continuity_preferred: boolean
           created_at: string
@@ -861,6 +863,8 @@ export type Database = {
         Insert: {
           address_reveal_policy?: string | null
           category?: string | null
+          tutor_subject?: string | null
+          tutor_level?: number | null
           completed_at?: string | null
           continuity_preferred?: boolean
           created_at?: string
@@ -888,6 +892,8 @@ export type Database = {
         Update: {
           address_reveal_policy?: string | null
           category?: string | null
+          tutor_subject?: string | null
+          tutor_level?: number | null
           completed_at?: string | null
           continuity_preferred?: boolean
           created_at?: string
@@ -1909,6 +1915,14 @@ export type Database = {
       }
       submit_job_application: {
         Args: { p_job_id: string; p_message: string }
+        Returns: Json
+      }
+      my_expertise: {
+        Args: { p_action: string; p_data?: Json }
+        Returns: Json
+      }
+      save_tutoring_job: {
+        Args: { p_fields: Json; p_subject: string; p_level: number; p_photos?: string[] }
         Returns: Json
       }
       update_owned_job_details: {

@@ -70,3 +70,31 @@
 }
 @media (prefers-reduced-transparency:reduce) { .surface { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--app-ground); } }
 @media (prefers-contrast:more) { .surface { border-color: var(--app-muted); } .numbers dt,.caption,.note { color: var(--app-ink); } }
+/* A compact account overview. The detailed ledger lives in payment settings. */
+.surface.compact {
+    position:relative;overflow:hidden;padding:18px clamp(20px,3vw,32px) 25px;border-radius:26px;
+    background:linear-gradient(108deg,#f6faff 0%,#ebf3ff 56%,#deebff);
+    border:1px solid #1855be10;box-shadow:inset 0 1px 0 #fff;
+}
+.compact .brandIcon,.compact .open {color:#1854c2;background:#ffffffa8;box-shadow:0 1px 3px #153d7810,inset 0 1px 0 #fff}
+.compact .numbers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:60%;gap:24px}
+.compact .numbers .primary {min-width:0;border:0;padding:0}
+.compact .numbers dt {font-size:14px;font-weight:470;color:#4b617c}
+.compact .numbers .primary dd {font-size:clamp(24px,3vw,38px);font-weight:600;letter-spacing:-.048em;line-height:1.28;margin-top:3px;overflow-wrap:anywhere}
+.compact .numbers .primary + .primary dd {color:#344768}
+.sketch {position:absolute;bottom:9px;right:5%;width:34%;max-width:340px;pointer-events:none;z-index:-1}
+:global(.dark) .surface.compact {background:#121212;border-color:#ffffff21;box-shadow:none}
+:global(.dark) .compact .numbers dt,:global(.dark) .compact .numbers .primary + .primary dd {color:#c6c8cf}
+:global(.dark) .compact :is(.brandIcon,.open){background:#ffffff0d;box-shadow:none;color:#a6caff}
+:global(.dark) .sketch {filter:brightness(1.45);opacity:.86}
+@media(max-width:760px){
+    .surface.compact{padding:14px 18px 20px;border-radius:22px}
+    .compact .heading {margin-bottom:13px}
+    .compact .numbers {max-width:none;gap:12px}
+    .compact .numbers dt {font-size:12px}
+    .compact .numbers .primary dd {font-size:clamp(22px,6.6vw,30px)}
+    .sketch{display:none}
+}
+@media(max-width:360px){.compact .numbers .primary dd{font-size:20px}}
+
+.compactNote {display:inline-flex;align-items:center;gap:7px;min-height:36px;margin-top:8px;color:var(--app-accent);font-weight:520;font-size:14px}

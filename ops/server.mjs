@@ -32,6 +32,7 @@ const commands = new Set([
   'resolved',
   'dismissed',
   'register',
+  'schedule',
   'approved',
   'rejected',
   'needs_info',

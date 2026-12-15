@@ -169,3 +169,26 @@
     .themeOption[data-active="true"], .navigationOption[data-active="true"] { border: 2px solid Highlight; }
     .navigationOption[data-active="true"] .navigationCheck { color: HighlightText; background: Highlight; }
 }
+/* The two preferences share one compact, keyboard-accessible control group. */
+.page .preferenceGrid {display:grid;grid-template-columns:1fr;gap:0;padding:0 24px;border-radius:24px;background:var(--settings-surface)}
+.preferenceGrid .group {display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,44%);gap:20px;align-items:center;padding:17px 0;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:0}
+.preferenceGrid .group+.group {border-top:1px solid var(--settings-rule)}
+.preferenceGrid .group::before,.preferenceGrid .group::after,.preferenceGrid .navigationOption::before,.preferenceGrid .navigationOption::after {display:none}
+.preferenceGrid .groupHeading {margin:0;align-items:center}
+.preferenceGrid .groupHeading h2 {font-size:16px;font-weight:560}
+.preferenceGrid .groupHeading p {margin:1px 0 0}
+.preferenceGrid .groupIcon {background:none;box-shadow:none;width:28px;flex-basis:28px;height:32px}
+.preferenceGrid .groupIcon::before,.preferenceGrid .groupIcon::after {display:none}
+.preferenceGrid .navigationChoices,.preferenceGrid .themeChoices {max-width:none;display:grid;gap:3px;padding:4px;border-radius:999px;background:var(--settings-ground);box-shadow:none;border:1px solid var(--settings-rule)}
+.preferenceGrid .navigationChoices {grid-template-columns:repeat(2,minmax(0,1fr))}
+.preferenceGrid :is(.themeOption,.navigationOption) {display:flex;align-items:center;justify-content:center;min-height:40px;padding:7px;gap:6px;border-radius:999px;background:none;border:0;color:var(--settings-muted);box-shadow:none;backdrop-filter:none}
+.preferenceGrid .navigationOption>:first-child,.preferenceGrid .optionDescription,.preferenceGrid .navigationCheck {display:none}
+.preferenceGrid :is(.themeOption,.navigationOption)[data-active="true"] {background:var(--settings-accent-soft);color:var(--settings-accent);box-shadow:none}
+@media(max-width:740px){
+ .page .preferenceGrid{padding:0 16px}
+ .preferenceGrid .group {grid-template-columns:1fr;gap:9px;padding:15px 0}
+ .preferenceGrid .groupHeading {gap:6px}
+ .preferenceGrid .groupHeading p {display:none}
+ .preferenceGrid .optionLabel{font-size:13px}
+ .preferenceGrid :is(.themeOption,.navigationOption){padding:6px 3px;min-height:42px}
+}

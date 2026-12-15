@@ -871,3 +871,5 @@ summary {
     transition: none !important;
   }
 }
+.evidence summary{cursor:pointer;color:var(--blue,#145ae5);font-weight:600;padding:12px 0}
+.evidence img{display:block;width:100%;height:auto;border-radius:12px}

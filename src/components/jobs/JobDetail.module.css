@@ -112,3 +112,11 @@
 .photoActions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding-top: .5rem; }
 .photoActions button { min-height: 44px; padding-inline: 12px; font: inherit; color: inherit; border: 1px solid #fff8; border-radius: 20px; background: transparent; }
 .photoActions button:disabled { opacity: .4; }
+.sheet[data-applying] {width:min(560px,100%);overflow-y:auto;overscroll-behavior:contain}
+.sheet .detailHeading {display:grid;gap:6px}
+.sheet .detailHeader{align-items:center}
+.sheet .title{font-weight:600;letter-spacing:-.04em}
+.sheet .description {line-height:1.65}
+.sheet .action {background:#1555d9;color:white;font-weight:550;box-shadow:none}
+.sheet .action:hover {background:#104bc6}
+@media(max-width:600px){.sheet .action{width:100%;min-height:48px}}

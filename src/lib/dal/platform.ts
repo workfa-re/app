@@ -181,11 +181,11 @@ async function fetchAppliedJobIds(
   return { ok: true, data: applied };
 }
 
-const JOB_CARD_COLUMNS = "id, title, description, posted_by, status, created_at, market_id, public_location_label, public_lat, public_lng, wage_hourly, payment_type, job_kind, recurrence_rule, continuity_preferred, category, address_reveal_policy, reach, preview_image_url, photo_ids" as const;
+const JOB_CARD_COLUMNS = "id, title, description, posted_by, status, created_at, market_id, public_location_label, public_lat, public_lng, wage_hourly, payment_type, job_kind, recurrence_rule, continuity_preferred, category, tutor_subject, tutor_level, address_reveal_policy, reach, preview_image_url, photo_ids" as const;
 type JobCardRow = Pick<Database["public"]["Tables"]["jobs"]["Row"],
   "id" | "title" | "description" | "posted_by" | "status" | "created_at" | "market_id" |
   "public_location_label" | "public_lat" | "public_lng" | "wage_hourly" | "payment_type" |
-  "job_kind" | "recurrence_rule" | "continuity_preferred" | "category" | "address_reveal_policy" | "reach" | "preview_image_url" | "photo_ids"
+  "job_kind" | "recurrence_rule" | "continuity_preferred" | "category" | "tutor_subject" | "tutor_level" | "address_reveal_policy" | "reach" | "preview_image_url" | "photo_ids"
 >;
 
 /** Map a raw DB row to the normalized `JobsListItem` shape. */
@@ -211,6 +211,8 @@ function toJobsListItem(row: JobCardRow): JobsListItem {
       : null,
     continuity_preferred: Boolean(row.continuity_preferred),
     category: row.category ?? "",
+    tutor_subject: row.tutor_subject,
+    tutor_level: row.tutor_level,
     address_reveal_policy: row.address_reveal_policy ?? "after_apply",
     reach: row.reach === "extended" ? "extended" : "internal_rheinbach",
     is_applied: false,
@@ -412,6 +414,8 @@ export type CreateJobInput = {
   wage_hourly: number;
   status: Database["public"]["Enums"]["job_status"];
   category: string;
+  tutor_subject?: string;
+  tutor_level?: number;
   payment_type: string;
   address_reveal_policy?: string | null;
   public_location_label?: string;
@@ -473,7 +477,9 @@ export async function createJob(params: {
     p_private_lng: params.privateDetails?.private_lng ?? null,
     p_notes: params.privateDetails?.notes ?? null,
   };
-  const rpcRes = params.photos?.length
+  const rpcRes = params.job.category === "tutoring"
+    ? await supabase.rpc("save_tutoring_job", {p_fields: fields, p_subject: params.job.tutor_subject ?? "", p_level: params.job.tutor_level ?? 0, p_photos: params.photos ?? []})
+    : params.photos?.length
     ? await supabase.rpc("create_job_with_photos", { p_fields: fields, p_photos: params.photos })
     : await (supabase.rpc as any)("create_job_v2", fields);
 

@@ -4,8 +4,12 @@ import { createClient } from '@supabase/supabase-js'
 import { account } from '../access.mjs'
 
 const { API_URL: url, ANON_KEY: key, DB_URL: database } = process.env
-if (url !== 'http://127.0.0.1:57321' || new URL(database).host !== '127.0.0.1:57322')
-  throw Error('Run only against the isolated fixture on 57321/57322')
+if (
+  ![5732, 5832].some(
+    (port) => url === `http://127.0.0.1:${port}1` && new URL(database).host === `127.0.0.1:${port}2`,
+  )
+)
+  throw Error('Run only against the isolated fixture on the test ports')
 export const sql = (input) =>
   execFileSync('psql', [database, '-XAtq', '-v', 'ON_ERROR_STOP=1'], { input, encoding: 'utf8' }).trim()
 const gateway = randomBytes(32).toString('hex')

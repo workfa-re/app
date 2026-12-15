@@ -1,4 +1,5 @@
 "use client";
+import { TutorFields } from "@/components/experts/Tutoring";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ export function EditJobForm({ job, marketName, paymentRequired = false, resumePu
     const [error, setError] = useState<string | null>(null);
     const [paymentBlocked, setPaymentBlocked] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState(resumePublication && !paymentRequired && ["draft", "closed"].includes(job.status) ? "open" : job.status);
+    const [tutor, setTutor] = useState({subject:job.tutor_subject ?? "", level:String(job.tutor_level ?? "")});
     const [categoryId, setCategoryId] = useState(job.category || "");
     const [paymentType, setPaymentType] = useState<"hourly" | "fixed">(
         job.payment_type === "fixed" ? "fixed" : "hourly",
@@ -137,7 +139,8 @@ export function EditJobForm({ job, marketName, paymentRequired = false, resumePu
                 </div>
             </fieldset>
 
-            <div ref={titleRef} className="space-y-2 scroll-mt-8">
+            {categoryId === "tutoring" && <TutorFields value={tutor} onChange={setTutor}/>}
+                <div ref={titleRef} className="space-y-2 scroll-mt-8">
                 <label htmlFor="title" className={styles.label}>Titel *</label>
                 <input
                     type="text"

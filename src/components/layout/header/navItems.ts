@@ -1,4 +1,4 @@
-import { Briefcase, MessageSquare, Settings } from "lucide-react";
+import { House, MessageSquare, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Profile } from "@/lib/types";
 
@@ -14,8 +14,8 @@ export function getAppNavItems(profile: Profile | null): AppNavItem[] {
 
     return [
         {
-            label: isProvider ? "Meine Jobs" : "Jobs finden",
-            icon: Briefcase,
+            label: "Start",
+            icon: House,
             href: isProvider ? "/app-home/offers" : "/app-home/jobs",
             activePattern: isProvider ? /^\/app-home\/offers/ : /^\/app-home\/jobs/,
         },

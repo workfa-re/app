@@ -62,8 +62,8 @@ html.dark:has(.app-shell), .dark body:has(.app-shell) { background: #090909; }
 .app-brand-link { position: relative; display: inline-flex; align-items: center; gap: 12px; max-width: 100%; color: var(--app-ink); text-decoration: none; border-radius: 999px; }
 .app-shell .app-logo-orb { display: grid; width: var(--app-header-control-size, 52px); height: var(--app-header-control-size, 52px); flex: 0 0 var(--app-header-control-size, 52px); place-items: center; }
 .app-logo-orb img { display: block; width: 32px; height: 20px; object-fit: contain; }
-.app-logo-orb img { filter: brightness(0); }
-.dark .app-logo-orb img { filter: brightness(0) invert(1); }
+.app-logo-orb img { filter: brightness(0) saturate(100%) invert(27%) sepia(88%) saturate(2866%) hue-rotate(213deg) brightness(93%); }
+.dark .app-logo-orb img { filter: brightness(0) saturate(100%) invert(67%) sepia(83%) saturate(935%) hue-rotate(190deg); }
 .app-brand-name { font-size: 24px; font-weight: 600; line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; }
 .app-brand-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; min-width: 0; font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif; }
 /* The city is the local signature of the wordmark, not a separate control. */
@@ -213,4 +213,11 @@ html.dark:has(.app-shell), .dark body:has(.app-shell) { background: #090909; }
   .app-shell :is(.app-nav-link, .jobs-tab-panel, .app-mobile-dock-active) { animation: none; transition: none; }
   .app-shell .jobs-tab-panel[data-enter="true"] { animation: none; }
   .app-shell .app-glass-control::after { transition: none; opacity: 0; }
+}
+.app-shell .jobs-discovery-toolbar .jobs-home-heading h1,
+.app-shell .jobs-results .jobs-section-heading {
+  font-size:clamp(24px, 2.4vw, 32px);
+  font-weight:590;
+  line-height:1.25;
+  letter-spacing:-.04em;
 }

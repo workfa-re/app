@@ -266,8 +266,9 @@ export function JobsList({
 
     return (
         <>
+            {overview}
             <div className="jobs-home-toolbar jobs-discovery-toolbar">
-                <div className="jobs-home-heading"><h1>Jobs finden</h1></div>
+                <div className="jobs-home-heading"><h1>Lokale Angebote</h1></div>
                 <button type="button" className="jobs-toolbar-filter app-glass-control ml-auto" onClick={openFilters}
                     data-active={showFilterPanel || hasChanges} aria-haspopup="dialog" aria-expanded={showFilterPanel}
                     aria-controls={showFilterPanel ? "job-filter-panel" : undefined}
@@ -280,11 +281,10 @@ export function JobsList({
                 </button>
             </div>
 
-            {overview}
 
             <section ref={resultsRef} className="jobs-results" aria-label="Jobangebote" aria-busy={isUpdating} tabIndex={-1}>
                 <div className="space-y-12">
-                    <JobsListSection title="Lokale Angebote" colorClass="text-current" jobs={filteredLocalJobs}
+                    <JobsListSection title="" colorClass="text-current" jobs={filteredLocalJobs}
                         emptyMsg={<EmptyState icon={Briefcase} title="Keine Jobs in deiner Nähe"
                             message={hasChanges ? "Passe deine Filter an, um weitere Jobs zu sehen." : "Sobald neue Jobs verfügbar sind, findest du sie hier."} />}
                         isWhiteTitle canApply={canApply} hideStatusLabel onSelect={handleJobSelect} />

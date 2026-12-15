@@ -1,3 +1,5 @@
+import { expertise } from "@/lib/experts.server";
+import { allows } from "@/lib/experts";
 import { redirect } from "next/navigation";
 import { fetchJobs, fetchCandidateApplicationLinks, fetchJobDiscoveryCandidates } from "@/lib/dal/platform";
 import { JobsList } from "@/components/jobs/JobsList";
@@ -122,6 +124,10 @@ export default async function JobsPage({
         && job.status === "open"
     ));
 
+    if (allActiveJobs.some(job => job.category === "tutoring")) {
+        const { requests } = await expertise();
+        for (const job of allActiveJobs) if (job.category === "tutoring") job.expertEligible = allows(job, requests);
+    }
     const localActiveJobs = allActiveJobs.filter(job => job.market_id === profile.market_id);
     const extendedActiveJobs = allActiveJobs.filter(job => job.market_id !== profile.market_id && job.reach === 'extended');
 

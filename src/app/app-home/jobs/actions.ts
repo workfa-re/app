@@ -40,6 +40,7 @@ export async function applyToJob(formData: FormData | string): Promise<Applicati
     const guardianConsentRequired: ApplicationResult = { code: "GUARDIAN_CONSENT_REQUIRED", error: "Deine Elternfreigabe fehlt noch. Dein Elternteil kann die Zustimmung im Familienbereich bestätigen." };
 
     if (error) {
+        if (error.message?.includes("EXPERT_REQUIRED")) return { error: "Für diesen Job brauchst du eine gültige Freigabe für Fach und Klasse. Prüfe deinen Expertenbereich im Profil." };
         if (error.code === "42501" && error.message === "GUARDIAN_CONSENT_REQUIRED") return guardianConsentRequired;
         if (error.message?.includes("RECIPIENT_SETUP_REQUIRED")) return { code: "RECIPIENT_SETUP_REQUIRED", error: "Hinterlege zuerst dein Auszahlkonto. Danach kannst du dich auf diesen Job bewerben.", paymentHref: getRecipientSettingsHref(jobId) };
         console.error("Atomic application RPC failed:", error.code ?? "unknown");

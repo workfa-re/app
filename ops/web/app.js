@@ -1,7 +1,24 @@
 const root = document.querySelector('#app')
 const sheet = document.querySelector('dialog')
 const notice = document.querySelector('#notice')
-const subjects = { math: 'Mathematik', german: 'Deutsch', english: 'Englisch' }
+const subjects = {
+  math: 'Mathematik',
+  german: 'Deutsch',
+  english: 'Englisch',
+  french: 'Französisch',
+  spanish: 'Spanisch',
+  latin: 'Latein',
+  biology: 'Biologie',
+  chemistry: 'Chemie',
+  physics: 'Physik',
+  informatics: 'Informatik',
+  history: 'Geschichte',
+  geography: 'Erdkunde',
+  politics: 'Politik',
+  economics: 'Wirtschaft',
+  music: 'Musik',
+  art: 'Kunst',
+}
 const reasons = {
   safety: 'Sicherheit',
   fraud: 'Betrugsverdacht',
@@ -37,6 +54,9 @@ const events = {
   takeover: 'Übernommen',
   reopen: 'Erneut geöffnet',
   register: 'Antrag erfasst',
+  schedule: 'Termin eingetragen',
+  resubmit: 'Neuer Nachweis',
+  withdraw: 'Antrag zurückgezogen',
 }
 const errors = {
   expired: 'Deine Sitzung ist abgelaufen. Melde dich erneut an.',
@@ -672,6 +692,27 @@ function expertInfo(item) {
     'block',
     heading(item.label || 'Antragsteller'),
     p(item.email, 'copy'),
+    item.method === 'call' && p('Fachgespräch · bis Klasse ' + item.requested),
+    item.callAt && p('Termin am ' + date(item.callAt)),
+    item.callUrl &&
+      el('a', { href: item.callUrl, target: '_blank', rel: 'noopener noreferrer' }, 'In Teams teilnehmen'),
+    item.method === 'certificate' &&
+      !item.taken &&
+      item.status === 'open' &&
+      p('Zeugnis nach Übernahme einsehbar.'),
+    item.image &&
+      el(
+        'details',
+        { class: 'evidence' },
+        el('summary', {}, 'Zeugnis ansehen'),
+        el('img', { alt: 'Eingereichter Zeugnisausschnitt', src: 'data:image/jpeg;base64,' + item.image }),
+      ),
+    item.method === 'certificate' &&
+      item.mine &&
+      item.status === 'reviewing' &&
+      !item.image &&
+      p('Kein aktueller Nachweis. Bitte ein neues Zeugnis anfordern.'),
+    item.feedback && p('Rückmeldung im Profil · ' + item.feedback),
     item.until
       ? p(
           'Bis Klasse ' +
@@ -705,29 +746,66 @@ function actions(item) {
   const override = isAdmin() && !item.mine && item.status === 'reviewing'
   const reopen = isAdmin() && ['resolved', 'dismissed', 'rejected', 'approved'].includes(item.status)
   if (!owner && !reopen && !override) return errorArea()
+  const interview = item.method === 'call'
   const options = reports()
     ? { resolved: 'Als geklärt abschließen', dismissed: 'Als unbegründet schließen' }
     : {
-        ...(item.eligible ? { approved: 'Antrag genehmigen' } : {}),
+        ...(interview ? { schedule: item.callAt ? 'Termin ändern' : 'Gespräch vereinbaren' } : {}),
+        ...(item.eligible &&
+        (!interview || (item.callAt && Date.parse(item.callAt) <= Date.now())) &&
+        (item.method !== 'certificate' || item.image)
+          ? { approved: 'Antrag genehmigen' }
+          : {}),
         needs_info: 'Rückfrage vermerken',
         rejected: 'Antrag ablehnen',
       }
   const selection = choose('decision', options, 'Entscheidung wählen')
-  const proof = el(
+  const appointment = el(
     'fieldset',
     { hidden: true, disabled: true },
-    field('Klasse im Zeugnis', input('schoolYear', { type: 'number', min: 2, max: 13 })),
-    field('Fachnote', choose('grade', { 1: '1', 2: '2' }, 'Note wählen')),
-    field('Ausstellungsdatum', input('proofDate', { type: 'date' })),
-    el(
-      'label',
-      { class: 'checkbox' },
-      input('checked', { type: 'checkbox' }),
-      'Ich habe Identität, Fach, Note und Datum am Nachweis geprüft.',
+    field('Termin in deiner Ortszeit', input('callAt', { type: 'datetime-local' })),
+    field(
+      'Teams-Link',
+      input('callUrl', { type: 'url', maxlength: 1800, placeholder: 'https://teams.microsoft.com/…' }),
     ),
-    p('Freigabe bis zur vorherigen Klassenstufe, ein Jahr ab Ausstellungsdatum.'),
+    p('Termin und Link sind im Profil der anfragenden Person sichtbar.'),
   )
+  const feedback = el('textarea', {
+    name: 'feedback',
+    maxlength: 400,
+    rows: 2,
+    placeholder: 'Was fehlt oder wie geht es weiter?',
+  })
+  const proof = interview
+    ? el(
+        'fieldset',
+        { hidden: true, disabled: true },
+        field('Freigabe bis Klasse', input('level', { type: 'number', min: 1, max: item.requested })),
+        el(
+          'label',
+          { class: 'checkbox' },
+          input('checked', { type: 'checkbox' }),
+          'Ich habe Identität und Fachwissen im Gespräch geprüft.',
+        ),
+        p('Ein Jahr ab dem Gespräch gültig.'),
+      )
+    : el(
+        'fieldset',
+        { hidden: true, disabled: true },
+        field('Klasse im Zeugnis', input('schoolYear', { type: 'number', min: 2, max: 13 })),
+        field('Fachnote', choose('grade', { 1: '1', 2: '2' }, 'Note wählen')),
+        field('Ausstellungsdatum', input('proofDate', { type: 'date' })),
+        el(
+          'label',
+          { class: 'checkbox' },
+          input('checked', { type: 'checkbox' }),
+          'Ich habe Identität, Fach, Note und Datum am Nachweis geprüft.',
+        ),
+        p('Freigabe bis zur vorherigen Klassenstufe, ein Jahr ab Ausstellungsdatum.'),
+      )
   selection.onchange = () => {
+    feedback.required = item.method !== 'manual' && selection.value === 'needs_info'
+    appointment.hidden = appointment.disabled = selection.value !== 'schedule'
     proof.hidden = proof.disabled = selection.value !== 'approved'
   }
   const saveLabel = reopen ? 'Erneut öffnen' : override ? 'Bearbeitung übernehmen' : 'Entscheidung speichern'
@@ -739,10 +817,13 @@ function actions(item) {
         change(reopen ? 'reopen' : override ? 'takeover' : decision, {
           ...rest,
           note,
+          ...(rest.callAt ? { callAt: new Date(rest.callAt).toISOString() } : {}),
           checked: rest.checked === 'on',
         }),
       owner && selection,
       owner && proof,
+      owner && interview && appointment,
+      owner && !reports() && field('Rückmeldung im Profil', feedback),
       field(
         'Interne Begründung',
         el('textarea', {
@@ -758,7 +839,7 @@ function actions(item) {
         p(
           reports()
             ? 'Der Abschluss ändert nur den Meldestatus.'
-            : 'Die Entscheidung bleibt intern. Rückfragen bitte separat klären.',
+            : 'Nur die Rückmeldung und der Status erscheinen im Profil. Die Begründung bleibt intern.',
         ),
       errorArea(),
       submit(saveLabel),
