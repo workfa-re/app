@@ -8,9 +8,10 @@ import { fixtures, newAccount, sql, otp } from './local.mjs'
 const { PW, WK } = process.env
 const playwright = createRequire(import.meta.url)(PW)
 let redirectOnce = false
+let issuedAt
 const team = teamServer({
   origin: 'https://127.0.0.1:57330',
-  verifyEdge: async () => 'local-test',
+  verifyEdge: async () => ({ subject: 'local-test', issuedAt: (issuedAt ??= Date.now()) }),
   newAccount,
 })
 const tls = createServer(
@@ -48,14 +49,22 @@ const shot = async (label) => {
 }
 const btn = (name) => page.getByRole('button', { name, exact: true })
 const field = (name) => page.locator('[name="' + name + '"]')
-const click = (name) => btn(name).click()
+const click = (name) =>
+  page.locator('body:not([aria-busy])').getByRole('button', { name, exact: true }).click()
 const wait = (name) => page.getByRole('heading', { name, exact: true }).waitFor()
 const mobile = async (width = 390) => {
   await page.setViewportSize({ width, height: 844 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
 }
 const desktop = () => page.setViewportSize({ width: 1366, height: 862 })
-async function signIn(who) {
+async function enterPurpose() {
+  await wait('Zugriff begründen')
+  assert.equal(await page.locator('.row').count(), 0)
+  await field('purpose').fill('Offene Meldungen prüfen')
+  await click('Dashboard öffnen')
+  await wait('Meldungen')
+}
+async function signIn(who, repeat = false) {
   await field('email').fill(who.email)
   await field('password').fill(who.password)
   await click('Weiter')
@@ -66,6 +75,7 @@ async function signIn(who) {
   assert.ok(before?.secure && before.httpOnly && before.sameSite === 'Strict')
   await field('code').fill(otp(secret))
   await click('Anmelden')
+  if (repeat) await enterPurpose()
   await wait('Meldungen')
   assert.notEqual(before.value, (await context.cookies()).find((c) => c.name.includes('jb-team')).value)
 }
@@ -79,6 +89,23 @@ try {
   await signIn(admin)
   await wait('Keine offenen Meldungen')
   await shot('empty')
+  // Same setup as a staff account reporting another staff member in the web app.
+  await report(admin, worker, 'other', 'person', 'Nicht im Beleg anzeigen')
+  const receipt = page.getByRole('button', { name: /Von dir gemeldet.*Eingegangen/ })
+  await receipt.waitFor({ timeout: 21000 })
+  assert.equal(await page.locator('.row').count(), 1)
+  await shot('receipt-list')
+  await mobile(320)
+  await shot('receipt-mobile')
+  await receipt.click()
+  await wait('Deine Meldung')
+  assert.equal(await btn('Prüfung beginnen').count(), 0)
+  assert.equal(await page.getByText('Nicht im Beleg anzeigen').count(), 0)
+  await shot('receipt-detail')
+  await click('Schließen')
+  await desktop()
+  await report(learner, admin, 'other', 'message', 'Vertraulicher Vorgang')
+  console.log('PASS Own report appeared automatically, read-only receipt and mobile layout')
   for (const [reason, scope, title] of [
     ['safety', 'message', 'Einkaufshilfe am Samstag'],
     ['spam', 'conversation', 'Hilfe im Garten'],
@@ -92,8 +119,32 @@ try {
       insert into ops_private.work(kind,item,assigned,revision) values ('reports','${id}','${worker.id}',1)`)
   }
   await click('Aktualisieren')
-  await page.locator('.row').first().waitFor()
+  await page.locator('body:not([aria-busy]) .row').nth(5).waitFor()
+  assert.equal(await page.locator('.row').count(), 6)
+  assert.equal(await page.getByText(/Vertraulicher Vorgang/).count(), 0)
   await shot('inbox')
+  await page.reload()
+  await wait('Zugriff begründen')
+  assert.equal(await page.locator('.row').count(), 0)
+  await shot('purpose')
+  await mobile(320)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await shot('purpose-mobile')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await field('purpose').fill('       ')
+  await click('Dashboard öffnen')
+  await page.getByText('Beschreibe deine Aufgabe in 5 bis 240 Zeichen.').waitFor()
+  await enterPurpose()
+  await page.locator('.row').first().waitFor()
+  const second = await context.newPage()
+  await second.goto('https://127.0.0.1:57330/')
+  await second.getByRole('heading', { name: 'Zugriff begründen' }).waitFor({ timeout: 5000 })
+  assert.equal(await second.locator('.row').count(), 0)
+  await second.close()
+  await page.bringToFront()
+  await click('Aktualisieren')
+  await page.locator('body:not([aria-busy]) .row').first().waitFor()
+  console.log('PASS Fresh Access session, required purpose on reload and new tab, first tab remains usable')
   await mobile(320)
   await mobile()
   await shot('mobile')
@@ -101,7 +152,7 @@ try {
   await shot('dark')
   await page.emulateMedia({ colorScheme: 'light' })
   await desktop()
-  await page.locator('.row').first().click()
+  await page.locator('body:not([aria-busy]) .row').first().click()
   await click('Prüfung beginnen')
   await field('decision').waitFor()
   await shot('detail')
@@ -131,18 +182,22 @@ try {
   await click('Abmelden')
   await wait('Teamzugang')
   await mobile()
-  await signIn(worker)
+  await signIn(worker, true)
   await page.locator('.row').first().waitFor()
   assert.equal(await btn('Expertenanträge').count(), 0)
+  assert.equal(await page.getByText(/Nicht im Beleg anzeigen/).count(), 0)
+  assert.equal(await receipt.count(), 0)
+  assert.equal(await page.getByText(/Vertraulicher Vorgang/).count(), 1)
   redirectOnce = true
   await click('Aktualisieren')
   await wait('Teamzugang erneuern')
   assert.equal(await page.locator('.row').count(), 0)
   assert.equal(await field('password').count(), 0)
+  issuedAt = Date.now()
   await click('Über Microsoft anmelden')
   await wait('Meldungen')
   console.log('PASS Access redirect clears the inbox and returns via the team entry point')
-  await click('Abmelden')
+  await btn('Abmelden').click()
   await wait('Teamzugang')
   console.log(
     'PASS Authenticator, cookie rotation, mobile, desktop, reports, decision, experts, archive, moderator, logout',

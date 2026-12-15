@@ -12,6 +12,10 @@ const analyst = await person('Luisa Wolf', 'analyst')
 const ticket = await report(normal, job)
 const thread = await report(normal, job, 'spam', 'conversation')
 const other = await report(admin, job)
+const betweenStaff = await report(admin, moderator, 'fraud', 'person')
+const againstAdmin = await report(normal, admin, 'other', 'message')
+await report(admin, job, 'spam', 'conversation')
+await report(admin, job, 'harassment', 'message')
 for (const who of [normal, analyst]) {
   const ordinary = newAccount()
   await assert.rejects(ordinary.login(who.email, who.password), /denied/)
@@ -38,6 +42,55 @@ const r = { kind: 'reports', id: ticket }
 const e = { kind: 'experts' }
 await assert.rejects(b.rpc('list', e), /denied/)
 await assert.rejects(a.rpc('detail', { ...r, id: other }), /denied/)
+const personal = (await a.rpc('list', r)).items.filter((item) => item.receipt)
+assert.equal(personal.length, 4)
+for (const receipt of personal) {
+  assert.deepEqual(Object.keys(receipt).sort(), ['created_at', 'reason', 'receipt', 'status', 'target'])
+  assert.equal(receipt.status, 'received')
+}
+assert.ok(personal.some((item) => item.target === 'user' && item.reason === 'fraud'))
+assert.ok(personal.some((item) => item.target === 'message'))
+assert.ok(personal.some((item) => item.target === 'conversation'))
+assert.equal(
+  (await a.rpc('list', { ...r, filter: 'mine' })).items.some((item) => item.receipt),
+  false,
+)
+assert.equal(
+  (await a.rpc('list', r)).items.some((item) => item.id === againstAdmin),
+  false,
+)
+assert.equal(
+  (await b.rpc('list', r)).items.some((item) => item.id === betweenStaff || item.receipt),
+  false,
+)
+assert.equal((await b.rpc('detail', { ...r, id: againstAdmin })).target, 'message')
+for (const action of ['detail', 'claim', 'takeover', 'resolved', 'dismissed', 'reopen']) {
+  for (const [client, id] of [
+    [a, betweenStaff],
+    [b, betweenStaff],
+    [a, againstAdmin],
+  ]) {
+    await assert.rejects(
+      client.rpc(action, { ...r, id, revision: 0, status: 'open', note: 'Unzulässige Bearbeitung' }),
+      /denied/,
+    )
+  }
+}
+await b.rpc('claim', { ...r, id: other, revision: 0, status: 'open' })
+await b.rpc('dismissed', {
+  ...r,
+  id: other,
+  revision: 1,
+  status: 'reviewing',
+  note: 'Nur für die Moderation',
+})
+const archived = (await a.rpc('list', { ...r, filter: 'closed' })).items.find((item) => item.receipt)
+assert.equal(archived.status, 'completed')
+assert.deepEqual(Object.keys(archived).sort(), ['created_at', 'reason', 'receipt', 'status', 'target'])
+assert.equal((await a.rpc('list', r)).items.filter((item) => item.receipt).length, 3)
+console.log(
+  'PASS Reporter receipts for person, message and conversation, confidential archive, no self-review or target disclosure',
+)
 assert.ok((await a.rpc('list', r)).items.some((t) => t.id === ticket))
 assert.match((await b.rpc('detail', r)).content, /Treffpunkt/)
 assert.equal((await a.rpc('detail', { ...r, id: thread })).total, 1)

@@ -525,6 +525,7 @@ code {
   background: currentColor;
   border-radius: 50%;
 }
+.received,
 .open {
   color: var(--blue);
 }
@@ -532,6 +533,7 @@ code {
 .needs_info {
   color: var(--warn);
 }
+.completed,
 .approved,
 .resolved {
   color: var(--green);

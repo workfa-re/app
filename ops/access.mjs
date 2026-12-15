@@ -15,26 +15,49 @@ export function cloudflare(
   audience,
   keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer)),
 ) {
+  // Record only fixed categories. Never log the token, claims, request or person.
+  function deny(reason) {
+    const failure = new Failure(403, 'access')
+    failure.reason = reason
+    throw failure
+  }
   return async (token) => {
-    if (!token) throw new Failure(403, 'access')
+    if (!token) deny('missing')
+    let payload
     try {
-      const { payload } = await jwtVerify(token, keys, {
+      const verified = await jwtVerify(token, keys, {
         issuer,
         audience,
         algorithms: ['RS256'],
         requiredClaims: ['exp', 'iat', 'sub', 'email'],
       })
-      if (
-        payload.type !== 'app' ||
-        !payload.sub ||
-        typeof payload.email !== 'string' ||
-        !/^[^@\s]+@jobbridge\.team$/i.test(payload.email)
-      )
-        throw new Error()
-      return payload.sub
-    } catch {
-      throw new Failure(403, 'access')
+      payload = verified.payload
+    } catch (error) {
+      const field = ['iss', 'aud', 'exp', 'iat', 'nbf', 'sub', 'email'].includes(error.claim)
+        ? error.claim
+        : null
+      const type = [
+        'ERR_JWKS_NO_MATCHING_KEY',
+        'ERR_JWKS_TIMEOUT',
+        'ERR_JWS_SIGNATURE_VERIFICATION_FAILED',
+        'ERR_JWT_EXPIRED',
+        'ERR_JWS_INVALID',
+        'ERR_JWT_INVALID',
+        'ERR_JOSE_ALG_NOT_ALLOWED',
+        'ERR_JOSE_GENERIC',
+      ].includes(error.code)
+        ? error.code
+        : 'verification'
+      deny(field || type)
     }
+    if (payload.type !== 'app') deny('application')
+    if (typeof payload.sub !== 'string' || !payload.sub) deny('subject')
+    if (
+      typeof payload.email !== 'string' ||
+      !/^[^@\s]+@(?:jobbridge\.team|jobbrid\.ge)$/i.test(payload.email)
+    )
+      deny('domain')
+    return { subject: payload.sub, issuedAt: payload.iat * 1000 }
   }
 }
 

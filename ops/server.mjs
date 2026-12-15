@@ -6,6 +6,7 @@ import { Failure, account, cloudflare } from './access.mjs'
 const prefix = '/'
 const cookie = '__Host-jb-team'
 const minute = 60000
+const randomId = () => randomBytes(32).toString('base64url')
 const assets = new Map(
   Object.entries({
     'index.html': 'text/html; charset=utf-8',
@@ -77,8 +78,10 @@ async function bodyOf(req) {
 
 export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
   const host = new URL(origin).host
+  const startedAt = now()
   const sessions = new Map(),
-    buckets = new Map()
+    buckets = new Map(),
+    firstPages = new Map()
   function remove(id) {
     const s = sessions.get(id)
     sessions.delete(id)
@@ -95,6 +98,7 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
   const clean = setInterval(() => {
     for (const [id, s] of sessions) if (expired(s)) remove(id)
     for (const [k, b] of buckets) if (b.end <= now()) buckets.delete(k)
+    for (const [key, page] of firstPages) if (page.until <= now()) firstPages.delete(key)
   }, 30000).unref()
   const server = createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {
     for (const [k, v] of Object.entries(headers)) res.setHeader(k, v)
@@ -111,7 +115,7 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
       if (req.url === '/healthz' && req.method === 'GET' && req.socket.remoteAddress === '127.0.0.1')
         return json(200, { ok: true })
       if (req.headers.host !== host) throw new Failure(403, 'access')
-      const edge = await verifyEdge(req.headers['cf-access-jwt-assertion'])
+      const { subject: edge, issuedAt } = await verifyEdge(req.headers['cf-access-jwt-assertion'])
       const path = req.url.split('?')[0]
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (path === '/admin' || path === '/admin/') {
@@ -145,6 +149,43 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
       if (s) {
         s.busy = locked = true
       }
+      // Access asks once per application session. Its signed issuance time is not a
+      // claim about the text. Credit only the first page of a new Admin session.
+      // A restart, older assertion or unknown page requires an in-app purpose.
+      const accessKey = edge + ':' + issuedAt
+      let page = req.headers['x-team-page']
+      if (
+        action === 'state' &&
+        !page &&
+        issuedAt >= startedAt &&
+        issuedAt <= now() &&
+        now() - issuedAt < 2 * minute &&
+        !firstPages.has(accessKey)
+      ) {
+        page = randomId()
+        firstPages.set(accessKey, { page, until: now() + 10 * minute })
+        res.setHeader('X-Team-Page', page)
+      }
+      const authorizedPage = () => s.pages.has(page) && s.pages.get(page).issuedAt === issuedAt
+      function grantPage(user, purpose) {
+        if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
+        // Never log the text, put it in a cookie, or pass it to the case APIs.
+        if (s.pages.size >= 16) s.pages.delete(s.pages.keys().next().value)
+        const key = randomId()
+        s.pages.set(key, { issuedAt, purpose })
+        res.setHeader('X-Team-Page', key)
+        return json(200, { step: 'ready', user })
+      }
+      function enter(user) {
+        if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
+        if (authorizedPage()) return json(200, { step: 'ready', user })
+        const first = firstPages.get(accessKey)
+        if (page && first?.page === page && now() < first.until) {
+          first.page = null
+          return grantPage(user, null)
+        }
+        return json(200, { step: 'purpose' })
+      }
       if (action === 'logout') {
         remove(id)
         setCookie(res)
@@ -169,7 +210,7 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
           if (err.message === 'denied') throw new Failure(401, 'login')
           throw err
         }
-        id = randomBytes(32).toString('base64url')
+        id = randomId()
         sessions.set(id, s)
         setCookie(res, id)
         return json(200, { step: s.step })
@@ -179,7 +220,7 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
         throw new Failure(401, 'expired')
       }
       if (action === 'state') {
-        if (s.step === 'ready') return json(200, { step: 'ready', user: await s.api.rpc('access') })
+        if (s.step === 'ready') return enter(await s.api.rpc('access'))
         if (s.step === 'enrolling') {
           remove(id)
           setCookie(res)
@@ -202,14 +243,22 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
         const user = await s.api.verify(data.code)
         if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
         sessions.delete(id)
-        id = randomBytes(32).toString('base64url')
+        id = randomId()
         s.step = 'ready'
+        s.pages = new Map()
         s.touched = now()
         sessions.set(id, s)
         setCookie(res, id)
-        return json(200, { step: 'ready', user })
+        return enter(user)
       }
       if (s.step !== 'ready') throw new Failure(403, 'denied')
+      if (action === 'purpose') {
+        const purpose = typeof data.purpose === 'string' ? data.purpose.trim().replace(/\s+/gu, ' ') : ''
+        if (purpose.length < 5 || purpose.length > 240 || !/\p{L}/u.test(purpose) || /\p{C}/u.test(purpose))
+          throw new Failure(422, 'purpose')
+        return grantPage(await s.api.rpc('access'), purpose)
+      }
+      if (!authorizedPage()) throw new Failure(403, 'page')
       if (!commands.has(action)) throw new Failure(400, 'invalid')
       if (action === 'register') limit('intake:' + edge, 30, 10 * minute)
       const reply = await s.api.rpc(action, data)
@@ -221,6 +270,21 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
       if (['expired', 'denied'].includes(error.message)) {
         remove(id)
         setCookie(res)
+      }
+      if (error.message === 'access') {
+        if (error.reason && error.reason !== 'missing') console.warn('access rejected', error.reason)
+        if (req.method === 'GET' && req.url?.split('?')[0] === '/') {
+          if (error.reason === 'missing') console.warn('access rejected', 'missing')
+          const nonce = randomBytes(16).toString('base64')
+          res.setHeader(
+            'Content-Security-Policy',
+            `default-src 'none'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+          )
+          res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' })
+          return res.end(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zugang prüfen · JobBridge</title>
+          <style nonce="${nonce}">:root{color-scheme:light dark}body{margin:0 auto;max-width:390px;padding:15vh 6vw;font:16px/1.5 system-ui}h1{font-size:32px;line-height:1.15;letter-spacing:-.04em}p{opacity:.8}a{display:inline-block;text-decoration:none;padding:12px 22px;background:#1748cb;color:white;border-radius:48px;margin-top:8px}</style>
+          </head><body><strong>JobBridge Team</strong><h1>Zugang prüfen</h1><p>Wir konnten deinen Microsoft-Zugang nicht bestätigen. Verwende dein JobBridge-Firmenkonto und versuche es erneut.</p><a href="/">Erneut versuchen</a></body></html>`)
+        }
       }
       if (error.status >= 500) console.error('team request unavailable', error.message)
       json(error.status, { error: error.message })

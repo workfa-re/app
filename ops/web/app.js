@@ -20,6 +20,8 @@ const targets = {
   school: 'Nachhilfe',
 }
 const states = {
+  received: 'Eingegangen',
+  completed: 'Abgeschlossen',
   open: 'Neu',
   reviewing: 'In Prüfung',
   needs_info: 'Rückfrage',
@@ -51,6 +53,7 @@ const errors = {
   duplicate: 'Für dieses Fach liegt bereits ein laufender oder gültiger Antrag vor.',
   changed: 'Der Vorgang wurde inzwischen geändert. Öffne ihn erneut.',
   busy: 'Ein anderer Vorgang läuft noch. Bitte versuche es gleich erneut.',
+  purpose: 'Beschreibe deine Aufgabe in 5 bis 240 Zeichen.',
 }
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
@@ -65,11 +68,14 @@ const paths = {
   shield: 'M12 2c3 2 6 3 8 3v6q0 7-8 11-8-4-8-11V5c2 0 5-1 8-3Zm-3 10 2 2 4-4',
   lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',
 }
-let user,
+// Only this document holds its admission. A new tab or reload starts without it.
+let pageKey,
+  user,
   kind = 'reports',
   filter = 'active',
   page = 0,
   busy = false,
+  logoutRequested = false,
   clearTimer,
   timeout,
   updated
@@ -169,7 +175,7 @@ function arm(ms) {
 async function api(action, data = {}) {
   const response = await fetch('./api', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(pageKey && { 'X-Team-Page': pageKey }) },
     body: JSON.stringify({ action, ...data }),
     redirect: 'manual',
     signal: AbortSignal.timeout(20000),
@@ -182,12 +188,16 @@ async function api(action, data = {}) {
     throw Error('access')
   const result = await response.json()
   if (!response.ok) throw Error(result.error || 'unavailable')
+  pageKey = response.headers.get('X-Team-Page') ?? pageKey
   const left = response.headers.get('X-Team-Remaining')
   if (left !== null) arm(Number(left))
   return result
 }
 async function run(fn) {
-  if (busy) return
+  if (busy) {
+    if (fn === logout) logoutRequested = true
+    return
+  }
   busy = true
   document.body.setAttribute('aria-busy', 'true')
   const error = (sheet.open ? sheet : root).querySelector('.error')
@@ -196,7 +206,10 @@ async function run(fn) {
     await fn()
   } catch (err) {
     const code = err.message
-    if (['denied', 'expired', 'access'].includes(code)) login(code)
+    if (code === 'page') {
+      login()
+      location.reload()
+    } else if (['denied', 'expired', 'access'].includes(code)) login(code)
     else if (code === 'changed') {
       sheet.close()
       toast(errors.changed)
@@ -216,10 +229,15 @@ async function run(fn) {
   } finally {
     busy = false
     document.body.removeAttribute('aria-busy')
+    if (logoutRequested) {
+      logoutRequested = false
+      await run(logout)
+    }
   }
 }
 async function logout() {
   await api('logout')
+  pageKey = undefined
   login()
 }
 function welcome(title, intro, ...content) {
@@ -280,6 +298,31 @@ function login(error) {
 }
 async function route(state) {
   if (state.step === 'login') return login()
+  if (state.step === 'purpose')
+    return welcome(
+      'Zugriff begründen',
+      'Wofür öffnest du JobBridge Admin?',
+      form(
+        async (data) => route(await api('purpose', data)),
+        field(
+          'Deine Aufgabe',
+          el('textarea', {
+            name: 'purpose',
+            placeholder: 'Zum Beispiel offene Meldungen prüfen',
+            rows: 3,
+            required: true,
+            minlength: 5,
+            maxlength: 240,
+            autocomplete: 'off',
+            'aria-describedby': 'purpose-hint',
+          }),
+        ),
+        el('small', { id: 'purpose-hint' }, 'Bitte keine Namen oder Kontaktdaten angeben.'),
+        errorArea(),
+        submit('Dashboard öffnen', true),
+      ),
+      button('plain', 'Abmelden', logout, 'Abmelden'),
+    )
   if (state.step === 'ready') {
     user = state.user
     return show('reports')
@@ -379,21 +422,43 @@ async function show(next) {
   )
   await list()
 }
-const filters = { active: 'Offen', mine: 'Meine', closed: 'Archiv' }
+const filters = { active: 'Offen', mine: 'Mir zugeteilt', closed: 'Archiv' }
 function row(item) {
+  const reason = reasons[item.reason] || targets[item.target] || 'Meldung'
+  const description = item.receipt
+    ? ['Von dir gemeldet', targets[item.target]].filter(Boolean).join(' · ')
+    : [targets[item.target], item.label].filter(Boolean).join(' · ')
   return button(
     'row',
-    [reasons[item.reason], item.label, states[item.status]].filter(Boolean).join(' · '),
-    () => openCase(item.id),
-    box(
-      'subject',
-      el('strong', {}, reasons[item.reason] || 'Meldung'),
-      el('small', {}, [targets[item.target], item.label].filter(Boolean).join(' · ')),
-    ),
+    [reason, description, states[item.status]].filter(Boolean).join(' · '),
+    () => (item.receipt ? receipt(item) : openCase(item.id)),
+    box('subject', el('strong', {}, reason), el('small', {}, description)),
     badge(item),
-    el('span', { class: 'owner' }, item.mine ? 'Du' : item.owner || '–'),
+    el('span', { class: 'owner' }, item.receipt ? 'Nur Ansicht' : item.mine ? 'Du' : item.owner || '–'),
     el('time', {}, date(item.created_at)),
     icon('next'),
+  )
+}
+function receipt(item) {
+  const closed = item.status === 'completed'
+  panel(
+    'Deine Meldung',
+    box(
+      'summary',
+      badge(item),
+      el('time', { datetime: item.created_at }, date(item.created_at)),
+      el('h3', {}, reasons[item.reason] || 'Meldung'),
+      p(targets[item.target] || 'Meldung'),
+    ),
+    box(
+      'block',
+      heading(closed ? 'Prüfung abgeschlossen' : 'Wie geht es weiter?'),
+      p(
+        closed
+          ? 'Das Team hat deine Meldung bearbeitet. Die Entscheidung bleibt intern.'
+          : 'Deine Meldung liegt dem Team vor. Nur unbeteiligte Teammitglieder können sie prüfen und abschließen.',
+      ),
+    ),
   )
 }
 async function list(background = false) {
@@ -427,7 +492,15 @@ async function list(background = false) {
       el('span', {}, result[id]),
     ),
   )
-  const reload = button('circle', 'Aktualisieren', () => list(), icon('refresh'))
+  const reload = button(
+    'circle',
+    'Aktualisieren',
+    async () => {
+      await list()
+      toast(reports() ? 'Meldungen aktualisiert' : 'Anträge aktualisiert')
+    },
+    icon('refresh'),
+  )
   const total = result[filter]
   const empty =
     filter === 'mine'
@@ -723,8 +796,8 @@ async function openCase(id) {
       ),
   )
 }
-function refresh() {
-  if (!user || document.hidden || busy || Date.now() - updated <= 25000) return
+function refresh(returned = false) {
+  if (!user || document.hidden || busy || (!returned && Date.now() - updated < 8000)) return
   if (!sheet.open) return run(() => list(true))
   run(async () => {
     const state = await api('state')
@@ -738,9 +811,9 @@ sheet.addEventListener('close', () => {
 sheet.addEventListener('cancel', (e) => {
   if (busy) e.preventDefault()
 })
-document.addEventListener('visibilitychange', refresh)
+document.addEventListener('visibilitychange', () => refresh(true))
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-setInterval(refresh, 30000)
+setInterval(refresh, 10000)
 run(async () => route(await api('state')))
