@@ -65,7 +65,7 @@ function ProfileLinks({ profile, expertData, guardians = [], wards = [], guardia
     const familyRow = <>
         <span className={styles.familyIcon}><Users size={24} strokeWidth={1.65} aria-hidden="true" /></span>
         <span>
-            <strong>Deine Familie</strong>
+            <strong id="linked-accounts-heading">Deine Familie</strong>
             {familyStatus && <span>{familyStatus}</span>}
             {[...guardians, ...wards].map(person => <span className={styles.relative} key={person.id}>
                 {person.full_name || "Verknüpftes Konto"}
