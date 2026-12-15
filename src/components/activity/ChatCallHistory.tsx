@@ -1,4 +1,5 @@
 "use client";
+import { APP_ORIGIN } from "@/lib/app-origin";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video } from "lucide-react";
@@ -22,7 +23,8 @@ export type CallEvent = {
 const meetingLink = /^Zum Anruf beitreten\n(https:\/\/(?:my\.jobbridge\.app|app\.workfa\.re|app\.jobbridge\.app)\/app-home\/meeting\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i;
 
 export function meetingInvitation(text: string) {
-    return meetingLink.exec(text)?.[1];
+    const url = meetingLink.exec(text)?.[1];
+    return url ? APP_ORIGIN + new URL(url).pathname : undefined;
 }
 
 export function useCallHistory(thread: string, owner?: string | null) {

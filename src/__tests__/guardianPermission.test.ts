@@ -51,7 +51,7 @@ describe("accountless email-confirmed guardian permission", () => {
         mock.rpc.mockImplementation(async name => ({ data: name === "get_guardian_permission_readiness" ? ready : { ok: true, parentEmail: "verified-parent@example.invalid", reused: false }, error: null }));
         expect(await submitPermission(input)).toEqual({ ok: true, receipt, receiptSent: true });
         expect(mock.rpc.mock.calls[1]).toEqual(["submit_guardian_permission", { p_token: token, p_challenge: challengeId, p_code_hash: sha(`${challengeId}:12345678`), p_name: "Paula Beispiel", p_relationship: "mother", p_accepted: true, p_adult_confirmed: true, p_version: GUARDIAN_DECLARATION_VERSION, p_receipt_hash: sha(receipt) }]);
-        expect(mock.receipt).toHaveBeenCalledWith("verified-parent@example.invalid", `https://app.workfa.re/guardian/permission#receipt=${receipt}`);
+        expect(mock.receipt).toHaveBeenCalledWith("verified-parent@example.invalid", `https://my.jobbridge.app/guardian/permission#receipt=${receipt}`);
     });
     it("never reports a false rollback when confirmation mail fails after the database commit", async () => {
         mock.rpc.mockImplementation(async name => ({ data: name === "get_guardian_permission_readiness" ? ready : { ok: true, parentEmail: "verified-parent@example.invalid", reused: false }, error: null }));

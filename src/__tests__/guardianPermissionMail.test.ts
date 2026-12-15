@@ -37,8 +37,9 @@ describe("private guardian SMTP adapter", () => {
         const receiptUrl="https://app.workfa.re/guardian/permission#receipt=private-receipt";
         await sendGuardianLinkedReceipt("parent@example.invalid","Anna",receiptUrl,"https://app.workfa.re/guardian/access");
         const mail=mock.send.mock.calls[0][0];
-        expect(mail.to).toBe("parent@example.invalid");expect(mail.text).toContain("Elternfreigabe für Anna");expect(mail.text).toContain(receiptUrl);
-        expect(mail.text).toContain("jederzeit widerrufen");expect(mail.text).toContain("Behalte deinen persönlichen Link für dich.");expect(mail.text).toContain("https://app.workfa.re/guardian/access");
+        expect(mail.to).toBe("parent@example.invalid");expect(mail.text).toContain("Elternfreigabe für Anna");expect(mail.text).toContain("https://my.jobbridge.app/guardian/permission#receipt=private-receipt");
+        expect(mail.text).toContain("jederzeit widerrufen");expect(mail.text).toContain("Behalte deinen persönlichen Link für dich.");expect(mail.text).toContain("https://my.jobbridge.app/guardian/access");
+        for (const body of [mail.html, mail.text]) expect(body).not.toContain("app.workfa.re");
         expect(mail.text).not.toContain("kein Konto angelegt");expect(mail.text).toContain("gilt nicht für Buchungen oder Zahlungen");
         expect(mail.headers).toEqual({"X-Mailgun-Track":"no","X-Mailgun-Track-Clicks":"no","X-Mailgun-Track-Opens":"no"});expect(mock.close).toHaveBeenCalledOnce();
     });

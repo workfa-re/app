@@ -39,6 +39,14 @@ Publish the subject and HTML separately in Supabase Auth under Email Templates.
 Reload the saved version and compare it with the generated files. Deploying
 the web app leaves the dashboard settings unchanged.
 
+## App links
+
+Use `https://my.jobbridge.app` for the production Supabase Site URL, Auth
+callbacks, and all app links in HTML and plain text. Keep the Supabase
+verification placeholders, which include the one-time token and redirect.
+For compatibility with previously issued links see the
+[domain migration notes](../../docs/operations/jobbridge-domain.md).
+
 ## Family notifications
 
 The application and the Auth generator use the same HTML layout in

@@ -1,3 +1,4 @@
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import "server-only";
 import type Stripe from "stripe";
 import { createHash } from "node:crypto";
@@ -295,7 +296,7 @@ export function createRecipientStripeAdapter(environment: PaymentsEnvironment = 
         ...nativeGuardian,
         async createHostedOnboarding(userId: string, accountRef: string, urls: { refreshUrl: string; returnUrl: string }, operationId: string, guardianChildId?: string) {
             await retrieve(userId, accountRef);
-            const origin = requirePaymentRuntime(environment).origin;
+            const origin = canonicalAppOrigin(requirePaymentRuntime(environment).origin);
             for (const value of [urls.refreshUrl, urls.returnUrl]) {
                 const target = new URL(value);
                 if (target.origin !== origin || target.username || target.password || target.hash) reject();

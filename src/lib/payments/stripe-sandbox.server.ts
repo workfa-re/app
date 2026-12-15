@@ -1,4 +1,4 @@
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import "server-only";
 import Stripe from "stripe";
 import { z } from "zod";
@@ -104,7 +104,7 @@ export function createStripeSandboxAdapter(environment: PaymentsEnvironment = pr
             if (returnTo !== null && !sanitizePaymentReturnPath(returnTo)) throw new PaymentFlowError("invalid_return_path");
             const stripe = await sdk();
             await customerForSetup(stripe, customerId, userId);
-            const success = new URL(PAYMENT_SETTINGS_PATH, await appReturnOrigin(runtime.origin));
+            const success = new URL(PAYMENT_SETTINGS_PATH, canonicalAppOrigin(runtime.origin));
             success.searchParams.set("session_id", setupId);
             success.searchParams.set("setup", "success");
             if (returnTo) success.searchParams.set("returnTo", returnTo);
@@ -132,7 +132,7 @@ export function createStripeSandboxAdapter(environment: PaymentsEnvironment = pr
                 if (existing.id !== existingSessionId) reject();
                 return embeddedSession(existing, customerId, userId, setupId, mode);
             }
-            const returnUrl = new URL(PAYMENT_SETTINGS_PATH, await appReturnOrigin(runtime.origin));
+            const returnUrl = new URL(PAYMENT_SETTINGS_PATH, canonicalAppOrigin(runtime.origin));
             returnUrl.searchParams.set("session_id", setupId);
             const metadata = { workfare_pay_setup: setupId, workfare_pay_user: userId };
             const session = await stripe.checkout.sessions.create({

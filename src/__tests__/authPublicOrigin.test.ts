@@ -13,7 +13,7 @@ vi.mock("@supabase/ssr", () => ({ createServerClient: auth.create }));
 let cookies: CookieAdapter;
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.workfa.re");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://my.jobbridge.app");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fixture.invalid");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fixture-public-key");
   auth.create.mockImplementation((_url, _key, options: { cookies: CookieAdapter }) => {
@@ -31,7 +31,7 @@ function request(path: string, method = "GET") {
 describe("authentication redirects behind a reverse proxy", () => {
   it("returns missing codes to the configured public origin", async () => {
     const response = await GET(request("/auth/callback"));
-    expect(response.headers.get("location")).toBe("https://app.workfa.re/onboarding?error=auth_code_error");
+    expect(response.headers.get("location")).toBe("https://my.jobbridge.app/onboarding?error=auth_code_error");
     expect(auth.create).not.toHaveBeenCalled();
   });
   it("keeps the intended path, query and session cookies after a successful exchange", async () => {
@@ -42,17 +42,17 @@ describe("authentication redirects behind a reverse proxy", () => {
     });
     const response = await GET(request("/auth/callback?code=fixture&next=%2Fapp-home%3Ftab%3Djobs"));
     expect(auth.exchange).toHaveBeenCalledWith("fixture");
-    expect(response.headers.get("location")).toBe("https://app.workfa.re/app-home?tab=jobs&verified=true");
+    expect(response.headers.get("location")).toBe("https://my.jobbridge.app/app-home?tab=jobs&verified=true");
     expect(response.cookies.get("fixture-auth")).toMatchObject({ value: "renewed", secure: true, httpOnly: true });
   });
   it("retains protection against external next destinations", async () => {
     const response = await GET(request("/auth/callback?code=fixture&next=https%3A%2F%2Funtrusted.example"));
-    expect(response.headers.get("location")).toBe("https://app.workfa.re/onboarding?verified=true");
+    expect(response.headers.get("location")).toBe("https://my.jobbridge.app/onboarding?verified=true");
   });
   it("returns failed exchanges to the public origin", async () => {
     auth.exchange.mockResolvedValue({ error: new Error("Fixture invalid code") });
     const response = await GET(request("/auth/callback?code=fixture"));
-    expect(response.headers.get("location")).toBe("https://app.workfa.re/onboarding?error=auth_code_error");
+    expect(response.headers.get("location")).toBe("https://my.jobbridge.app/onboarding?error=auth_code_error");
   });
   it("uses the local request origin when no site URL is configured", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
@@ -63,7 +63,7 @@ describe("authentication redirects behind a reverse proxy", () => {
     auth.exchange.mockResolvedValue({ error: new Error("expired") });
     const response = await GET(request(`/auth/callback?code=fixture&next=${encodeURIComponent(next)}`));
     const location = new URL(response.headers.get("location")!);
-    expect(location.origin).toBe("https://app.workfa.re");
+    expect(location.origin).toBe("https://my.jobbridge.app");
     expect(location.searchParams.get("error")).toBe("auth_code_error");
     expect(location.searchParams.get("redirectTo")).toMatch(/^\/guardian\/access\?/);
   });
@@ -75,19 +75,18 @@ describe("authentication redirects behind a reverse proxy", () => {
     const response = await POST(request("/auth/logout", "POST"));
     expect(auth.signOut).toHaveBeenCalledOnce();
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("https://app.workfa.re/");
+    expect(response.headers.get("location")).toBe("https://my.jobbridge.app/");
     expect(response.cookies.get("fixture-auth")).toMatchObject({ value: "", maxAge: 0 });
   });
 });
 
-describe("parallel JobBridge app domains", () => {
+describe("auth exchanges already started before the domain change", () => {
   it.each(["my.jobbridge.app", "app.workfa.re"])("keeps the session on %s", async host => {
     const headers = { host, "x-forwarded-host": host, "x-forwarded-proto": "https" };
     const callback = await GET(new NextRequest("https://localhost:3000/auth/callback?code=fixture", { headers }));
     const logout = await POST(new NextRequest("https://localhost:3000/auth/logout", { method: "POST", headers }));
-    for (const response of [callback, logout]) {
-      expect(new URL(response.headers.get("location")!).origin).toBe("https://" + host);
-    }
+    expect(new URL(callback.headers.get("location")!).origin).toBe("https://" + host);
+    expect(logout.headers.get("location")).toBe("https://my.jobbridge.app/");
   });
   it("does not switch a preview to the live application", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.example");

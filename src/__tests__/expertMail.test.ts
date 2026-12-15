@@ -25,6 +25,8 @@ describe("Expert notifications", () => {
             expect(channel).toContain("Mathematik bis Klasse 9");
             expect(channel).toContain("12. Juli 2027");
             expect(channel).toContain("JobBridge");
+            expect(channel).toContain("https://my.jobbridge.app/?authMode=signin");
+            expect(channel).not.toMatch(/app\.(?:jobbridge\.app|workfa\.re)/);
             expect(channel).toContain("redirectTo=%2Fapp-home%2Fprofile%2Fexperts");
             expect(channel).not.toContain(mail.email);
         }

@@ -1,3 +1,4 @@
+import { canonicalAppOrigin } from "@/lib/app-origin";
 import { renderEmail } from "@/lib/mail-layout.mjs";
 import { familyPrice, familySubject, familyTime, type FamilyItem } from "./family-requests";
 
@@ -9,7 +10,7 @@ function escape(value: string) {
 function safeLink(value: string) {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid_link");
-    return escape(url.href);
+    return canonicalAppOrigin(url.origin) + url.pathname + url.search + url.hash;
 }
 
 type Letter = {
@@ -18,6 +19,8 @@ type Letter = {
 };
 
 function letter({ heading, subject, body, notice, code, action, url, personal }: Letter) {
+    if (url) url = safeLink(url);
+    if (personal) personal = safeLink(personal);
     const extra = "Freigabe ansehen oder widerrufen";
     return {
         subject,
@@ -26,8 +29,8 @@ function letter({ heading, subject, body, notice, code, action, url, personal }:
         html: renderEmail({
             subject: escape(subject), preview: escape(heading), heading: escape(heading),
             body: escape(body).replaceAll("\n", "<br>"), code: !!code, tokenValue: code && escape(code),
-            action: action && escape(action), href: url && safeLink(url),
-            notice: escape(notice) + (personal ? `<br><br><a class="action" style="color:#1645c9" href="${safeLink(personal)}">${extra}</a>` : ""),
+            action: action && escape(action), href: url && escape(url),
+            notice: escape(notice) + (personal ? `<br><br><a class="action" style="color:#1645c9" href="${escape(personal)}">${extra}</a>` : ""),
         }),
     };
 }

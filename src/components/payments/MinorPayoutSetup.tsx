@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -140,7 +141,7 @@ export function MinorPayoutSetupView({ context, guardianId, busy, onGuardianChan
 function ParentPayoutNextStep() {
     const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
     async function copy() {
-        try { await navigator.clipboard.writeText(new URL("/guardian/access", window.location.origin).href); setStatus("copied"); }
+        try { await navigator.clipboard.writeText(new URL("/guardian/access", canonicalAppOrigin(window.location.origin)).href); setStatus("copied"); }
         catch { setStatus("failed"); }
     }
     return <div className={bankStyles.parentStep}><p>Bitte dein Elternteil, im Familienbereich „JobBridge Pay ansehen“ zu öffnen und die noch erforderlichen Angaben zu ergänzen.</p><button type="button" className={`app-glass-control ${styles.action}`} onClick={() => void copy()}>{status === "copied" ? "Link kopiert" : "Link für deine Eltern kopieren"}</button>{status === "copied" && <span role="status">Du kannst den Link jetzt an dein Elternteil weitergeben.</span>}{status === "failed" && <p role="status">Der Link konnte nicht kopiert werden. <Link href="/guardian/access">Familienbereich öffnen</Link></p>}</div>;

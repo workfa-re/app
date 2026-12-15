@@ -8,7 +8,6 @@ const m = vi.hoisted(() => ({ user: vi.fn(), rpc: vi.fn(), send: vi.fn() }));
 vi.mock("@/lib/supabaseServer", () => ({ supabaseServer: async () => ({ auth: { getUser: m.user } }) }));
 vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdminClient: () => ({ rpc: m.rpc }) }));
 vi.mock("@/lib/guardian/permission-mail.server", () => ({ sendFamilyRequest: m.send }));
-vi.mock("@/lib/app-return-origin.server", () => ({ appReturnOrigin: async () => "https://my.jobbridge.app" }));
 const owner = "7bac9ed7-04b4-4a47-a05c-f97fb10a605a";
 const link = "a5806be0-74ee-4882-9fb0-d943d3aeb732";
 const mail = "adult@example.invalid";
@@ -21,6 +20,7 @@ const create = { action: "create", subject: "math", year: 9, cents: 1650 } as co
 describe("family permission boundary", () => {
     beforeEach(() => {
         vi.resetAllMocks();
+        vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.workfa.re");
         m.user.mockResolvedValue({ data: { user: { id: owner, email_confirmed_at: request.created } } });
         m.rpc.mockResolvedValue({ data: { items: [request], changed: request.id, child: true, recipient: mail } });
         m.send.mockResolvedValue(undefined);

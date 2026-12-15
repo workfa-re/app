@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -113,7 +114,7 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
     const [joined, setJoined] = useState(Boolean(activeKind));
     const [shared, setShared] = useState("");
     const linkPath = "/app-home/meeting/" + id;
-    const href = typeof window !== "undefined" ? new URL(linkPath, window.location.origin).href : linkPath;
+    const href = typeof window !== "undefined" ? new URL(linkPath, canonicalAppOrigin(window.location.origin)).href : linkPath;
     useEffect(() => {
         let alive = true;
         request<Meeting>(id, "resolve").then(data => { if (alive) setInfo(data); })

@@ -1,3 +1,4 @@
+import { APP_ORIGIN } from "@/lib/app-origin";
 import { renderEmail } from "@/lib/mail-layout.mjs";
 import { isSubject, subjects, type Subject } from "@/lib/experts";
 
@@ -38,7 +39,7 @@ export function expertLetter(m: ExpertMessage, sample = false) {
             : m.event === "approved"
               ? "Deine Auszeichnung ansehen"
               : "Zum Expertenbereich";
-    const url = "https://app.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts";
+    const url = `${APP_ORIGIN}/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts`;
     let heading: string, body: string;
     let award = "";
     let detail = "";

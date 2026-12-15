@@ -1,3 +1,4 @@
+import { canonicalAppOrigin } from "@/lib/app-origin";
 /** The server action may finish after a connection loss; a timeout is never success. */
 export async function guardianAction<T>(action: () => Promise<T>): Promise<T> {
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -14,7 +15,7 @@ export async function guardianAction<T>(action: () => Promise<T>): Promise<T> {
 }
 
 export function invitationLink(origin: string, token: string) {
-    const url = new URL("/guardian/access", origin);
+    const url = new URL("/guardian/access", canonicalAppOrigin(origin));
     url.searchParams.set("token", token);
     return url.toString();
 }

@@ -19,7 +19,7 @@ Die Robot-Firewall von `workfare-01` erlaubt in der bestehenden IPv4-UDP-Regel N
 
 ## JobBridge-Meetings auf jobbridge-01
 
-`jobbridge-meet.service` betreibt einen separaten LiveKit-Container (Version 1.13.11) im `dokploy-network`. HTTPS und WebSocket auf `/rtc` und `/rtc/*` laufen über die Traefik-Datei `/etc/dokploy/traefik/dynamic/jobbridge-meet.yml`. Die kanonische Signalisierungsadresse ist `wss://app.workfa.re`. Die autorisierte Webanwendung verwendet für die Raumverwaltung intern `http://jobbridge-meet:7880`. Die Medienkonfiguration bindet UDP 64223 an das Gateway-Interface `eth1`. Die Docker-Firewallregel trägt den Kommentar `jobbridge-meet-sfu`.
+`jobbridge-meet.service` betreibt einen separaten LiveKit-Container (Version 1.13.11) im `dokploy-network`. HTTPS und WebSocket auf `/rtc` und `/rtc/*` laufen über die Traefik-Datei `/etc/dokploy/traefik/dynamic/jobbridge-meet.yml`. Die Signalisierung neuer Gespräche läuft über `wss://my.jobbridge.app`. Die bisherige Route bleibt für bestehende Verbindungen und installierte App-Versionen direkt erreichbar. Die autorisierte Webanwendung verwendet für die Raumverwaltung intern `http://jobbridge-meet:7880`. Die Medienkonfiguration bindet UDP 64223 an das Gateway-Interface `eth1`. Die Docker-Firewallregel trägt den Kommentar `jobbridge-meet-sfu`.
 
 Für den Wiederanlauf auf dem Host:
 
@@ -31,7 +31,7 @@ sudo docker inspect jobbridge-meet --format '{{.State.Status}}'
 sudo iptables -vnL DOCKER-USER | grep jobbridge-meet-sfu
 ```
 
-Extern liefert `https://app.workfa.re/rtc/validate` ohne Teilnehmerberechtigung HTTP 401. Die Dienstdatei, die Traefik-Vorlage und die geschützte Konfiguration liegen unter `/etc/jobbridge-meet/`. Die Hauptanwendung bezieht die vier Werte `JOBBRIDGE_LIVEKIT_URL`, `JOBBRIDGE_LIVEKIT_API_URL`, `JOBBRIDGE_LIVEKIT_API_KEY` und `JOBBRIDGE_LIVEKIT_API_SECRET` aus Dokploy. Bei einer TURN-Schlüsselrotation auch die geschützte Meetingkonfiguration aktualisieren.
+Extern liefert `https://my.jobbridge.app/rtc/validate` ohne Teilnehmerberechtigung HTTP 401. Die Dienstdatei, die Traefik-Vorlage und die geschützte Konfiguration liegen unter `/etc/jobbridge-meet/`. Die Hauptanwendung bezieht die vier Werte `JOBBRIDGE_LIVEKIT_URL`, `JOBBRIDGE_LIVEKIT_API_URL`, `JOBBRIDGE_LIVEKIT_API_KEY` und `JOBBRIDGE_LIVEKIT_API_SECRET` aus Dokploy. Bei einer TURN-Schlüsselrotation auch die geschützte Meetingkonfiguration aktualisieren.
 
 Am 3. Dezember 2026 haben zwei synthetische Teilnehmer von außerhalb des Servers jeweils acht Sekunden lang gegenseitig Audio und Video dekodiert. Direkt kamen 73 und 73 Videoframes an, über erzwungenes JobBridge-TURN auf UDP 64160 waren es 80 und 81. Beide Testräume wurden anschließend gelöscht.
 

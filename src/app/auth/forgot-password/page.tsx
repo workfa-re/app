@@ -1,4 +1,5 @@
 "use client";
+import { canonicalAppOrigin } from "@/lib/app-origin";
 
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
@@ -22,7 +23,7 @@ export default function ForgotPasswordPage() {
 
         try {
             const returnTo = guardianReturnPath(new URLSearchParams(window.location.search).get("redirectTo"));
-            const callback = new URL("/auth/callback", window.location.origin);
+            const callback = new URL("/auth/callback", canonicalAppOrigin(window.location.origin));
             callback.searchParams.set("next", returnTo ? `/auth/update-password?redirectTo=${encodeURIComponent(returnTo)}` : "/auth/update-password");
             const { error } = await supabaseBrowser.auth.resetPasswordForEmail(email, {
                 redirectTo: callback.href,

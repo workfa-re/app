@@ -296,7 +296,7 @@ describe("live guardian KYC without identity substitution",()=>{
         setup();api.persons.mockResolvedValue({object:"list",data:[],has_more:false});
         await expect(createRecipientStripeAdapter(liveEnv).readPayoutOverview(user,accountRef)).rejects.toMatchObject({code:"guardian_kyc_required"});
         expect(api.balance).not.toHaveBeenCalled();
-        const urls={refreshUrl:"https://app.workfa.re/api/payments/guardian/recipients/hosted/refresh",returnUrl:`https://app.workfa.re/guardian/access?recipientHosted=returned&childId=${user}`};
+        const urls={refreshUrl:"https://my.jobbridge.app/api/payments/guardian/recipients/hosted/refresh",returnUrl:`https://my.jobbridge.app/guardian/access?recipientHosted=returned&childId=${user}`};
         await expect(createRecipientStripeAdapter(liveEnv).createHostedOnboarding(user,accountRef,urls,"operation",user)).resolves.toMatchObject({url:expect.stringContaining("connect.stripe.com/setup/")});
     });
     it("classifies an actual country/guardian API refusal without leaking its message or inventing another account",async()=>{
