@@ -129,7 +129,8 @@ const approval = {
 }
 for (const patch of [{ grade: 3 }, { checked: false }, { proofDate: '2020-05-01' }, { schoolYear: 14 }])
   await assert.rejects(a.rpc('approved', { ...approval, ...patch }), /invalid/)
-await a.rpc('needs_info', approval)
+await assert.rejects(a.rpc('needs_info', approval), /invalid/)
+await a.rpc('needs_info', { ...approval, feedback: 'Wurde das Zeugnis dieses Jahr ausgestellt?', note: '' })
 await a.rpc('claim', { ...e, id, revision: 2, status: 'needs_info' })
 await a.rpc('approved', { ...approval, revision: 3 })
 assert.equal((await a.rpc('detail', { ...e, id })).level, 9)
@@ -137,7 +138,11 @@ await a.rpc('reopen', { ...approval, revision: 4, status: 'approved' })
 const reopened = await a.rpc('detail', { ...e, id })
 assert.equal(reopened.history[1].highest_class, 9)
 assert.equal(reopened.level, null)
-await a.rpc('rejected', { ...approval, revision: 5 })
+await assert.rejects(
+  a.rpc('rejected', { ...approval, revision: 5, feedback: 'Nachweis fehlt.', note: '' }),
+  /invalid/,
+)
+await a.rpc('rejected', { ...approval, revision: 5, feedback: 'Nachweis fehlt.' })
 sql(`update public.profiles set account_type='job_provider' where id='${normal.id}'`)
 await assert.rejects(a.rpc('register', { ...req, subject: 'german' }), /ineligible/)
 console.log('PASS Age, proof, duplicate, different subjects, follow-up, grade / year limits')

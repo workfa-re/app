@@ -6,10 +6,11 @@ import { ArrowDownLeft, ArrowUpRight, Camera, CameraOff, Check, ChevronDown, Cop
 import { ConnectionState, Track } from "livekit-client";
 import { LiveKitRoom, RoomAudioRenderer, StartAudio, VideoTrack, isTrackReference, useConnectionState, useLocalParticipant, useParticipants, useTracks } from "@livekit/components-react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
+import { isSubject, subjects } from "@/lib/experts";
 import styles from "./MeetingRoom.module.css";
 
 type Member = { id: string; name: string; removable: boolean };
-type Meeting = { canManage: boolean; canInvite: boolean; members: Member[] };
+type Meeting = { expert?: boolean; subject?: string; canManage: boolean; canInvite: boolean; members: Member[] };
 type Access = { serverUrl: string; token: string };
 type Contact = { profile_id: string; full_name: string | null; company_name: string | null };
 type RoomProps = { id: string; deviceId?: string; activeKind?: "audio" | "video"; partner?: string; originalEnded?: boolean; onLeave?: () => Promise<void> };
@@ -159,7 +160,7 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
         try { await navigator.clipboard.writeText(href); setCopied(true); setManualCopy(false); }
         catch { setManualCopy(true); }
     }
-    const display = partner || info?.members.filter(m => !m.removable).map(m => m.name).join(" & ") || "JobBridge-Anruf";
+    const display = info?.expert && isSubject(info.subject) ? "Fachgespräch · " + subjects[info.subject] : partner || info?.members.filter(m => !m.removable).map(m => m.name).join(" & ") || "JobBridge-Anruf";
     const ready = Boolean(info) && !ended;
     const nativeAppleDevice = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -181,6 +182,7 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
                 onDisconnected={() => { if (!leaving.current) void leave(); }}
                 onError={() => setError("Die Geräteverbindung wurde unterbrochen. Prüfe deinen Zugriff auf Mikrofon und Kamera.")}>
                 <MediaStage originalEnded={originalEnded} partner={partner} leave={leave} menu={menu} setMenu={setMenu} onError={setError}>
+                    {info?.expert ? <small>Privates Fachgespräch mit dem JobBridge-Team</small> : <>
                     <button onClick={() => { setInvite(!invite); setShared(""); }} aria-expanded={invite}><Users/>Teilnehmer und Einladungen</button>
                     {invite && info && <div className={styles.people}>
                         <ul>{info.members.map(m => <li key={m.id}>{m.name}{info.canManage && m.removable && <button aria-label={m.name+" entfernen"} disabled={busy} onClick={() => void manage("revoke",m.id)}><X/></button>}</li>)}</ul>
@@ -192,7 +194,7 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
                     </div>}
                     <button onClick={async () => { if (typeof navigator.share === "function") { try { await navigator.share({title:"JobBridge-Anruf", url:href}); } catch (e) { if ((e as Error).name !== "AbortError") await copy(); } } else await copy(); }}>{copied ? <Check/> : <Share2/>}{copied ? "Link kopiert" : "Anruflink teilen"}</button>
                     {manualCopy && <label className={styles.linkField}><Copy/>Link<input readOnly value={href} onFocus={e => e.currentTarget.select()}/></label>}
-                    <a href={linkPath} target="_blank" rel="noopener noreferrer"><ExternalLink/>In neuem Tab öffnen</a>
+                    <a href={linkPath} target="_blank" rel="noopener noreferrer"><ExternalLink/>In neuem Tab öffnen</a></>}
                     {info?.canManage && (confirmEnd ? <div className={styles.confirm}><span>Für alle beenden?</span><button disabled={busy} onClick={() => void manage("close")}>Beenden</button><button onClick={() => setConfirmEnd(false)}>Abbrechen</button></div> :
                         <button onClick={() => setConfirmEnd(true)}><PhoneOff/>Für alle beenden</button>)}
                 </MediaStage>
@@ -200,10 +202,11 @@ export function MeetingRoom({ id, deviceId, activeKind, partner, originalEnded =
                 <div className={styles.entry}>
                     <div className={styles.portrait}><span><Phone/></span><strong>{ended ? "Anruf beendet" : ready ? display : error ? "Anruf nicht verfügbar" : "Anruf wird geöffnet …"}</strong></div>
                     {ready && !joined && <><p>Mikrofon und Kamera sind auf diesem Gerät zunächst aus.</p><button className={styles.join} onClick={() => setJoined(true)}><Phone/>Beitreten</button>
-                        {nativeAppleDevice && <a className={styles.back} href={"jobbridge://meeting/" + id}>In der JobBridge-App öffnen</a>}</>}
+                        {!info?.expert && nativeAppleDevice && <a className={styles.back} href={"jobbridge://meeting/" + id}>In der JobBridge-App öffnen</a>}</>}
                     {ready && joined && !error && <p role="status">Verbindung wird aufgebaut …</p>}
                     {error && !ended && <button className={styles.join} onClick={() => { setError(""); setRetry(retry+1); }}>Erneut versuchen</button>}
                     {activeKind && !ended ? <CallButton label="Auflegen" danger action={() => void leave()}><PhoneOff/></CallButton> :
+                        info?.expert ? <Link className={styles.back} href="/app-home/profile/experts">Zum Expertenbereich</Link> :
                         <Link className={styles.back} href="/app-home/activities">Zu den Chats</Link>}
                 </div>}
         </div>

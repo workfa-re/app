@@ -1,4 +1,5 @@
 "use client";
+import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { TutorFields } from "@/components/experts/Tutoring";
 
 import { JobPhotoPicker } from "./JobPhotoPicker";
@@ -272,7 +273,7 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                                             <CheckCircle2 size={13} />
                                         </span>
                                     )}
-                                    <span className={styles.categoryIcon}>
+                                    {category.id === "tutoring" ? <ExpertIcon size={28} /> : <span className={styles.categoryIcon}>
                                         <Icon
                                             size={28}
                                             strokeWidth={1.5}
@@ -281,12 +282,12 @@ export function CreateJobForm({ defaultLocation, marketName, paymentRequired = f
                                                 isSelected ? "text-[var(--brand)]" : "text-[var(--text-muted)]"
                                             )}
                                         />
-                                    </span>
+                                    </span>}
                                     <span className={cn(
                                         "text-xs font-medium text-center transition-colors duration-150",
                                         isSelected ? "text-[var(--brand)]" : "text-[var(--text-default)]"
                                     )}>
-                                        {category.label}
+                                        {category.label}{category.id === "tutoring" && <span className="sr-only"> · Expertenkategorie</span>}
                                     </span>
                                 </button>
                             );

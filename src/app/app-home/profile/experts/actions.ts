@@ -9,6 +9,7 @@ export async function saveExpertise(input: {
     method: "call" | "certificate";
     level: number;
     image?: string;
+    proposalAt?: string;
 }): Promise<Expertise> {
     if (
         !Array.isArray(input?.subjects) ||
@@ -40,6 +41,7 @@ export async function saveExpertise(input: {
         subjects: input.subjects,
         method: input.method,
         level: input.level,
+        proposalAt: input.proposalAt,
         image,
     });
     if (!result.error) revalidatePath("/app-home/profile", "layout");
@@ -47,6 +49,21 @@ export async function saveExpertise(input: {
 }
 export async function withdrawExpertise(id: string): Promise<Expertise> {
     const result = await expertise("withdraw", { id });
+    if (!result.error) revalidatePath("/app-home/profile", "layout");
+    return result;
+}
+export async function changeInterview(
+    action: "confirm" | "propose" | "reschedule" | "cancel_meeting",
+    request: { id: string; meetingId?: string | null; proposalAt?: string },
+): Promise<Expertise> {
+    if (!["confirm", "propose", "reschedule", "cancel_meeting"].includes(action)) return { error: "invalid" };
+    const result = await expertise(action, request);
+    if (!result.error) revalidatePath("/app-home/profile", "layout");
+    return result;
+}
+export async function replyToReview(id: string, question: string | null, message: string): Promise<Expertise> {
+    if (typeof message !== "string" || !message.trim() || message.length > 400) return { error: "invalid" };
+    const result = await expertise("reply", { id, question, message: message.trim() });
     if (!result.error) revalidatePath("/app-home/profile", "layout");
     return result;
 }

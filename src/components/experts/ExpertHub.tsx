@@ -1,5 +1,6 @@
 "use client";
 
+import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -7,19 +8,33 @@ import { useRouter } from "next/navigation";
 import {
     ArrowLeft,
     ArrowRight,
-    BadgeCheck,
     Check,
     ChevronRight,
     Clapperboard,
     CodeXml,
     FileUp,
     Video,
+    PenTool,
+    Camera,
+    Music2,
+    Languages,
 } from "lucide-react";
 import { levels, subjectIds, subjects, type Subject, type Expertise, type ExpertRequest } from "@/lib/experts";
-import { saveExpertise, withdrawExpertise } from "@/app/app-home/profile/experts/actions";
+import { saveExpertise, withdrawExpertise, replyToReview } from "@/app/app-home/profile/experts/actions";
+import { Interview, PreferredTime } from "./Interview";
 import styles from "./Experts.module.css";
 
+const futureAreas = [
+    { label: "Videoschnitt", icon: Clapperboard },
+    { label: "Webentwicklung", icon: CodeXml },
+    { label: "Grafikdesign", icon: PenTool },
+    { label: "Fotografie", icon: Camera },
+    { label: "Musikunterricht", icon: Music2 },
+    { label: "Sprachtraining", icon: Languages },
+];
+
 const errors: Record<string, string> = {
+    date: "Wähle einen neuen Termin innerhalb der nächsten 90 Tage.",
     guardian: "Für deinen Antrag fehlt noch die Elternfreigabe.",
     ineligible: "Das Programm ist für bestätigte Konten zur Jobsuche von 14 bis 20 Jahren verfügbar.",
     limit: "Heute hast du schon viele Anträge eingereicht. Versuche es morgen noch einmal.",
@@ -31,12 +46,6 @@ const errors: Record<string, string> = {
 const pending = (r: ExpertRequest) => r.status === "reviewing" || r.status === "open";
 const until = (day: string) =>
     new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
-const time = (at: string) =>
-    new Intl.DateTimeFormat("de-DE", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Europe/Berlin",
-    }).format(new Date(at));
 async function prepare(file: File) {
     if (file.size > 15_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error();
     const src = await createImageBitmap(file);
@@ -72,10 +81,12 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
     const [selected, setSelected] = useState<Subject[]>(subject ? [subject] : []);
     const [method, setMethod] = useState<"call" | "certificate">("certificate");
     const [goal, setGoal] = useState(level ?? 0);
+    const [preferred, choose] = useState("");
     const [image, setImage] = useState<string>();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const [answerId, setAnswerId] = useState<string>();
     const [confirmId, setConfirmId] = useState<string>();
     const earned = rows
         .filter((r) => r.active)
@@ -98,7 +109,10 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
         const refresh = () => {
             if (document.visibilityState === "visible") router.refresh();
         };
-        const timer = setInterval(refresh, 60000);
+        const timer = setInterval(
+            refresh,
+            data.requests?.some((r) => pending(r) && r.method === "call") ? 15000 : 60000,
+        );
         window.addEventListener("focus", refresh);
         return () => {
             clearInterval(timer);
@@ -107,6 +121,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
     }, [step, router, data.requests]);
     const start = (r?: ExpertRequest, call = false) => {
         setSelected(r ? [r.subject] : []);
+        choose("");
         setGoal(r?.requested ?? level ?? 0);
         setMethod(call ? "call" : "certificate");
         go(r ? "proof" : "subjects");
@@ -122,6 +137,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                       subjects: selected,
                       method,
                       level: goal,
+                      proposalAt: method === "call" && preferred ? new Date(preferred).toISOString() : undefined,
                       image: method === "certificate" ? image : undefined,
                   });
             if (next.error) {
@@ -134,8 +150,8 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                 id
                     ? "Antrag zurückgezogen."
                     : method === "call"
-                      ? "Gespräch angefragt. Dein Termin und der Teams-Link erscheinen hier."
-                      : "Dein Nachweis ist angekommen. Wir prüfen jedes Fach einzeln.",
+                      ? "Anfrage eingegangen. Wir schicken dir den Termin per E-Mail und zeigen ihn hier an."
+                      : "Dein Nachweis ist angekommen. Für jedes Fach bekommst du eine Entscheidung per E-Mail.",
             );
             if (subject) router.replace("/app-home/profile/experts");
             router.refresh();
@@ -144,6 +160,17 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
         } finally {
             setLoading(false);
         }
+    };
+    const update = (next: Expertise, message: string) => {
+        setNotice("");
+        setError(next.error ?? "");
+        if (!next.error) {
+            setLatest({ base: initial, value: next });
+            setNotice(message);
+            setAnswerId(undefined);
+            router.refresh();
+        }
+        activeStep.current?.focus();
     };
     const problem = error || data.error;
     return (
@@ -196,21 +223,31 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                 <>
                     <section className={styles.award}>
                         <div>
-                            <h2>{earned.length ? "Geprüfte Nachhilfe" : "Nachhilfe geben"}</h2>
+                            <small className={styles.available}>Jetzt verfügbar</small>
+                            <h2>Nachhilfe</h2>
                             {earned.length ? (
                                 earned.map((r) => (
                                     <div key={r.id} className={styles.earned}>
-                                        <BadgeCheck aria-hidden="true" size={20} />
+                                        <ExpertIcon />
                                         <span>
                                             <strong>
                                                 {subjects[r.subject]} · bis Klasse {r.level}
                                             </strong>
                                             <small>Gültig bis {until(r.until!)}</small>
+                                            {r.feedback && (
+                                                <details className={styles.teamResponse}>
+                                                    <summary>Nachricht vom JobBridge-Team</summary>
+                                                    <span>{r.feedback}</span>
+                                                </details>
+                                            )}
                                         </span>
                                     </div>
                                 ))
                             ) : (
-                                <p>Mit deiner Auszeichnung kannst du dich auf passende Nachhilfejobs bewerben.</p>
+                                <p>
+                                    Wähle aus {subjectIds.length} Schulfächern. Zeig uns mit einem Zeugnis oder im
+                                    Videogespräch, was du kannst.
+                                </p>
                             )}
                             {data.canSubmit ? (
                                 <button className={styles.primary} onClick={() => start()}>
@@ -236,38 +273,90 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                             {subjects[r.subject]}
                                             {r.requested ? ` · bis Klasse ${r.requested}` : ""}
                                         </strong>
-                                        <p>
-                                            {r.status === "needs_info"
-                                                ? "Rückfrage"
-                                                : r.status === "rejected"
-                                                  ? r.feedback === "Von dir zurückgezogen."
-                                                      ? "Zurückgezogen"
-                                                      : "Nicht freigegeben"
-                                                  : r.status === "approved"
-                                                    ? "Freigabe abgelaufen"
-                                                    : r.callAt
-                                                      ? `Fachgespräch am ${time(r.callAt)} Uhr (Berlin)`
-                                                      : r.method === "call"
-                                                        ? "Gespräch angefragt"
+                                        {r.method === "call" && pending(r) ? (
+                                            <Interview
+                                                key={r.meetingId ?? "pending"}
+                                                request={r}
+                                                allowed={!!data.canSubmit}
+                                                updated={update}
+                                            />
+                                        ) : (
+                                            <p>
+                                                {r.status === "needs_info"
+                                                    ? "Rückfrage"
+                                                    : r.status === "rejected"
+                                                      ? r.withdrawn
+                                                          ? "Zurückgezogen"
+                                                          : "Nicht freigegeben"
+                                                      : r.status === "approved"
+                                                        ? "Freigabe abgelaufen"
                                                         : r.status === "reviewing"
                                                           ? "In Prüfung"
                                                           : "Antrag eingegangen"}
-                                        </p>
-                                        {r.feedback && r.feedback !== "Von dir zurückgezogen." && (
+                                            </p>
+                                        )}
+                                        {pending(r) && r.createdAt && (
+                                            <small>Eingereicht am {until(r.createdAt)}</small>
+                                        )}
+                                        {r.feedback && !r.withdrawn && (
                                             <p className={styles.reply}>{r.feedback}</p>
                                         )}
-                                        {r.callUrl && (
-                                            <a
-                                                href={r.callUrl}
-                                                className={styles.text}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                In Teams teilnehmen <Video size={16} />
-                                            </a>
-                                        )}
+                                        {r.status === "needs_info" &&
+                                            data.canSubmit &&
+                                            (answerId !== r.id ? (
+                                                <button className={styles.text} onClick={() => setAnswerId(r.id)}>
+                                                    Antworten
+                                                </button>
+                                            ) : (
+                                                <form
+                                                    className={styles.answer}
+                                                    onSubmit={async (event) => {
+                                                        event.preventDefault();
+                                                        const message = String(
+                                                            new FormData(event.currentTarget).get("message") ?? "",
+                                                        );
+                                                        if (!message.trim() || loading) return;
+                                                        setLoading(true);
+                                                        try {
+                                                            update(
+                                                                await replyToReview(r.id, r.feedback, message),
+                                                                "Deine Antwort ist beim Team eingegangen.",
+                                                            );
+                                                        } catch {
+                                                            setError("unavailable");
+                                                        } finally {
+                                                            setLoading(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <label>
+                                                        Deine Antwort
+                                                        <textarea
+                                                            name="message"
+                                                            rows={3}
+                                                            maxLength={400}
+                                                            required
+                                                            placeholder="Schreib dem JobBridge-Team …"
+                                                        />
+                                                    </label>
+                                                    <div>
+                                                        <button className={styles.text} disabled={loading}>
+                                                            Antwort senden
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setAnswerId(undefined)}
+                                                        >
+                                                            Abbrechen
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            ))}
                                     </div>
-                                    <div className={styles.options}>
+                                    <div
+                                        className={styles.options}
+                                        hidden={r.status === "needs_info" && answerId === r.id}
+                                    >
                                         {data.canSubmit && !busy(r.subject) && (
                                             <>
                                                 <button onClick={() => start(r)} className={styles.text}>
@@ -289,7 +378,9 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                                     </button>
                                                 </>
                                             ) : (
-                                                <button onClick={() => setConfirmId(r.id)}>Zurückziehen</button>
+                                                <button onClick={() => setConfirmId(r.id)}>
+                                                    Antrag zurückziehen
+                                                </button>
                                             ))}
                                     </div>
                                 </article>
@@ -297,21 +388,18 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                         </section>
                     )}
                     <section>
-                        <h2>Weitere Bereiche</h2>
-                        <div className={styles.soon}>
-                            <span>
-                                <Clapperboard size={20} />
-                                Videoschnitt
-                            </span>
-                            <small>In Planung</small>
-                        </div>
-                        <div className={styles.soon}>
-                            <span>
-                                <CodeXml size={20} />
-                                Webentwicklung
-                            </span>
-                            <small>In Planung</small>
-                        </div>
+                        <h2>Weitere Fachbereiche</h2>
+                        <ul className={styles.areas}>
+                            {futureAreas.map(({ label, icon: Icon }) => (
+                                <li key={label}>
+                                    <Icon size={22} strokeWidth={1.6} aria-hidden />
+                                    <span>
+                                        {label}
+                                        <small>In Planung</small>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 </>
             )}
@@ -457,10 +545,11 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                     ))}
                                 </select>
                             </label>
-                            <p>
-                                Wir prüfen jedes Fach einzeln. Deinen Termin und den Teams-Link findest du
-                                anschließend hier im Profil.
-                            </p>
+                            <PreferredTime value={preferred} choose={choose} />
+                            <small>
+                                Wir planen pro Fach ein Gespräch von 30 Minuten. Du bekommst eine E-Mail und kannst
+                                hier in JobBridge beitreten, verschieben oder absagen.
+                            </small>
                         </section>
                     )}
                     <button

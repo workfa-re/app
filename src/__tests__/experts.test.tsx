@@ -14,7 +14,6 @@ const record: ExpertRequest = {
     requested: null,
     feedback: null,
     callAt: null,
-    callUrl: null,
 };
 const scope = { tutor_subject: "math", tutor_level: 9 };
 describe("Tutoring", () => {

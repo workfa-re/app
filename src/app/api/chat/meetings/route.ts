@@ -38,7 +38,10 @@ export async function POST(request: Request) {
     if (!config) return respond({ error: "Meetings sind derzeit nicht verfügbar." }, 503);
     const args = { p_action: action as string, ...(isID(input.meetingId) && { p_meeting: input.meetingId }),
         ...(isID(input.contactId) && { p_contact: input.contactId }), ...(isID(input.callId) && { p_call: input.callId }) };
-    const { data, error } = await db.rpc("chat_meeting", args);
+    const regular = await db.rpc("chat_meeting", args);
+    const { data, error } = !regular.data && (action === "resolve" || action === "join")
+        ? await db.rpc("expert_interview", { p_meeting: input.meetingId })
+        : regular;
     if (error || !data) return respond({ error: "Dieses Meeting ist nicht verfügbar." }, 404);
     const info = data as unknown as MeetingInfo;
     if (action === "create") {
@@ -49,7 +52,9 @@ export async function POST(request: Request) {
     if (action === "join") {
         try {
             const credentials = await meetingToken(config, info, user.id, input.deviceId);
-            const { data: fresh, error: lost } = await db.rpc("chat_meeting", { p_action: "resolve", p_meeting: info.meetingId });
+            const { data: fresh, error: lost } = info.expert
+                ? await db.rpc("expert_interview", { p_meeting: info.meetingId })
+                : await db.rpc("chat_meeting", { p_action: "resolve", p_meeting: info.meetingId });
             if (lost || (fresh as unknown as MeetingInfo)?.generation !== info.generation) {
                 return respond({ error: "Der Zugang zum Meeting hat sich geändert." }, 409);
             }
@@ -60,6 +65,7 @@ export async function POST(request: Request) {
         }
     }
     if (action === "close" || action === "revoke") await sweepMeetings().catch(() => {});
-    return respond({ meetingId: info.meetingId, path: "/app-home/meeting/" + info.meetingId, canManage: info.canManage,
+    return respond({ meetingId: info.meetingId, path: "/app-home/meeting/" + info.meetingId,
+        ...(info.expert && { expert: true, subject: info.subject }), canManage: info.canManage,
         canInvite: info.canInvite, members: info.members, expiresAt: info.expiresAt });
 }

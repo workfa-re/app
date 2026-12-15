@@ -871,5 +871,277 @@ summary {
     transition: none !important;
   }
 }
-.evidence summary{cursor:pointer;color:var(--blue,#145ae5);font-weight:600;padding:12px 0}
-.evidence img{display:block;width:100%;height:auto;border-radius:12px}
+.evidence summary {
+  cursor: pointer;
+  color: var(--blue, #145ae5);
+  font-weight: 600;
+  padding: 12px 0;
+}
+.evidence img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.meeting-plan {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 16px;
+}
+.meeting-plan p {
+  margin: 0;
+}
+.meeting-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.meeting-actions:empty {
+  display: none;
+}
+.meeting-actions a {
+  padding-block: 10px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .toolbar:has(.filters button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    gap: 5px;
+  }
+  .filters:has(button:nth-child(4)) {
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .filters:has(button:nth-child(4)) button {
+    gap: 3px;
+    font-size: clamp(12px, 3.45vw, 14px);
+  }
+  .filters:has(button:nth-child(4)) span {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .filters:has(button:nth-child(4)) button {
+    flex-direction: column;
+  }
+}
+/* Keep the evidence in view while the reviewer writes a response. */
+dialog.review {
+  inset: 0;
+  margin: auto;
+  width: min(1056px, 95vw);
+  height: fit-content;
+  max-height: 94dvh;
+  border-radius: 26px;
+  box-shadow: 0 25px 88px #0e193622;
+}
+.review .panel-head {
+  padding-block: 15px;
+}
+.review .panel-body {
+  display: grid;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+}
+.review-context,
+.review-task {
+  min-width: 0;
+  padding: 27px 32px 32px;
+}
+.review-context {
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+}
+.review-context .block {
+  margin-top: 23px;
+}
+.review-context .block h2 {
+  margin: 0 0 3px;
+}
+.review-context .copy {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.review-topic,
+.review-date,
+.review-more {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+.review-date {
+  color: var(--sub);
+  margin-top: 14px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.review-topic img {
+  width: 46px;
+}
+.review-topic h3 {
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+.review-topic .subject {
+  flex: 1;
+  gap: 0;
+}
+.review-topic .subject small {
+  font-size: 14px;
+  white-space: normal;
+}
+.review-topic .status {
+  background: var(--bg);
+  padding: 6px 10px;
+  border-radius: 14px;
+}
+.review-step > h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  margin: 0 0 16px;
+}
+.review-tabs {
+  display: flex;
+  background: var(--soft);
+  border-radius: 15px;
+  padding: 4px;
+  gap: 3px;
+  margin: 0 0 22px;
+}
+.review-tabs button {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px;
+  justify-content: center;
+  font-size: 14px;
+  border-radius: 12px;
+  color: var(--sub);
+}
+.review-tabs button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--bg);
+  box-shadow: 0 1px 5px #0d1d3217;
+  font-weight: 600;
+}
+.review-tabs button[aria-pressed='true'][data-action='rejected'] {
+  color: var(--red);
+}
+.review-task form {
+  gap: 15px;
+}
+.review-task form input:not([type='checkbox']),
+.review-task select,
+.review-task textarea {
+  padding: 11px 13px;
+}
+.review-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.review .recipient-note {
+  color: var(--sub);
+  font-size: 13px;
+  margin: -9px 0 0;
+  line-height: 1.45;
+}
+.review-more {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.review-more button {
+  color: var(--sub);
+  padding: 0;
+  font-size: 13px;
+}
+.review .internal,
+.case-history {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.review .internal summary,
+.case-history summary {
+  color: var(--sub);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 510;
+}
+.internal label {
+  margin-top: 12px;
+}
+.case-history {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 20px;
+}
+.team-note {
+  padding: 14px 16px;
+  margin: 16px 0;
+  background: var(--bg);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.team-note p {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.review .meeting-plan {
+  background: var(--bg);
+}
+.review .evidence img {
+  max-height: 46vh;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.review .evidence img.enlarged {
+  max-height: none;
+  cursor: zoom-out;
+}
+@media (max-width: 795px) {
+  dialog.review {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .review .panel-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .review-context,
+  .review-task {
+    padding: 20px;
+  }
+  .review-context {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .review-topic img {
+    width: 34px;
+  }
+  .review-topic h3 {
+    font-size: 21px;
+  }
+  .review-topic .subject small,
+  .review-tabs button {
+    font-size: 13px;
+  }
+  .review-tabs button {
+    padding: 5px 3px;
+    overflow-wrap: anywhere;
+  }
+  .review-context .block {
+    margin-top: 15px;
+  }
+  .review .evidence img {
+    max-height: 30vh;
+  }
+}

@@ -32,7 +32,13 @@ export type ExpertRequest = {
     until: string | null;
     active: boolean;
     callAt: string | null;
-    callUrl: string | null;
+    booking?: "scheduled" | "confirmed" | "reschedule" | "cancelled" | "missed" | null;
+    meetingId?: string | null;
+    proposalAt?: string | null;
+    attended?: boolean;
+    expired?: boolean | null;
+    withdrawn?: boolean;
+    createdAt?: string;
     feedback: string | null;
 };
 export type Expertise =
