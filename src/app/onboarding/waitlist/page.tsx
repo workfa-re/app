@@ -95,13 +95,14 @@ function WaitlistContent() {
 
     if (success) {
         return (
-            <WaitlistShell onBack={() => router.push("/")}>
+            <WaitlistShell onBack={handleBack}>
                 <div role="status" className="onboarding-waitlist-success">
                     <CheckCircle2 size={32} aria-hidden="true" />
                     <OnboardingHeading
                         title="Du stehst auf der Warteliste."
                         subtitle={`Wir melden uns per E-Mail bei dir, sobald JobBridge in ${city} startet.`}
                     />
+                    <Link href="/?authMode=signup" className="onboarding-primary">Anderen Ort prüfen <ArrowRight size={20} aria-hidden="true" /></Link>
                 </div>
             </WaitlistShell>
         );
@@ -110,12 +111,12 @@ function WaitlistContent() {
     return (
         <WaitlistShell onBack={isSubmitting ? undefined : handleBack}>
             <OnboardingHeading
-                title={`${city} ist noch nicht gestartet.`}
-                subtitle="Trag dich auf die Warteliste ein. Wir informieren dich per E-Mail, sobald JobBridge bei dir verfügbar ist."
+                title={`Warteliste für ${city}`}
+                subtitle="JobBridge ist hier noch nicht verfügbar. Wir schicken dir eine E-Mail, sobald es losgeht."
             />
 
-            <form onSubmit={handleSubmit} className="onboarding-waitlist-form" aria-label={`Warteliste für ${city}`}>
-                <fieldset disabled={isSubmitting} aria-busy={isSubmitting} className="onboarding-waitlist-fields space-y-5">
+            <form onSubmit={handleSubmit} className="onboarding-waitlist-form onboarding-details-form" aria-label={`Warteliste für ${city}`}>
+                <fieldset disabled={isSubmitting} aria-busy={isSubmitting} className="onboarding-waitlist-fields">
                     <div className="onboarding-field">
                         <label htmlFor="waitlist-email">Deine E-Mail-Adresse</label>
                         <input
@@ -139,9 +140,9 @@ function WaitlistContent() {
                         <div className="onboarding-select-control">
                             <select id="waitlist-role" value={role} onChange={(event) => setRole(event.target.value)} required>
                                 <option value="">Bitte wählen</option>
-                                <option value="youth">Jugendliche/r</option>
+                                <option value="youth">Jugendliche oder Jugendlicher</option>
                                 <option value="parent">Elternteil</option>
-                                <option value="client">Auftraggeber/in</option>
+                                <option value="client">Privatperson mit Jobangebot</option>
                                 <option value="company">Organisation</option>
                             </select>
                             <ChevronDown className="onboarding-select-chevron" size={18} strokeWidth={1.6} aria-hidden="true" focusable="false" />
@@ -151,7 +152,7 @@ function WaitlistContent() {
 
                 {error && <p className="onboarding-inline-feedback" data-tone="danger" role="alert">{error}</p>}
 
-                <div className="onboarding-waitlist-actions space-y-3 pt-6">
+                <div className="onboarding-waitlist-actions">
                     <button type="submit" disabled={isSubmitting} className="onboarding-primary">
                         {isSubmitting ? (
                             <><Loader2 size={20} className="animate-spin" aria-hidden="true" /> Wird gespeichert …</>

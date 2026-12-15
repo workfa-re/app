@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 270" fill="none" stroke="#2354ac" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+ <title>Eine Straße in der Nachbarschaft mit Gärten, einer Brücke und einem Fahrrad</title>
+ <defs>
+  <g id="tree">
+   <path fill="#dbeaff" d="M-1 75C-30 85-54 66-40 46c-11-18 2-38 15-37 10-34 51-34 56 1 21-1 27 34 14 43 7 20-21 32-37 24"/>
+   <path d="M1 118Q4 75 0 30M5 118Q6 91 5 64l19-20M1 69l-22-20m22 13-9-13M-24 19l8-6m-15 17 10-7m-12 15 9-5M10 72l18-14M15 74l18-12M25 73l11-8m-50 37 15 4"/>
+   <path stroke-width="1.25" d="M-46 44q-3-18 9-28m53-25q11 6 13 14M-5 34l2 9m-17 30 9-6m-7 11 12-9"/>
+  </g>
+  <g id="pane" fill="#ecf5ff"><path d="M0 0l17-1 1 26-18 1ZM8 1l1 24M1 12h16M-2 28h23"/><path stroke-width="1" d="M2 7l4-5m6 19 4-6m-6 10 5-6"/></g>
+  <g id="haus">
+   <path fill="#eaf3ff" d="M2 140 4 43 54 0 147-1l38 41-1 101Z"/>
+   <path fill="#c6defd" d="M54 0 100 44l-1 96h84l3-99-40-42Z"/>
+   <path d="M-4 47 53-4l98-1 42 46-93 4L54 0M3 42 54 0l48 48m-1-8 85-4M2 83l92-1m6 1 82-2m-81 4 80-1M11 132l79-1m10 3 82-2"/>
+   <path fill="#eaf3ff" d="m88-2-1-24 16-1 1 23M85-27h20M35 139l1-40 24-1 1 42m-5-26v4"/>
+   <use href="#pane" x="16" y="46"/><use href="#pane" x="65" y="47"/><use href="#pane" x="117" y="48"/><use href="#pane" x="150" y="48"/><use href="#pane" x="118" y="97"/><use href="#pane" x="152" y="98"/>
+   <path stroke-width="1.2" d="M46 28q-1-10 6-10t6 10ZM2 125l9-10m-9 4 10-10m-10 3 9-9M103 32l18-28m-11 27 18-27m-8 26 18-26m-8 28 16-26m-7 26 13-19m-4 18 10-14M22 18l26-25m-41 37 9-8"/>
+  </g>
+  <g id="bush" fill="#c4ddff"><path d="M0 31q-6-22 12-17Q18-8 35 6q14-14 21 3 19-9 21 18M12 30l9-10m-1 10 9-11m2 11 9-9m0 8 4-5"/></g>
+ </defs>
+ <path fill="#dcecff" stroke-width="1.4" d="M-18 198c150-33 213-12 323 3 170 23 201 36 378 36 240 0 325-45 479-67 130-19 238 22 302 12v99H-13Z"/>
+ <path d="M11 214c207 18 361-12 534 22m280 7q304-67 626-34m-1441 4q115 23 230 9m848-9q115-14 229-8"/>
+ <use href="#haus" transform="translate(-60 82) rotate(-1)"/><use href="#haus" transform="translate(189 134) scale(.66)"/><use href="#tree" transform="translate(138 94) scale(1.18)"/>
+ <use href="#tree" transform="translate(337 154) scale(.67)"/><use href="#tree" transform="translate(424 194) scale(.36)"/><use href="#bush" x="1" y="198"/><use href="#bush" x="163" y="205"/>
+ <use href="#haus" transform="translate(1105 124) scale(.7)"/><use href="#haus" transform="translate(1428 70) scale(-1.05 1.05)"/>
+ <use href="#tree" transform="translate(1256 88) scale(1.15)"/><use href="#tree" transform="translate(1409 49) scale(1.41)"/><use href="#tree" transform="translate(1051 127) scale(.77)"/>
+ <use href="#bush" x="1045" y="195"/><use href="#bush" x="1342" y="191"/>
+ <path d="M560 242q148-96 327-4m-319 6q138-82 306-3M575 231l-2-16q134-84 297-5l1 20M590 207l1 16m24-29v18m32-28v20m34-26v18m40-20v17m37-15v18m38-11v20m31-11v19m29-10v20"/>
+ <path stroke-width="1.45" d="M609 202q112-51 242 8M0 247q88-8 167-2m47-3q183-14 291 4m45 7 89-3m-17 9 166-3m-57-10 67-2m115 9 298-12m53-1 155-6m-838-87q14-10 24 0 6-16 21-15m131 12q14-10 22 0 7-14 19-11m-478-41q21-13 30 1 5-21 25-16m557 34q11-11 22 0 8-20 27-16"/>
+ <g transform="translate(458 218) scale(.7)"><circle r="26"/><circle cx="95" r="26"/><path d="M0 0l38-43 11 44H0l48 2 28-43-40 4m58 36L69-61l13-4q10-2 8 6M37-44l-4-10m-16-2 29-1M46 2l6 10m-6 0h13M10 31h92"/></g>
+ <path d="M367 223l-1-84m-7 0 2-21 4-4 8 6v18Zm-1-20 16 1m602 96-1-78m-8-1 2-21 6-6 7 8v20Z"/>
+</svg>

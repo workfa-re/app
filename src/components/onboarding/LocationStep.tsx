@@ -1,118 +1,80 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { LocationAutocomplete, type LocationDetails } from "@/components/ui/LocationAutocomplete";
+import { OnboardingHeading } from "./OnboardingFrame";
 
-interface LocationStepProps {
-    onComplete: (regionData: any) => void;
-    onBusyChange?: (busy: boolean) => void;
-}
+export type CheckedRegion = { city: string; marketId: string };
 
-export function LocationStep({ onComplete, onBusyChange }: LocationStepProps) {
-    const fieldId = useId();
-    const [selectedLocality, setSelectedLocality] = useState<LocationDetails | null>(null);
-    const [isChecking, setIsChecking] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const router = useRouter();
+type LocationStepProps = {
+  onComplete: (region: CheckedRegion) => void;
+  initialRegion: CheckedRegion | null;
+  onBusyChange: (busy: boolean) => void;
+  editing?: boolean;
+};
 
-    useEffect(() => {
-        onBusyChange?.(isChecking);
-        return () => onBusyChange?.(false);
-    }, [isChecking, onBusyChange]);
+export function LocationStep({ onComplete, initialRegion, onBusyChange, editing }: LocationStepProps) {
+  const fieldId = useId();
+  const [selected, setSelected] = useState<LocationDetails | null>(null);
+  const [unchanged, setUnchanged] = useState(Boolean(initialRegion));
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
-    const handleContinue = async () => {
-        if (!selectedLocality || isChecking) return;
+  useEffect(() => {
+    onBusyChange(checking);
+    return () => onBusyChange(false);
+  }, [checking, onBusyChange]);
 
-        setIsChecking(true);
-        setError(null);
+  async function handleContinue() {
+    if (checking) return;
+    if (unchanged && initialRegion) return onComplete(initialRegion);
+    if (!selected) return;
 
-        try {
-            const response = await fetch("/api/region/check", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    city: selectedLocality.city,
-                    postal_code: selectedLocality.postal_code,
-                    federal_state: selectedLocality.state || "",
-                    country: "DE",
-                }),
-            });
+    setChecking(true);
+    setError(null);
+    const { city, postal_code, state = "" } = selected;
+    try {
+      const response = await fetch("/api/region/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city, postal_code, federal_state: state, country: "DE" }),
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (data.status === "live" && data.region?.id) {
+        onComplete({ city, marketId: data.region.id });
+      } else if (data.status === "not_live" || data.status === "unknown") {
+        const params = new URLSearchParams({ city, state, country: "DE" });
+        if (postal_code) params.set("zip", postal_code);
+        router.push(`/onboarding/waitlist?${params}`);
+      } else {
+        throw new Error();
+      }
+    } catch {
+      setError("Wir konnten die Verfügbarkeit gerade nicht prüfen. Bitte versuche es noch einmal.");
+      setChecking(false);
+    }
+  }
 
-            if (!response.ok) throw new Error("Region check failed");
-
-            const data = await response.json();
-
-            if (data.status === "live") {
-                onComplete({
-                    city: selectedLocality.city,
-                    postal_code: selectedLocality.postal_code,
-                    federal_state: selectedLocality.state || "",
-                    country: "DE",
-                    region_live_id: data.region?.id,
-                });
-            } else {
-                const params = new URLSearchParams({
-                    city: selectedLocality.city,
-                    state: selectedLocality.state || "",
-                    country: "DE",
-                });
-                if (selectedLocality.postal_code) params.append("zip", selectedLocality.postal_code);
-                router.push(`/onboarding/waitlist?${params.toString()}`);
-            }
-        } catch {
-            setError("Die Verfügbarkeit konnte nicht geprüft werden. Bitte versuche es erneut.");
-            setIsChecking(false);
-        }
-    };
-
-    return (
-        <section className="onboarding-location-step" aria-labelledby={`${fieldId}-heading`}>
-            <div className="onboarding-location-header">
-                <h1 id={`${fieldId}-heading`} className="onboarding-location-heading">
-                    Wo möchtest du JobBridge nutzen?
-                </h1>
-                <p className="onboarding-location-copy">
-                    JobBridge startet in ausgewählten Regionen. Prüfe die Verfügbarkeit in deiner Stadt.
-                </p>
-            </div>
-
-            <form onSubmit={(event) => { event.preventDefault(); void handleContinue(); }}>
-                <fieldset className="onboarding-location-field" disabled={isChecking} aria-busy={isChecking} aria-labelledby={`${fieldId}-label`} aria-describedby={`${fieldId}-help`}>
-                    <label id={`${fieldId}-label`} htmlFor={fieldId} className="onboarding-location-label">Stadt</label>
-                    <LocationAutocomplete
-                        inputId={fieldId}
-                        cityOnly
-                        placeholder="Zum Beispiel Bonn"
-                        onInputChange={() => {
-                            setSelectedLocality(null);
-                            setError(null);
-                        }}
-                        onSelect={(locality) => {
-                            setSelectedLocality(locality);
-                            setError(null);
-                        }}
-                    />
-                    <p id={`${fieldId}-help`} className="sr-only">
-                        Wähle deine Stadt aus den Suchvorschlägen.
-                    </p>
-                </fieldset>
-
-                <p className="sr-only" role="status">
-                    {isChecking ? "Die Verfügbarkeit wird geprüft …" : ""}
-                </p>
-
-                {error && <p className="onboarding-location-error" role="alert">{error}</p>}
-
-                <div className="onboarding-location-actions">
-                    <button type="submit" disabled={!selectedLocality || isChecking} className="onboarding-location-primary rounded-[10px]">
-                        {isChecking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                        {isChecking ? "Wird geprüft …" : "Weiter"}
-                    </button>
-                </div>
-            </form>
-
-        </section>
-    );
+  return <>
+    <OnboardingHeading title={editing ? "Ort ändern" : "Wo wohnst du?"}
+      subtitle="Prüfe, ob JobBridge in deinem Ort verfügbar ist." />
+    <form className="onboarding-details-form" onSubmit={event => { event.preventDefault(); void handleContinue(); }}>
+      <fieldset className="onboarding-field" disabled={checking} aria-busy={checking}>
+        <label htmlFor={fieldId}>Ort oder Postleitzahl</label>
+        <LocationAutocomplete inputId={fieldId} cityOnly onboarding
+          defaultValue={initialRegion?.city} placeholder="Zum Beispiel Rheinbach"
+          onInputChange={() => { setUnchanged(false); setSelected(null); setError(null); }}
+          onSelect={location => { setSelected(location); setError(null); }} />
+      </fieldset>
+      {error && <p className="onboarding-location-error" role="alert">{error}</p>}
+      <button type="submit" className="onboarding-primary" disabled={(!selected && !unchanged) || checking}>
+        {checking ? <><Loader2 size={19} className="animate-spin" aria-hidden="true" />Wird geprüft …</>
+          : <>{unchanged ? "Weiter" : "Verfügbarkeit prüfen"} <ArrowRight size={19} aria-hidden="true" /></>}
+      </button>
+    </form>
+  </>;
 }

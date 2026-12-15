@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 
 import { readBrandStorage, writeBrandStorage } from "@/lib/brand-storage";
@@ -15,20 +15,23 @@ function getStorageKey(email: string) {
     return `${STORAGE_PREFIX}${normalizeEmail(email)}`;
 }
 
-function getRemainingCooldown(email: string): number {
+type SentAt = { key: string; time: number };
+
+function getRemainingCooldown(email: string, lastSent: SentAt | null): number {
     if (typeof window === "undefined" || !email) return 0;
 
-    const raw = readBrandStorage(window.localStorage, getStorageKey(email));
-    const lastSentAt = raw ? Number.parseInt(raw, 10) : 0;
+    const key = getStorageKey(email);
+    let lastSentAt = lastSent?.key === key ? lastSent.time : 0;
+    try {
+        const saved = readBrandStorage(window.localStorage, key);
+        lastSentAt = Math.max(lastSentAt, Number.parseInt(saved || "", 10) || 0);
+    } catch {
+        // If storage is blocked, the current page can still count down.
+    }
     if (!lastSentAt) return 0;
 
     const elapsedSeconds = Math.floor((Date.now() - lastSentAt) / 1000);
     return Math.max(0, COOLDOWN_SECONDS - elapsedSeconds);
-}
-
-function persistLastSent(email: string) {
-    if (typeof window === "undefined" || !email) return;
-    writeBrandStorage(window.localStorage, getStorageKey(email), String(Date.now()));
 }
 
 interface UseEmailResendReturn {
@@ -50,17 +53,23 @@ export function useEmailResend(email: string, returnPath?: string): UseEmailRese
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (!email) {
-            setCooldown(0);
-            return;
+    const lastSent = useRef<SentAt | null>(null);
+    const startCooldown = useCallback(() => {
+        const key = getStorageKey(email);
+        const time = Date.now();
+        lastSent.current = { key, time };
+        setCooldown(COOLDOWN_SECONDS);
+        try {
+            writeBrandStorage(window.localStorage, key, String(time));
+        } catch {
+            // A storage error must not turn a successful email into a failed signup.
         }
+    }, [email]);
 
-        const syncCooldown = () => {
-            setCooldown(getRemainingCooldown(email));
-        };
-
+    useEffect(() => {
+        const syncCooldown = () => setCooldown(getRemainingCooldown(email, lastSent.current));
         syncCooldown();
+        if (!email) return;
         const interval = window.setInterval(syncCooldown, 1000);
         return () => window.clearInterval(interval);
     }, [email]);
@@ -68,11 +77,10 @@ export function useEmailResend(email: string, returnPath?: string): UseEmailRese
     const markSent = useCallback((nextMessage = "Bestätigungs-E-Mail mit Code wurde gesendet.") => {
         if (!email) return;
 
-        persistLastSent(email);
-        setCooldown(getRemainingCooldown(email));
+        startCooldown();
         setError(null);
         setMessage(nextMessage);
-    }, [email]);
+    }, [email, startCooldown]);
 
     const sendConfirmationEmail = useCallback(async (options?: {
         ignoreCooldown?: boolean;
@@ -108,9 +116,8 @@ export function useEmailResend(email: string, returnPath?: string): UseEmailRese
                 (err as Error)?.message?.includes("security purposes");
 
             if (isRateLimit) {
-                persistLastSent(email);
+                startCooldown();
                 setError("E-Mail kann nur alle 60 Sekunden gesendet werden. Prüfe deinen Spam-Ordner.");
-                setCooldown(getRemainingCooldown(email));
             } else {
                 setError((err as Error)?.message || "Fehler beim Senden.");
             }
@@ -118,7 +125,7 @@ export function useEmailResend(email: string, returnPath?: string): UseEmailRese
         } finally {
             setLoading(false);
         }
-    }, [email, cooldown, markSent, returnPath]);
+    }, [email, cooldown, markSent, returnPath, startCooldown]);
 
     const resend = useCallback(() => sendConfirmationEmail(), [sendConfirmationEmail]);
 
