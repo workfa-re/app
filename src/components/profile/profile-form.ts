@@ -1,4 +1,6 @@
 import type { Profile } from "@/lib/types";
+import { profileTags } from "./public-profile";
+import { hasCompleteProviderAddress } from "@/lib/provider-address";
 
 export type ProfileDraft = {
     bio: string;
@@ -28,20 +30,42 @@ export function createProfileDraft(profile: Profile): ProfileDraft {
     };
 }
 
-// These are the existing authenticated UPDATE columns; identity and verification stay read-only.
-export function buildProfileUpdate(draft: ProfileDraft, isProvider: boolean) {
-    const nullable = (value: string) => value.trim() || null;
-    const publicFields = { bio: nullable(draft.bio), availability_note: nullable(draft.availabilityNote) };
-    if (isProvider) return publicFields;
+export type ProfileSection = "public" | "availability" | "location";
+const nullable = (value: string) => value.trim() || null;
+
+// Address changes for providers go through request_provider_verification only.
+export function buildProfileUpdate(draft: ProfileDraft, isProvider: boolean, section: ProfileSection) {
+    switch (section) {
+        case "availability":
+            return { availability_note: nullable(draft.availabilityNote) };
+        case "public":
+            return isProvider ? { bio: nullable(draft.bio) } : {
+                bio: nullable(draft.bio),
+                skills: nullable(profileTags(draft.skills).join(", ")),
+                interests: nullable(profileTags(draft.interests).join(", ")),
+            };
+        case "location":
+            if (isProvider) return {};
+            return {
+                city: nullable(draft.city), zip: nullable(draft.zip), street: nullable(draft.street),
+                house_number: nullable(draft.houseNumber), lat: draft.lat, lng: draft.lng,
+            };
+    }
+}
+
+export function providerAddress(draft: ProfileDraft) {
+    const { street, houseNumber, city, zip, lat, lng } = draft;
+    if (lat == null || lng == null || !hasCompleteProviderAddress({ street, house_number: houseNumber, city, zip, lat, lng })) return null;
     return {
-        ...publicFields,
-        skills: nullable(draft.skills),
-        interests: nullable(draft.interests),
-        city: nullable(draft.city),
-        zip: nullable(draft.zip),
-        street: nullable(draft.street),
-        house_number: nullable(draft.houseNumber),
-        lat: draft.lat,
-        lng: draft.lng,
+        p_street: street.trim(), p_house_number: houseNumber.trim(), p_city: city.trim(),
+        p_zip: zip.trim(), p_lat: lat, p_lng: lng,
     };
+}
+
+// Compare the normalized values that would be persisted, not raw keystrokes.
+export function sectionChanged(section: ProfileSection, draft: ProfileDraft, saved: ProfileDraft, provider: boolean) {
+    if (provider && section === "location") {
+        return JSON.stringify(providerAddress(draft)) !== JSON.stringify(providerAddress(saved));
+    }
+    return JSON.stringify(buildProfileUpdate(draft, provider, section)) !== JSON.stringify(buildProfileUpdate(saved, provider, section));
 }

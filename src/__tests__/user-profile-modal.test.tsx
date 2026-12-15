@@ -24,7 +24,8 @@ describe("public profile dialog", () => {
         expect(html).toContain('data-presentation="page"');
         expect(html).not.toContain('data-presentation="sheet"');
         expect(html.match(/<h1\b/g)).toHaveLength(1);
-        expect(html.indexOf("Noch keine öffentlichen Bewertungen")).toBeLessThan(html.indexOf("Aktuelle Jobs"));
+        expect(html).not.toContain("Noch keine öffentlichen Bewertungen");
+        expect(html).toContain("Aktuelle Jobs");
         expect(html).toMatch(/<h1\b[^>]*>Max Mustermann<\/h1>/);
         expect(html.match(/<button\b/g)).toHaveLength(1);
         expect(html).toContain('aria-label="Zurück – Profil schließen"');
@@ -105,7 +106,9 @@ describe("public profile dialog", () => {
             availability_note: "DRAFT_PRIVATE_AVAILABILITY", guardian_status: "DRAFT_PRIVATE_GUARDIAN",
         } as VisibleProfile;
         const html = renderToStaticMarkup(<UserProfileModal isOpen isDraft onClose={close} profile={draft} />);
-        expect(html).toContain("Profilvorschau · Ungespeicherter Entwurf");
+        expect(html).toContain("Öffentliche Vorschau");
+        expect(html).toContain("Ungespeicherter Entwurf");
+        expect(html).toContain('data-presentation="preview"');
         expect(html).toContain("Bonn");
         expect(html).toContain("Mein neuer öffentlicher Profiltext.");
         expect(html).toContain("Gartenarbeit");
@@ -114,7 +117,9 @@ describe("public profile dialog", () => {
             "DRAFT_PRIVATE_NUMBER", "DRAFT_PRIVATE_ZIP", "DRAFT_PRIVATE_AVAILABILITY", "DRAFT_PRIVATE_GUARDIAN",
         ]) expect(html).not.toContain(text);
 
-        const saved = renderToStaticMarkup(<UserProfileModal isOpen onClose={close} profile={draft} />);
+        const saved = renderToStaticMarkup(<UserProfileModal isOpen preview onClose={close} profile={draft} />);
+        expect(saved).toContain("Öffentliche Vorschau");
+        expect(saved).toContain('aria-label="Vorschau schließen"');
         expect(saved).not.toContain("Ungespeicherter Entwurf");
     });
 

@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
     useSearchParams: () => new URLSearchParams(state.search),
 }));
+vi.mock("@/app/actions/profile-email", () => ({ changeProfileEmail: vi.fn() }));
 vi.mock("@/lib/supabaseClient", () => ({ supabaseBrowser: { from: vi.fn() } }));
 vi.mock("@/app/actions/guardian", () => ({
     getGuardians: vi.fn(), getWards: vi.fn(), createGuardianInvitation: vi.fn(),
@@ -45,19 +46,21 @@ function text(html: string) { return html.replace(/<[^>]*>/g, " ").replace(/\s+/
 beforeEach(() => { state.search = ""; state.preview = null; });
 
 describe("own profile overview and editing contract", () => {
-    it("starts as a readable overview with one edit entry and no editable fields or save action", () => {
+    it("starts as a readable overview with inline edit entries and no editable fields or save action", () => {
         const html = renderProfile();
         expect(html).toContain('aria-label="Dein Konto"');
-        expect(html.match(/>Bearbeiten<\/button>/g)).toHaveLength(1);
+        for (const name of ["Adresse", "Öffentliches Profil", "E-Mail", "Verfügbarkeit"]) {
+            expect(html).toContain(`aria-label="${name} bearbeiten"`);
+        }
         expect(html).toContain("Öffentliche Vorschau");
         expect(html).not.toMatch(/<input(?![^>]*type="file")[^>]*>/);
-        expect(html).not.toContain("Profilbild hinzufügen");
+        expect(html).toContain('aria-label="Profilbild hinzufügen"');
         expect(html).not.toContain("Noch keine öffentlichen Bewertungen");
         expect(html).not.toContain("<details");
         expect(html.match(/href="\/guardian\/access"/g)).toHaveLength(1);
-        expect(html).not.toContain(seeker.email);
-        expect(html).not.toContain(guardian.email);
-        expect(html).not.toContain(seeker.street);
+        expect(html).toContain(seeker.email);
+        expect(html).toContain(guardian.email);
+        expect(html).toContain(seeker.street);
         expect(html).not.toContain("<textarea");
         expect(html).not.toMatch(/<button[^>]*type="submit"/);
         expect(html).not.toContain("Abbrechen");
@@ -67,40 +70,39 @@ describe("own profile overview and editing contract", () => {
     it("keeps contact, full address and availability out of the public card", () => {
         const html = renderProfile();
         const publicCard = text(section(html, "public-profile-heading"));
-        state.search = "focus=location";
-        const privateCard = section(renderProfile(), "private-profile-heading");
+        const privateCard = section(html, "private-profile-heading");
         expect(publicCard).toContain("Ich helfe gerne im Garten.");
         expect(publicCard).toContain("Gartenarbeit");
         for (const privateValue of [seeker.email, seeker.street, seeker.house_number, seeker.zip, seeker.availability_note]) {
             expect(publicCard).not.toContain(privateValue);
             expect(privateCard).toContain(privateValue);
         }
-        expect(publicCard).toContain("Für andere sichtbar");
-        expect(privateCard).toContain("Nur für dich sichtbar");
+        expect(privateCard).toContain("Privat");
         expect(privateCard).toContain("Geburtsdatum");
-        expect(privateCard).toContain(guardian.email);
+        expect(publicCard).not.toContain(guardian.email);
         expect(privateCard).not.toContain("<details");
     });
 
     it("supports the seeker location deep link with one save bar and private availability", () => {
         state.search = "focus=location";
         const html = renderProfile();
-        expect(html.match(/<textarea/g)).toHaveLength(1);
+        expect(html).not.toContain("<textarea");
         expect(html.match(/<button[^>]*type="submit"/g)).toHaveLength(1);
         expect(html.match(/>Abbrechen<\/button>/g)).toHaveLength(1);
-        expect(html).not.toContain(">Bearbeiten</button>");
-        expect(section(html, "private-profile-heading")).toContain('id="availabilityNote"');
-        expect(section(html, "public-profile-heading")).not.toContain('id="availabilityNote"');
-        expect(html).toContain('id="street"');
-        expect(html).toContain('id="houseNumber"');
-        expect(html).toContain('id="profile-location-search"');
+        expect(html).toContain('aria-label="Adresse bearbeiten"');
+        expect(html).toContain('name="street"');
+        expect(html).toContain('Straße in Rheinbach');
+        expect(html).not.toContain('id="houseNumber"');
+        expect(html).not.toContain('id="availabilityNote"');
+        expect(html).not.toContain('id="email"');
+        expect(renderProfile({ profile: {...seeker, city:"Köln"} })).toContain('id="profile-location-search"');
     });
 
     it("does not turn a provider location deep link into editable address or identity fields", () => {
         state.search = "focus=location";
         const html = renderProfile({ profile: provider, guardians: [] });
         expect(html).toContain("Privatstraße");
-        expect(html).toContain("Adresse hinterlegt");
+        expect(html).toContain('aria-label="Adresse bearbeiten"');
         expect(html).not.toContain('id="street"');
         expect(html).not.toContain('id="houseNumber"');
         expect(html).not.toContain('id="profile-location-search"');
@@ -108,9 +110,21 @@ describe("own profile overview and editing contract", () => {
         expect(html).not.toContain('name="full_name"');
     });
 
+    it("opens only address verification when returning from a blocked provider offer", () => {
+        state.search = "focus=provider-verification&from=create-job";
+        const html = renderProfile({ profile: { ...provider, provider_verification_status: "rejected" } });
+        expect(html).toContain('id="profile-location-search"');
+        expect(html).not.toContain('id="bio"');
+        expect(html).not.toContain("Weiter zum Jobangebot");
+        expect(html).not.toContain("Adresse geprüft");
+        const ready = renderProfile({profile: provider});
+        expect(ready).toContain('href="/app-home/offers/new"');
+        expect(ready).not.toContain('id="profile-location-search"');
+    });
+
     it("passes the overview city to the shared public preview without exposing private availability", () => {
         renderProfile();
-        expect(state.preview).toMatchObject({ isDraft: false, profile: { city: "Rheinbach" } });
+        expect(state.preview).toMatchObject({ preview: true, isDraft: false, profile: { city: "Rheinbach" } });
         const visible = toPublicProfile(state.preview!.profile as Parameters<typeof toPublicProfile>[0]);
         expect(visible.location).toBe("Rheinbach, Deutschland");
         const previewInput = state.preview!.profile;
@@ -130,7 +144,7 @@ describe("profile trust and linked accounts", () => {
         expect(html).not.toContain("Adresse geprüft");
         expect(html).not.toContain("Adresse bestätigt");
         expect(html).toContain("Wohnadresse");
-        expect(html).toContain("Adresse ändern");
+        expect(html).toContain("Privatstraße 25");
         expect(html).not.toContain("wird geprüft");
         expect(html).not.toContain("Nach der Freigabe");
     });

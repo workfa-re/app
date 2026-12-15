@@ -4,7 +4,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { matchStreet, normalizedStreet, streetDirectory, type Street } from "@/lib/youth-street";
 import styles from "./YouthStreet.module.css";
 
-export function YouthStreet({ city, initial }: { city: string; initial: string }) {
+type YouthStreetProps = {
+    city: string;
+    initial: string;
+    onStreetChange?: (value: string, match: Street | undefined) => void;
+};
+
+export function YouthStreet({ city, initial, onStreetChange }: YouthStreetProps) {
     const id = useId();
     const [rows, setRows] = useState<Street[] | null>(null);
     const [value, setValue] = useState(initial);
@@ -28,8 +34,12 @@ export function YouthStreet({ city, initial }: { city: string; initial: string }
     const hint = invalid && (!focused || !hits.length)
         ? "Wähle deine Straße ohne Hausnummer aus oder lass das Feld frei."
         : "Für ungefähre Entfernungen zu Jobs. Ohne Hausnummer.";
+    function change(next: string) {
+        setValue(next);
+        onStreetChange?.(next, rows ? matchStreet(rows, next) : undefined);
+    }
     function select(name: string) {
-        setValue(name);
+        change(name);
         setActive(-1);
         input.current?.setCustomValidity("");
         input.current?.focus();
@@ -46,7 +56,7 @@ export function YouthStreet({ city, initial }: { city: string; initial: string }
                     aria-activedescendant={expanded && active >= 0 ? id + "-" + active : undefined}
                     aria-describedby={id + "-hint"} autoComplete="off" spellCheck={false} maxLength={120}
                     placeholder="Straßenname" value={value} disabled={rows === null}
-                    onChange={event => { setValue(event.target.value); setFocused(true); setActive(-1); }}
+                    onChange={event => { change(event.target.value); setFocused(true); setActive(-1); }}
                     onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); setActive(-1); }}
                     onKeyDown={event => {
                         if (event.nativeEvent.isComposing || !hits.length) return;

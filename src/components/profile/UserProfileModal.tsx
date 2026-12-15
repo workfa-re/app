@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@headlessui/react";
-import { ArrowLeft, Building2, CalendarDays, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, Eye, MapPin, ShieldCheck, UserRound, X } from "lucide-react";
 import { Fragment, useId, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { toPublicProfile, type VisibleProfile } from "./public-profile";
@@ -9,7 +9,6 @@ import styles from "./UserProfileModal.module.css";
 import { ChatMuteControl, type ProfileChat } from "./ChatMuteControl";
 import { ProviderOpenJobs } from "./ProviderOpenJobs";
 import { ProfileAvatar } from "./ProfileAvatar";
-import { ProfileReviewStatus } from "./ProfileReviewStatus";
 
 export type { VisibleProfile } from "./public-profile";
 
@@ -19,35 +18,46 @@ interface UserProfileModalProps {
     profile: VisibleProfile | null;
     isStaff?: boolean;
     isDraft?: boolean;
+    preview?: boolean;
     chat?: ProfileChat;
     stats?: { jobsCompleted: number; rating: number };
 }
 
-export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, isDraft = false, chat }: UserProfileModalProps) {
+export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, isDraft = false, preview = false, chat }: UserProfileModalProps) {
     const sectionId = useId();
     if (!profile) return null;
     const visible = toPublicProfile(profile, isStaff);
     const isProvider = visible.role === "job_provider";
     const hasFacts = Boolean(visible.location || visible.memberSince || visible.ageYears !== null);
-    const showOffers = isProvider && !isDraft;
+    const ownView = preview || isDraft;
+    const showOffers = isProvider;
     const hasSections = Boolean(showOffers || visible.bio || visible.skills.length || visible.interests.length);
 
     return (
         <Transition appear show={isOpen} as={Fragment}>
-            <Dialog as="div" className={cn("app-portal-surface", styles.dialog)} onClose={onClose}>
+            <Dialog as="div" className={cn("app-portal-surface", styles.dialog, ownView && styles.preview)} onClose={onClose}>
                 <TransitionChild as={Fragment}
                     enter={styles.enter} enterFrom={styles.enterFrom} enterTo={styles.enterTo}
                     leave={styles.leave} leaveFrom={styles.enterTo} leaveTo={styles.leaveTo}>
-                    <DialogPanel className={styles.page} data-presentation="page">
+                    <DialogPanel className={styles.page} data-presentation={ownView ? "preview" : "page"}>
                         <header className={styles.topbar}>
-                            <span className={styles.pageLabel}>{isDraft ? "Profilvorschau · Ungespeicherter Entwurf" : "Profil"}</span>
-                            <button type="button" className={styles.back} onClick={onClose} aria-label="Zurück – Profil schließen" data-autofocus>
-                                <ArrowLeft size={19} strokeWidth={1.6} aria-hidden="true" />
-                                <span>Zurück</span>
-                            </button>
+                            {ownView ? <>
+                                <div className={styles.pageLabel}>
+                                    <Eye size={17} aria-hidden="true" />
+                                    <div>Öffentliche Vorschau{isDraft && <span>Ungespeicherter Entwurf</span>}</div>
+                                </div>
+                                <button type="button" className={styles.back} onClick={onClose} aria-label="Vorschau schließen" data-autofocus>
+                                    <X size={20} strokeWidth={1.7} aria-hidden="true" />
+                                </button>
+                            </> : <>
+                                <span className={styles.pageLabel}>Profil</span>
+                                <button type="button" className={styles.back} onClick={onClose} aria-label="Zurück – Profil schließen" data-autofocus>
+                                    <ArrowLeft size={18} strokeWidth={1.6} aria-hidden="true" />Zurück
+                                </button>
+                            </>}
                         </header>
 
-                        <div className={styles.content} data-has-sections={hasSections}>
+                        <div className={styles.content}>
                             <section className={styles.identity} aria-label="Profilübersicht">
                                 <div className={styles.identityHeader}>
                                     <ProfileAvatar url={visible.avatarUrl} name={visible.displayName} className={styles.avatar} expandable />
@@ -55,14 +65,10 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                         <DialogTitle as="h1" className={styles.name}>{visible.displayName}</DialogTitle>
                                         {visible.personName && <p className={styles.personName}>{visible.personName}</p>}
                                         <div className={styles.badges}>
-                                            <p className={styles.role}>
-                                                {isProvider ? <Building2 size={17} aria-hidden="true" /> : <UserRound size={17} aria-hidden="true" />}
-                                                {visible.roleLabel}
-                                            </p>
+                                            <p className={styles.role}>{visible.roleLabel}</p>
                                             {visible.isStaff && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />JobBridge-Team</p>}
                                             {visible.isVerifiedProvider && <p className={styles.trust}><ShieldCheck size={16} aria-hidden="true" />Adresse geprüft</p>}
                                         </div>
-                                        <ProfileReviewStatus />
                                     </div>
                                 </div>
                                 {hasFacts && <dl className={styles.identityFacts}>
@@ -81,13 +87,13 @@ export function UserProfileModal({ isOpen, onClose, profile, isStaff = false, is
                                 </dl>}
                             </section>
 
-                            {chat && isOpen && <ChatMuteControl key={chat.owner + chat.kind + chat.id} chat={chat} />}
+                            {!ownView && chat && isOpen && <ChatMuteControl key={chat.owner + chat.kind + chat.id} chat={chat} />}
                             {hasSections && <div className={styles.sections}>
                                 {visible.bio && <section className={styles.section} aria-labelledby={`${sectionId}-about`}>
                                     <h2 id={`${sectionId}-about`}>{isProvider && profile.company_name?.trim() ? "Über das Unternehmen" : "Über mich"}</h2>
                                     <p className={styles.bio}>{visible.bio}</p>
                                 </section>}
-                                {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} />}
+                                {showOffers && isOpen && <ProviderOpenJobs key={profile.id} providerId={profile.id} preview={ownView} />}
                                 {(visible.skills.length > 0 || visible.interests.length > 0) && <div className={styles.tagSections}>
                                     {visible.skills.length > 0 && <ProfileTags title="Fähigkeiten" values={visible.skills} id={`${sectionId}-skills`} />}
                                     {visible.interests.length > 0 && <ProfileTags title="Interessen" values={visible.interests} id={`${sectionId}-interests`} />}

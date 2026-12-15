@@ -1,12 +1,10 @@
-import { appReturnOrigin } from "@/lib/app-return-origin.server";
+import { requestAccountEmailChange } from "@/lib/account-email.server";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { getAuthState } from "@/lib/auth";
-import { supabaseServer } from "@/lib/supabaseServer";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PaymentFlowError, requirePaymentRuntime } from "./runtime.server";
 import { assertStripeModeObject } from "./stripe-mode.server";
 import type { PaymentMode } from "./types";
@@ -53,28 +51,6 @@ export async function syncBuyerCustomerIdentity(stripe: Stripe, customerId: stri
 export async function requestBuyerEmailChange(input: unknown, expectedOwnerId: string) {
     const runtime = requirePaymentRuntime();
     const identity = await getBuyerProfileIdentity(expectedOwnerId);
-    const email = emailSchema.safeParse(input);
-    if (!email.success) throw new PaymentFlowError("invalid_email", 400);
     if (runtime.mode === "local_simulation") throw new PaymentFlowError("account_email_change_unavailable", 409);
-    if (identity.email.toLowerCase() === email.data.toLowerCase()) return { ownerId: expectedOwnerId, status: "unchanged" as const };
-    const client = await supabaseServer();
-    const before = await client.auth.getUser();
-    if (before.error || before.data.user?.id !== expectedOwnerId) throw new PaymentFlowError("authentication_required", 401);
-    if (before.data.user.new_email?.toLowerCase() === email.data.toLowerCase() && before.data.user.email_change_sent_at) {
-        return { ownerId: expectedOwnerId, status: "pending" as const };
-    }
-    const database = getSupabaseAdminClient() as unknown as { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string } | null }> };
-    const permission = await database.rpc("pay_assert_account_email_change", { p_user_id: expectedOwnerId });
-    if (permission.error || !permission.data || typeof permission.data !== "object" || !("allowed" in permission.data) || permission.data.allowed !== true) {
-        throw new PaymentFlowError(permission.error?.message?.includes("RECIPIENT_GUARDIAN_EMAIL_CHANGE_REQUIRES_REVIEW")
-            ? "account_email_family_review_required" : "email_change_unavailable", 409);
-    }
-    const redirect = new URL("/auth/callback", await appReturnOrigin(runtime.origin));
-    redirect.searchParams.set("next", "/app-home/settings/payments");
-    const changed = await client.auth.updateUser({ email: email.data }, { emailRedirectTo: redirect.toString() });
-    if (changed.error) throw new PaymentFlowError(changed.error.status === 429 ? "email_change_rate_limited" : "email_change_unavailable", changed.error.status === 429 ? 429 : 409);
-    const after = await client.auth.getUser();
-    if (after.error || after.data.user?.id !== expectedOwnerId) throw new PaymentFlowError("email_change_unconfirmed", 409);
-    const confirmed = after.data.user.email?.toLowerCase() === email.data.toLowerCase() && !!after.data.user.email_confirmed_at;
-    return { ownerId: expectedOwnerId, status: confirmed ? "changed" as const : "pending" as const };
+    return requestAccountEmailChange(input, expectedOwnerId, identity.email, runtime.origin, "/app-home/settings/payments");
 }

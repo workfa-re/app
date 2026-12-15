@@ -38,9 +38,11 @@ describe("own profile server data", () => {
     });
 
     it("uses verified auth confirmation rather than a stale profile confirmation field", async () => {
-        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile", email_verified_at: null }, systemRoles: [], session: { user: { email_confirmed_at: "2026-10-20T12:00:00Z" } } });
+        state.requireProfile.mockResolvedValue({ profile: { id: "own-profile", email: "old@example.test", email_verified_at: null }, systemRoles: [], session: { user: { email: "confirmed@example.test", new_email: "next@example.test", email_change_sent_at: "2026-10-24T11:00:00Z", email_confirmed_at: "2026-10-20T12:00:00Z" } } });
         const page = await ProfilePage() as ReactElement<Record<string, unknown>>;
         expect(page.props.emailConfirmed).toBe(true);
+        expect(page.props.profile).toMatchObject({email:"confirmed@example.test"});
+        expect(page.props.pendingEmail).toBe("next@example.test");
         expect(page.props.lastLogin).toBeNull();
     });
 
