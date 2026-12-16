@@ -233,7 +233,7 @@ try {
   await shot('approval-log')
   await click('Schließen')
   sql(`begin; set local role authenticated; set local request.jwt.claims='{"sub":"${admin.id}","role":"authenticated"}';
-   select public.my_expertise('submit','{"method":"call","level":9,"subjects":["chemistry"]}');commit;`)
+   select public.my_expertise('submit',jsonb_build_object('method','call','level',9,'subjects',jsonb_build_array('chemistry'),'proposalAt',(current_date+3+time '17:00') at time zone 'Europe/Berlin'));commit;`)
   await click('Expertenanträge')
   await page.getByRole('button', { name: /Chemie.*Dein Antrag/ }).click()
   await page.getByText(/Du hast diesen Antrag selbst/).waitFor()
@@ -241,10 +241,13 @@ try {
   assert.equal(await btn('Prüfung beginnen').count(), 0)
   assert.equal(await field('decision').count(), 0)
   await shot('expert-receipt')
-  sql(`begin; set local role authenticated; set local request.jwt.claims='{"sub":"${learner.id}","role":"authenticated"}';
-   select public.my_expertise('submit','{"method":"call","level":11,"subjects":["biology"]}');commit;`)
-  await click('Aktualisieren')
-  await page.locator('.row').filter({ hasText: 'Biologie' }).first().click()
+  // The team can still record a request without a time and send the first invitation.
+  await page.getByRole('button', { name: 'Antrag erfassen' }).click()
+  await field('email').fill(learner.email)
+  await field('subject').selectOption('biology')
+  await field('method').selectOption('call')
+  await field('level').fill('11')
+  await page.locator('dialog').getByRole('button', { name: 'Antrag erfassen' }).click()
   await field('callAt').waitFor()
   assert.equal(await btn('Freigabe erteilen').count(), 0)
   assert.equal(await btn('Meldung abschließen').count(), 0)

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, FileUp, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, FileUp } from "lucide-react";
 import {
     levels,
     subjectIds,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/experts";
 import { saveExpertise, withdrawExpertise, replyToReview } from "@/app/app-home/profile/experts/actions";
 import { Interview, PreferredTime } from "./Interview";
+import { ExpertIcon } from "./ExpertIcon";
 import styles from "./Experts.module.css";
 
 const errors: Record<string, string> = {
@@ -28,6 +29,11 @@ const errors: Record<string, string> = {
     changed: "Der Status hat sich geändert. Aktualisiere die Übersicht.",
 };
 const pending = (r: ExpertRequest) => r.status === "reviewing" || r.status === "open";
+const validThrough = new Intl.DateTimeFormat("de-DE", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+});
 const until = (day: string) =>
     new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
 async function prepare(file: File) {
@@ -124,7 +130,7 @@ export function ExpertHub({
         go(r ? "proof" : "subjects");
     };
     const submit = async (id?: string) => {
-        if (loading) return;
+        if (loading || (!id && method === "call" && (!preferred || !goal))) return;
         setLoading(true);
         setError("");
         try {
@@ -134,22 +140,17 @@ export function ExpertHub({
                       subjects: selected,
                       method,
                       level: goal,
-                      proposalAt: method === "call" && preferred ? preferred : undefined,
+                      proposalAt: method === "call" ? preferred : undefined,
                       image: method === "certificate" ? image : undefined,
                   });
             if (next.error) {
+                if (next.error === "date") choose("");
                 setError(next.error);
                 return;
             }
             setLatest({ base: initial, value: next });
             go("home");
-            setNotice(
-                id
-                    ? "Antrag zurückgezogen."
-                    : method === "call"
-                      ? "Anfrage eingegangen. Wir schicken dir den Termin per E-Mail und zeigen ihn hier an."
-                      : "Dein Nachweis ist angekommen. Für jedes Fach bekommst du eine Entscheidung per E-Mail.",
-            );
+            if (id) setNotice("Antrag zurückgezogen.");
             if (subject) router.replace("/app-home/profile/experts");
             router.refresh();
         } catch {
@@ -168,32 +169,22 @@ export function ExpertHub({
             setAnswerId(undefined);
             router.refresh();
         }
-        activeStep.current?.focus();
+        if (next.error) activeStep.current?.focus();
     };
     const requestRow = (r: ExpertRequest) => {
-        const status =
-            r.status === "needs_info"
-                ? "Antwort nötig"
-                : r.status === "rejected"
-                  ? r.withdrawn
-                      ? "Zurückgezogen"
-                      : "Nicht freigegeben"
-                  : r.status === "approved"
-                    ? "Abgelaufen"
-                    : r.attended
-                      ? "Gespräch geführt"
-                      : r.callAt && !r.expired
-                        ? r.booking === "confirmed"
-                            ? "Termin bestätigt"
-                            : "Termin prüfen"
-                        : r.method === "call"
-                          ? r.proposalAt
-                              ? "Wunsch gesendet"
-                              : "Termin offen"
-                          : r.status === "reviewing"
-                            ? "In Prüfung"
-                            : "Eingegangen";
         const active = pending(r) || r.status === "needs_info";
+        const interview = pending(r) && r.method === "call";
+        const proof = r.method === "certificate" ? "Zeugnis" : "Nachweis";
+        const withdraw = active && (
+            <button
+                className={styles.withdraw}
+                aria-label="Antrag zurückziehen"
+                disabled={loading}
+                onClick={() => setConfirmId(r.id)}
+            >
+                Zurückziehen
+            </button>
+        );
         const canResubmit =
             data.canSubmit &&
             !busy(r.subject) &&
@@ -203,32 +194,33 @@ export function ExpertHub({
         const answering = answerId === r.id && r.status === "needs_info" && data.canSubmit;
         const confirming = confirmId === r.id;
         return (
-            <article key={r.id} className={styles.request}>
-                <header>
-                    <h3>
-                        {subjects[r.subject]}
-                        {r.requested ? ` bis Klasse ${r.requested}` : ""}
-                    </h3>
-                    <span className={r.status === "needs_info" ? styles.attention : undefined}>{status}</span>
-                </header>
-                {(r.method !== "call" || !pending(r)) && (
+            <article key={r.id} className={styles.request} aria-labelledby={`subject-${r.id}`}>
+                <h3 id={`subject-${r.id}`}>
+                    {subjects[r.subject]}
+                    {r.requested && <span> bis Klasse {r.requested}</span>}
+                </h3>
+                {!interview && !answering && !confirming && withdraw}
+                {!active ? (
                     <small>
-                        {r.method === "certificate"
-                            ? "Zeugnis"
-                            : r.method === "call"
-                              ? "Videogespräch"
-                              : "Nachweis"}
-                        {r.createdAt && ` eingereicht am ${until(r.createdAt)}`}
+                        {r.withdrawn
+                            ? "Zurückgezogen"
+                            : r.status === "approved"
+                              ? "Abgelaufen"
+                              : "Nicht freigegeben"}
+                        {r.createdAt && ` · Antrag vom ${until(r.createdAt)}`}
                     </small>
+                ) : (
+                    !interview &&
+                    !r.feedback && (
+                        <p>
+                            {r.status === "needs_info"
+                                ? "Rückfrage vom Team"
+                                : r.status === "reviewing"
+                                  ? "In Prüfung"
+                                  : `${proof} eingereicht`}
+                        </p>
+                    )
                 )}
-                {r.method === "call" && pending(r) && !confirming ? (
-                    <Interview
-                        key={r.meetingId ?? "pending"}
-                        request={r}
-                        allowed={!!data.canSubmit}
-                        updated={update}
-                    />
-                ) : null}
                 {r.feedback && r.status !== "approved" && !r.withdrawn && (
                     <p className={styles.reply}>{r.feedback}</p>
                 )}
@@ -240,6 +232,14 @@ export function ExpertHub({
                         </button>
                         <button onClick={() => setConfirmId(undefined)}>Abbrechen</button>
                     </div>
+                ) : interview ? (
+                    <Interview
+                        key={r.meetingId ?? r.proposalAt ?? "pending"}
+                        request={r}
+                        allowed={!!data.canSubmit}
+                        updated={update}
+                        withdraw={withdraw}
+                    />
                 ) : answering ? (
                     <form
                         className={styles.answer}
@@ -295,11 +295,6 @@ export function ExpertHub({
                                     <button onClick={() => start(r, true)}>Gespräch anfragen</button>
                                 </>
                             ))}
-                        {active && (
-                            <button aria-label="Antrag zurückziehen" onClick={() => setConfirmId(r.id)}>
-                                Zurückziehen
-                            </button>
-                        )}
                     </div>
                 )}
             </article>
@@ -329,7 +324,7 @@ export function ExpertHub({
                             home: "Expertenbereich",
                             archive: "Abgeschlossene Anträge",
                             subjects: "Welche Fächer liegen dir?",
-                            proof: "Dein Nachweis",
+                            proof: selected.length === 1 ? subjects[selected[0]] : "Dein Nachweis",
                         }[step]
                     }
                 </h1>
@@ -365,20 +360,25 @@ export function ExpertHub({
                                     {earned.map((r) => (
                                         <li key={r.id}>
                                             <strong>
-                                                {subjects[r.subject]} · bis Klasse {r.level}
+                                                {subjects[r.subject]} <span>bis Klasse {r.level}</span>
                                             </strong>
-                                            <small>
-                                                {r.grantedOn
-                                                    ? `Gültig vom ${until(r.grantedOn)} bis ${until(r.until!)}`
-                                                    : `Gültig bis ${until(r.until!)}`}
-                                            </small>
+                                            {r.until && (
+                                                <time
+                                                    dateTime={r.until}
+                                                    title={`Gültig bis ${until(r.until)}`}
+                                                >
+                                                    <ExpertIcon size={18} />
+                                                    <span>
+                                                        Gültig bis {validThrough.format(new Date(r.until))}
+                                                    </span>
+                                                </time>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
                             ) : (
                                 <p>
-                                    Zeig uns per Zeugnis oder Videogespräch, was du kannst. Wähle aus{" "}
-                                    {subjectIds.length} Schulfächern.
+                                    Wähle deine Fächer und belege sie mit einem Zeugnis oder im Fachgespräch.
                                 </p>
                             )}
                             {data.canSubmit ? (
@@ -396,13 +396,15 @@ export function ExpertHub({
                                 </Link>
                             )}
                         </div>
-                        <Image
-                            src="/illustrations/auszeichnung.svg"
-                            unoptimized
-                            alt=""
-                            width="162"
-                            height="170"
-                        />
+                        {!earned.length && (
+                            <Image
+                                src="/illustrations/auszeichnung.svg"
+                                unoptimized
+                                alt=""
+                                width="162"
+                                height="170"
+                            />
+                        )}
                     </section>
                     {waiting.length > 0 && (
                         <section>
@@ -415,10 +417,6 @@ export function ExpertHub({
                             Abgeschlossene Anträge ({past.length}) <ChevronRight size={17} aria-hidden />
                         </button>
                     )}
-                    <p className={styles.outlook}>
-                        Bald kannst du dich auch in anderen Fachbereichen auszeichnen lassen und weitere Jobs
-                        annehmen.
-                    </p>
                 </>
             )}
             {step === "archive" && !data.error && (
@@ -428,7 +426,6 @@ export function ExpertHub({
             )}
             {step === "subjects" && (
                 <>
-                    <p>Du kannst mehrere Fächer mit einem Zeugnis belegen.</p>
                     <div className={styles.list}>
                         {subjectIds.map((s) => {
                             const checked = selected.includes(s);
@@ -476,8 +473,8 @@ export function ExpertHub({
             )}
             {step === "proof" && (
                 <>
-                    <p>{selected.map((s) => subjects[s]).join(" · ")}</p>
-                    <div className={styles.choices}>
+                    {selected.length > 1 && <p>{selected.map((s) => subjects[s]).join(", ")}</p>}
+                    <div className={styles.choices} role="group" aria-label="Nachweis">
                         <button
                             aria-pressed={method === "certificate"}
                             disabled={loading}
@@ -486,7 +483,6 @@ export function ExpertHub({
                                 setError("");
                             }}
                         >
-                            <FileUp size={21} />
                             Zeugnis
                         </button>
                         <button
@@ -498,7 +494,6 @@ export function ExpertHub({
                                 setImage(undefined);
                             }}
                         >
-                            <Video size={21} />
                             Fachgespräch
                         </button>
                     </div>
@@ -553,16 +548,18 @@ export function ExpertHub({
                             </small>
                         </section>
                     ) : (
-                        <section className={styles.proof}>
-                            <h2>Dein Videogespräch</h2>
-                            <p>
-                                Noten sind nicht alles. Zeig uns im Gespräch, wie du eine Aufgabe erklären
-                                würdest.
-                            </p>
+                        <div className={styles.booking}>
                             <label>
-                                Bis zu welcher Klasse möchtest du helfen?
-                                <select value={goal} onChange={(e) => setGoal(Number(e.target.value))}>
-                                    <option value={0}>Klasse wählen</option>
+                                Nachhilfe bis
+                                <select
+                                    required
+                                    disabled={loading}
+                                    value={goal}
+                                    onChange={(e) => setGoal(Number(e.target.value))}
+                                >
+                                    <option value={0} disabled>
+                                        Klasse wählen
+                                    </option>
                                     {levels.map((l) => (
                                         <option key={l} value={l}>
                                             Klasse {l}
@@ -570,15 +567,11 @@ export function ExpertHub({
                                     ))}
                                 </select>
                             </label>
-                            <PreferredTime value={preferred} choose={choose} optional />
-                            <small>
-                                Wir bestätigen deinen Wunsch oder schlagen eine andere Zeit vor. Du bekommst
-                                eine E-Mail und findest ihn hier im Profil.
-                            </small>
-                        </section>
+                            <PreferredTime value={preferred} choose={choose} disabled={loading} />
+                        </div>
                     )}
                     <button
-                        disabled={loading || (method === "call" ? !goal : !image)}
+                        disabled={loading || (method === "call" ? !goal || !preferred : !image)}
                         className={styles.primary}
                         onClick={() => submit()}
                     >
@@ -589,20 +582,6 @@ export function ExpertHub({
                               : "Nachweis einreichen"}
                         <ArrowRight size={18} />
                     </button>
-                    {method === "certificate" && (
-                        <button
-                            className={styles.text}
-                            disabled={loading}
-                            onClick={() => {
-                                setImage(undefined);
-                                setMethod("call");
-                                setError("");
-                            }}
-                        >
-                            Dein Videogespräch
-                            <ChevronRight size={16} />
-                        </button>
-                    )}
                 </>
             )}
         </section>

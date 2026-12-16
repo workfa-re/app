@@ -1,5 +1,6 @@
 "use server";
 import sharp from "sharp";
+import { available } from "../../../../../ops/web/slots.mjs";
 import { revalidatePath } from "next/cache";
 import { expertise } from "@/lib/experts.server";
 import { isSubject, levels, subjectIds, type Expertise } from "@/lib/experts";
@@ -36,7 +37,11 @@ export async function saveExpertise(input: {
         } catch {
             return { error: "image" };
         }
-    } else if (input.method !== "call" || !levels.includes(input.level)) return { error: "invalid" };
+    } else {
+        if (input.method !== "call" || !levels.includes(input.level)) return { error: "invalid" };
+        if (typeof input.proposalAt !== "string" || !available(input.proposalAt, Date.now()))
+            return { error: "date" };
+    }
     const result = await expertise("submit", {
         subjects: input.subjects,
         method: input.method,
@@ -61,7 +66,11 @@ export async function changeInterview(
     if (!result.error) revalidatePath("/app-home/profile", "layout");
     return result;
 }
-export async function replyToReview(id: string, question: string | null, message: string): Promise<Expertise> {
+export async function replyToReview(
+    id: string,
+    question: string | null,
+    message: string,
+): Promise<Expertise> {
     if (typeof message !== "string" || !message.trim() || message.length > 400) return { error: "invalid" };
     const result = await expertise("reply", { id, question, message: message.trim() });
     if (!result.error) revalidatePath("/app-home/profile", "layout");

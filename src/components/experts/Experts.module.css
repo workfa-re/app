@@ -12,6 +12,7 @@
     --blue: #92bdff;
     --tint: #101c2e;
     --gray: #b3b7be;
+    --field: #1b1b1b;
     color: var(--app-ink, #fff);
 }
 .mark {
@@ -31,7 +32,9 @@
     flex: none;
 }
 .page {
-    max-width: 760px;
+    max-width: 680px;
+    grid-template-columns: minmax(0, 1fr);
+    --field: #fff;
     margin: 0 auto;
     padding: 0 22px 72px;
     display: grid;
@@ -78,7 +81,7 @@
     cursor: pointer;
     touch-action: manipulation;
 }
-.page :is(a, button, select):focus-visible,
+.page :is(a, button, select, input, textarea):focus-visible,
 .entry:focus-visible,
 .upload:focus-within,
 .tutor select:focus-visible {
@@ -121,8 +124,7 @@
     color: var(--blue);
 }
 .entry:hover,
-.page .list button:hover:not(:disabled),
-.page .choices button:hover:not(:disabled) {
+.page .list button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--blue) 6%, var(--tint));
 }
 .tutor {
@@ -137,14 +139,16 @@
     margin-top: 8px;
 }
 .fields label,
-.proof label {
+.booking label,
+.slot label {
     display: grid;
     gap: 8px;
     font-size: 14px;
     font-weight: 550;
 }
 .fields select,
-.page select {
+.page select,
+.slot input {
     background: var(--app-ground, Canvas);
     color: inherit;
     min-width: 0;
@@ -157,7 +161,9 @@
 }
 .award {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(92px, 18vw, 164px);
+    padding: clamp(18px, 3vw, 26px);
+    border-radius: 20px;
+    grid-template-columns: minmax(0, 1fr) clamp(82px, 14vw, 132px);
     align-items: center;
     gap: 12px;
 }
@@ -173,8 +179,7 @@
 .primary,
 .text,
 .back,
-.upload,
-.choices button {
+.upload {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -214,11 +219,6 @@
 .error button:hover {
     text-decoration: underline;
 }
-.credentials strong {
-    font-weight: 580;
-    font-size: 16px;
-    letter-spacing: -0.018em;
-}
 .page .notice,
 .error {
     padding: 14px 18px;
@@ -231,14 +231,12 @@
     color: var(--danger, #b52e42);
     background: color-mix(in srgb, currentColor 7%, transparent);
 }
-.list,
-.choices {
+.list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
 }
-.list button,
-.choices button {
+.list button {
     display: flex;
     align-items: center;
     min-height: 56px;
@@ -261,8 +259,7 @@
     place-items: center;
     flex: none;
 }
-.list button[aria-pressed="true"],
-.choices button[aria-pressed="true"] {
+.list button[aria-pressed="true"] {
     color: var(--blue);
     background: var(--tint);
     border-color: var(--blue);
@@ -304,14 +301,13 @@
 }
 @media (max-width: 600px) {
     .page {
-        gap: 20px;
+        gap: 16px;
         padding-inline: 20px;
     }
     .list {
         gap: 8px;
     }
-    .list button,
-    .choices button {
+    .list button {
         padding: 10px;
         font-size: 14px;
         letter-spacing: -0.02em;
@@ -355,8 +351,7 @@
 }
 @media (max-width: 370px) {
     .list,
-    .fields,
-    .choices {
+    .fields {
         grid-template-columns: 1fr;
     }
 }
@@ -368,33 +363,22 @@
 .mark svg {
     margin-right: 2px;
 }
-.interview,
-.slot {
-    display: grid;
+.interview {
     min-width: 0;
-    gap: 6px;
-    font-size: 14px;
 }
-.interview > strong,
-.join,
-.interviewActions {
+.interview > p {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    column-gap: 0.45em;
 }
-.interview > strong {
-    font-size: 15px;
+.interview time {
+    font-variant-numeric: tabular-nums;
+    color: var(--app-ink, CanvasText);
 }
-.interviewActions {
-    column-gap: 18px;
-    row-gap: 0;
-}
-.interviewActions button {
-    min-height: 42px;
-}
-.interviewActions button:not(.text) {
-    color: var(--gray);
+.join {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 .join {
     justify-self: start;
@@ -435,118 +419,107 @@
 .answer {
     margin-top: 12px;
 }
+.page:has(.choices) {
+    max-width: 556px;
+}
+.choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 4px;
+    background: var(--line);
+    border-radius: 15px;
+}
+.choices button {
+    border-radius: 11px;
+    min-height: 42px;
+    color: var(--gray);
+    font-size: 15px;
+    font-weight: 530;
+    letter-spacing: -0.015em;
+}
+.choices button[aria-pressed="true"] {
+    background: white;
+    color: inherit;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 9%);
+}
+:global(.dark) .choices button[aria-pressed="true"] {
+    background: #373737;
+}
+.choices button:not(:disabled):hover {
+    color: var(--blue);
+}
+.booking {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+.page .booking + .primary,
+.page .proof + .primary {
+    width: 100%;
+    margin-top: 6px;
+}
 .slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
     padding: 0;
     margin: 0;
     border: 0;
-    gap: 12px;
-    container-type: inline-size;
-    font-variant-numeric: tabular-nums;
 }
 .slot legend {
-    padding: 0;
-    margin-bottom: 4px;
-    font-weight: 580;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
-.page .slot p {
-    font-size: 13px;
+.slot small {
+    grid-column: 1 / -1;
 }
-.days,
-.hours {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+.slot label,
+.booking label {
+    min-width: 0;
     gap: 6px;
 }
-.days {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 3px;
-}
-.days button,
-.hours button {
-    display: grid;
-    justify-items: center;
-    align-content: center;
+.booking select,
+.page .slot :is(select, input) {
+    background: var(--field);
+    min-height: 48px;
+    height: 48px;
     min-width: 0;
-    min-height: 42px;
-    font-size: 14px;
-    font-weight: 530;
-    letter-spacing: -0.015em;
-    border-radius: 12px;
-    color: inherit;
-    border: 1px solid var(--line);
-    padding: 4px 0;
-}
-.days button {
-    min-height: 53px;
-    border-color: transparent;
-    background: transparent;
-}
-.days button span {
-    font-size: 12px;
-    font-weight: 450;
-    color: var(--gray);
-}
-.slot button:is(:hover, :focus-visible):not(:disabled) {
-    background: var(--tint);
-}
-.slot button[aria-pressed="true"]:not(:disabled) {
-    background: var(--blue);
-    color: var(--app-ground, white);
-}
-.slot button[aria-pressed="true"] span {
-    color: inherit;
-}
-:global(.dark) .slot button[aria-pressed="true"]:not(:disabled) {
-    color: #080808;
-}
-.dateCaption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    min-height: 32px;
-}
-.slot .dateCaption button {
-    font-size: 13px;
-    padding: 4px;
-    min-height: 32px;
-}
-@container (max-width: 378px) {
-    .hours {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .days {
-        gap: 0;
-        grid-template-columns: 26px repeat(7, minmax(0, 1fr)) 26px;
-    }
-}
-@container (max-width: 270px) {
-    .hours {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .days button {
-        font-size: 12px;
-    }
-    .days button span {
-        font-size: 10px;
-    }
-}
-.credentials {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-}
-.credentials li {
-    padding: 10px 0;
-    border-top: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
-}
-.credentials li:last-child {
-    padding-bottom: 0;
-}
-.page .credentials small {
-    margin-top: 3px;
+    line-height: 1.25;
     font-variant-numeric: tabular-nums;
+    padding: 0 12px;
+    border-radius: 12px;
+    color-scheme: light;
 }
+:global(.dark) .booking select,
+:global(.dark) .slot :is(select, input) {
+    color-scheme: dark;
+}
+.page .slot input::-webkit-date-and-time-value {
+    text-align: left;
+}
+.page select:disabled {
+    color: var(--gray);
+    opacity: 1;
+}
+.page .interview .slot {
+    margin: 12px 0;
+    max-width: 460px;
+}
+@media (max-width: 369px) {
+    .slot {
+        gap: 8px;
+    }
+    .page .slot :is(select, input) {
+        padding: 0 6px;
+        letter-spacing: -0.035em;
+    }
+}
+
 /* Keep the fixed JobBridge navigation clear while grouping the title and back link. */
 :global(.app-shell-main) .page {
     margin-top: -18px;
@@ -573,17 +546,58 @@
 .pageTitle .back:hover {
     background: var(--line);
 }
-.award {
-    padding: clamp(18px, 3vw, 26px);
-    border-radius: 20px;
-    grid-template-columns: minmax(0, 1fr) clamp(82px, 14vw, 132px);
+.award:has(.credentials) {
+    display: block;
+}
+.page .award:has(.credentials) h2 {
+    padding: 0;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 530;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+}
+.credentials {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.credentials li {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+}
+.credentials li + li {
+    border-top: 1px solid color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.credentials strong {
+    font-size: clamp(20px, 3.8vw, 24px);
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    font-weight: 610;
+}
+.credentials strong span {
+    font-weight: 460;
+    white-space: nowrap;
+}
+.credentials time {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    color: var(--gray);
+    line-height: 1.4;
+}
+.credentials time svg {
+    flex: none;
+    margin-left: -2px;
 }
 .award .addSubject {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 38px;
-    margin-top: 8px;
+    min-height: 42px;
+    margin-top: 0;
     margin-bottom: -6px;
     color: var(--blue);
     font-size: 14px;
@@ -594,62 +608,78 @@
     text-underline-offset: 3px;
 }
 .request {
-    padding: 16px 0 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 8px;
+    min-width: 0;
+    padding-block: 16px 9px;
     border-bottom: 1px solid var(--line);
     font-size: 14px;
-    min-width: 0;
     overflow-wrap: anywhere;
 }
-.request header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
-    flex-wrap: wrap;
-}
 .request h3 {
-    margin: 0;
-    font-size: 16px;
+    grid-area: 1 / 1;
+    margin: 0 0 4px;
+    font-size: 17px;
+    line-height: 1.35;
     font-weight: 590;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.024em;
 }
-.request header span {
-    font-size: 13px;
-    color: var(--gray);
+.request h3 span {
+    font-weight: 450;
+    white-space: nowrap;
 }
-.request header .attention {
-    color: var(--blue);
-    font-weight: 550;
-}
-.request .interview {
-    margin-top: 5px;
+.request p {
+    font-size: 14px;
+    line-height: 1.5;
 }
 .request .reply {
-    color: inherit;
-    font-size: 15px;
-    margin-top: 9px;
     white-space: pre-wrap;
+    text-wrap: pretty;
+}
+.request > :not(h3, .withdraw),
+.request:not(:has(> .withdraw)) h3 {
+    grid-column: 1 / -1;
+}
+.withdraw {
+    grid-area: 1 / 2;
+    align-self: start;
+    color: var(--gray);
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    min-height: 40px;
+    margin-block: -9px;
+}
+.withdraw:hover {
+    color: var(--danger, #b52e42);
+    text-decoration: underline;
 }
 .options {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0 16px;
-    font-size: 14px;
     color: var(--gray);
     margin-top: 4px;
 }
-.request:has(.interview .interview) .options,
 .options:empty {
     display: none;
 }
 .options button,
 .request .answer button {
-    min-height: 40px;
+    min-height: 42px;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    font-weight: 480;
 }
 .options span {
     color: var(--app-ink, CanvasText);
     flex-basis: 100%;
+}
+.request:has(> .options:empty),
+.request:has(.interview .options:empty) {
+    padding-bottom: 16px;
 }
 .archive {
     display: flex;
@@ -664,38 +694,17 @@
 .archive:hover {
     color: var(--blue);
 }
-.page .outlook {
-    font-size: 14px;
-    max-width: 57ch;
-}
 @media (max-width: 600px) {
-    .page {
-        gap: 16px;
-    }
     .pageTitle {
         gap: 5px;
     }
-    .award:has(.credentials) img {
-        width: 53px;
-        top: 14px;
-    }
-    .award:has(.credentials) h2 {
-        padding-right: 46px;
-    }
-    .credentials strong {
-        font-size: 15px;
-    }
     .options {
-        column-gap: 14px;
-    }
-    .options button {
-        font-size: 13.5px;
+        column-gap: 13px;
     }
 }
-
 @media (max-width: 370px) {
-    .request .options {
-        column-gap: 10px;
+    .options {
+        column-gap: 11px;
     }
     .page .request .options button {
         font-size: 13px;

@@ -125,11 +125,22 @@ assert.throws(() => schedule(370), /EXPERT_REQUIRED/)
 assert.throws(() => apply(tenth), /EXPERT_REQUIRED/)
 assert.throws(() => apply(offer('physics', 8)), /EXPERT_REQUIRED/)
 assert.throws(() => sql(`update public.jobs set tutor_level=12 where id='${ninth}'`), /TUTOR_SCOPE_LOCKED/)
-const call = await mine('submit', { subjects: ['math'], method: 'call', level: 11 })
-const task = await inspect(call.requests.find((r) => r.method === 'call').id)
-assert.ok(call.requests.some((r) => r.active))
 const inBerlin = (time) => sql(`select ((current_date+2+time '${time}') at time zone 'Europe/Berlin')`)
 const slot = inBerlin('15:00')
+const application = { subjects: ['math'], method: 'call', level: 11 }
+const mailCount = () => sql(`select count(*) from ops_private.expert_mail where applicant='${who.id}'`)
+const beforeMissingTime = mailCount()
+for (const missing of [undefined, null]) {
+  assert.equal((await mine('submit', { ...application, proposalAt: missing })).error, 'date')
+}
+assert.equal(
+  (await mine()).requests.some((r) => r.method === 'call'),
+  false,
+)
+assert.equal(mailCount(), beforeMissingTime)
+const call = await mine('submit', { ...application, proposalAt: inBerlin('16:00') })
+const task = await inspect(call.requests.find((r) => r.method === 'call').id)
+assert.ok(call.requests.some((r) => r.active))
 for (const proposalAt of [inBerlin('14:30'), inBerlin('15:01'), inBerlin('16:30:01')]) {
   assert.equal((await mine('propose', { id: task.id, proposalAt })).error, 'date')
   assert.equal(
@@ -177,7 +188,12 @@ const firstBooking = (await read()).meetingId
 assert.ok(firstBooking)
 assert.equal(await view(client, firstBooking), null)
 await assert.rejects(staff.rpc('host', { ...task, revision: 1 }), /window/)
-const side = await mine('submit', { subjects: ['german'], method: 'call', level: 11 })
+const side = await mine('submit', {
+  subjects: ['german'],
+  method: 'call',
+  level: 11,
+  proposalAt: inBerlin('16:30'),
+})
 const parallel = await inspect(side.requests.find((r) => r.subject === 'german').id)
 await assert.rejects(staff.rpc('schedule', { ...parallel, callAt: slot }), /overlap/)
 await staff.rpc('schedule', { ...parallel, callAt: inBerlin('15:30') })
@@ -359,10 +375,12 @@ const extra = (await mine('submit', { ...request, subjects: ['english'] })).requ
   (r) => r.subject === 'english',
 )
 await staff.rpc('needs_info', { ...(await inspect(extra.id)), feedback: 'Das Bild ist unscharf.' })
+const replace = { subjects: ['english'], method: 'call', level: 8 }
+assert.equal((await mine('submit', replace)).error, 'date')
+assert.equal((await mine()).requests.find((r) => r.id === extra.id).status, 'needs_info')
+assert.equal(evidenceCount(), '1')
 assert.equal(
-  (await mine('submit', { subjects: ['english'], method: 'call', level: 8 })).requests.find(
-    (r) => r.id === extra.id,
-  ).status,
+  (await mine('submit', { ...replace, proposalAt: slot })).requests.find((r) => r.id === extra.id).status,
   'open',
 )
 assert.equal(evidenceCount(), '0')
