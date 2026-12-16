@@ -28,8 +28,9 @@ const assets = new Map(
 const commands = new Set([
   'list',
   'detail',
-  'claim',
-  'release',
+  'inspect',
+  'history',
+  'resume',
   'resolved',
   'dismissed',
   'register',
@@ -41,7 +42,6 @@ const commands = new Set([
   'approved',
   'rejected',
   'needs_info',
-  'takeover',
   'reopen',
 ])
 const headers = {

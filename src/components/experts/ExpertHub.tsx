@@ -54,7 +54,7 @@ async function prepare(file: File) {
     }
 }
 
-type Step = "home" | "subjects" | "proof";
+type Step = "home" | "archive" | "subjects" | "proof";
 export function ExpertHub({
     initial,
     subject,
@@ -95,6 +95,7 @@ export function ExpertHub({
         setError("");
         setNotice("");
         setConfirmId(undefined);
+        setAnswerId(undefined);
         requestAnimationFrame(() => {
             window.scrollTo(0, 0);
             activeStep.current?.focus({ preventScroll: true });
@@ -163,6 +164,7 @@ export function ExpertHub({
         if (!next.error) {
             setLatest({ base: initial, value: next });
             setNotice(message);
+            setConfirmId(undefined);
             setAnswerId(undefined);
             router.refresh();
         }
@@ -191,161 +193,147 @@ export function ExpertHub({
                           : r.status === "reviewing"
                             ? "In Prüfung"
                             : "Eingegangen";
-        const options = (
-            <>
-                {data.canSubmit &&
-                    !busy(r.subject) &&
-                    !rows.some(
-                        (entry) =>
-                            entry.subject === r.subject && entry.status === "needs_info" && entry.id !== r.id,
-                    ) && (
-                        <>
-                            <button onClick={() => start(r)} className={styles.text}>
-                                Nachweis einreichen
-                            </button>
-                            <button onClick={() => start(r, true)} className={styles.text}>
-                                Gespräch anfragen
-                            </button>
-                        </>
-                    )}
-                {(pending(r) || r.status === "needs_info") &&
-                    (confirmId === r.id ? (
-                        <>
-                            <button disabled={loading} onClick={() => submit(r.id)}>
-                                Ja, zurückziehen
-                            </button>
-                            <button onClick={() => setConfirmId(undefined)}>Abbrechen</button>
-                        </>
-                    ) : (
-                        <button onClick={() => setConfirmId(r.id)}>Antrag zurückziehen</button>
-                    ))}
-            </>
-        );
-        const attention = r.status === "needs_info" || (!!r.callAt && !r.attended);
+        const active = pending(r) || r.status === "needs_info";
+        const canResubmit =
+            data.canSubmit &&
+            !busy(r.subject) &&
+            !rows.some(
+                (entry) => entry.subject === r.subject && entry.status === "needs_info" && entry.id !== r.id,
+            );
+        const answering = answerId === r.id && r.status === "needs_info" && data.canSubmit;
+        const confirming = confirmId === r.id;
         return (
-            <details className={styles.request} key={r.id + status} open={attention}>
-                <summary>
-                    <span>
-                        <strong>
-                            {subjects[r.subject]}
-                            {r.requested ? ` · bis Klasse ${r.requested}` : ""}
-                        </strong>
-                        <small>
-                            {r.method === "call"
-                                ? "Videogespräch"
-                                : r.method === "certificate"
-                                  ? "Zeugnis"
-                                  : "Nachweis"}
-                        </small>
-                    </span>
-                    <span className={attention ? styles.attention : undefined}>{status}</span>
-                    <ChevronRight size={17} aria-hidden />
-                </summary>
-                <div className={styles.row}>
-                    <div>
-                        {r.method === "call" && pending(r) ? (
-                            <Interview
-                                key={r.meetingId ?? "pending"}
-                                request={r}
-                                allowed={!!data.canSubmit}
-                                updated={update}
+            <article key={r.id} className={styles.request}>
+                <header>
+                    <h3>
+                        {subjects[r.subject]}
+                        {r.requested ? ` bis Klasse ${r.requested}` : ""}
+                    </h3>
+                    <span className={r.status === "needs_info" ? styles.attention : undefined}>{status}</span>
+                </header>
+                {(r.method !== "call" || !pending(r)) && (
+                    <small>
+                        {r.method === "certificate"
+                            ? "Zeugnis"
+                            : r.method === "call"
+                              ? "Videogespräch"
+                              : "Nachweis"}
+                        {r.createdAt && ` eingereicht am ${until(r.createdAt)}`}
+                    </small>
+                )}
+                {r.method === "call" && pending(r) && !confirming ? (
+                    <Interview
+                        key={r.meetingId ?? "pending"}
+                        request={r}
+                        allowed={!!data.canSubmit}
+                        updated={update}
+                    />
+                ) : null}
+                {r.feedback && r.status !== "approved" && !r.withdrawn && (
+                    <p className={styles.reply}>{r.feedback}</p>
+                )}
+                {confirming && active ? (
+                    <div className={styles.options}>
+                        <span>{r.callAt ? "Antrag und Termin zurückziehen?" : "Antrag zurückziehen?"}</span>
+                        <button disabled={loading} onClick={() => submit(r.id)}>
+                            Ja, zurückziehen
+                        </button>
+                        <button onClick={() => setConfirmId(undefined)}>Abbrechen</button>
+                    </div>
+                ) : answering ? (
+                    <form
+                        className={styles.answer}
+                        onSubmit={async (event) => {
+                            event.preventDefault();
+                            const message = String(new FormData(event.currentTarget).get("message") ?? "");
+                            if (!message.trim() || loading) return;
+                            setLoading(true);
+                            try {
+                                update(
+                                    await replyToReview(r.id, r.feedback, message),
+                                    "Deine Antwort ist beim Team eingegangen.",
+                                );
+                            } catch {
+                                setError("unavailable");
+                            } finally {
+                                setLoading(false);
+                            }
+                        }}
+                    >
+                        <label>
+                            Deine Antwort
+                            <textarea
+                                name="message"
+                                rows={3}
+                                maxLength={400}
+                                required
+                                placeholder="Schreib dem JobBridge-Team …"
                             />
-                        ) : null}
-                        {r.createdAt && <small>Eingereicht am {until(r.createdAt)}</small>}
-                        {r.feedback && r.status !== "approved" && !r.withdrawn && (
-                            <p className={styles.reply}>{r.feedback}</p>
+                        </label>
+                        <div>
+                            <button className={styles.text} disabled={loading}>
+                                Antwort senden
+                            </button>
+                            <button type="button" onClick={() => setAnswerId(undefined)}>
+                                Abbrechen
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    <div className={styles.options}>
+                        {r.status === "needs_info" && data.canSubmit && (
+                            <button className={styles.text} onClick={() => setAnswerId(r.id)}>
+                                Antworten
+                            </button>
                         )}
-                        {r.status === "needs_info" &&
-                            data.canSubmit &&
-                            (answerId !== r.id ? (
-                                <button className={styles.text} onClick={() => setAnswerId(r.id)}>
-                                    Antworten
-                                </button>
+                        {canResubmit &&
+                            (active ? (
+                                <button onClick={() => start(r, r.method === "call")}>Nachweis ändern</button>
                             ) : (
-                                <form
-                                    className={styles.answer}
-                                    onSubmit={async (event) => {
-                                        event.preventDefault();
-                                        const message = String(
-                                            new FormData(event.currentTarget).get("message") ?? "",
-                                        );
-                                        if (!message.trim() || loading) return;
-                                        setLoading(true);
-                                        try {
-                                            update(
-                                                await replyToReview(r.id, r.feedback, message),
-                                                "Deine Antwort ist beim Team eingegangen.",
-                                            );
-                                        } catch {
-                                            setError("unavailable");
-                                        } finally {
-                                            setLoading(false);
-                                        }
-                                    }}
-                                >
-                                    <label>
-                                        Deine Antwort
-                                        <textarea
-                                            name="message"
-                                            rows={3}
-                                            maxLength={400}
-                                            required
-                                            placeholder="Schreib dem JobBridge-Team …"
-                                        />
-                                    </label>
-                                    <div>
-                                        <button className={styles.text} disabled={loading}>
-                                            Antwort senden
-                                        </button>
-                                        <button type="button" onClick={() => setAnswerId(undefined)}>
-                                            Abbrechen
-                                        </button>
-                                    </div>
-                                </form>
+                                <>
+                                    <button onClick={() => start(r)}>Nachweis einreichen</button>
+                                    <button onClick={() => start(r, true)}>Gespräch anfragen</button>
+                                </>
                             ))}
-                    </div>
-                    <div className={styles.options} hidden={r.status === "needs_info" && answerId === r.id}>
-                        {pending(r) || r.status === "needs_info" ? (
-                            <details className={styles.more}>
-                                <summary>
-                                    Weitere Optionen <ChevronRight size={15} aria-hidden />
-                                </summary>
-                                {options}
-                            </details>
-                        ) : (
-                            options
+                        {active && (
+                            <button aria-label="Antrag zurückziehen" onClick={() => setConfirmId(r.id)}>
+                                Zurückziehen
+                            </button>
                         )}
                     </div>
-                </div>
-            </details>
+                )}
+            </article>
         );
     };
     const problem = error || data.error;
     return (
         <section className={styles.page}>
-            {step === "home" ? (
-                <Link className={styles.back} href="/app-home/profile">
-                    <ArrowLeft size={17} />
-                    Profil
-                </Link>
-            ) : (
-                <button
-                    type="button"
-                    className={styles.back}
-                    disabled={loading}
-                    onClick={() => go(step === "proof" ? "subjects" : "home")}
-                >
-                    <ArrowLeft size={17} />
-                    {step === "proof" ? "Fächer ändern" : "Expertenbereich"}
-                </button>
-            )}
-            <h1 ref={activeStep} tabIndex={-1}>
-                {step === "home"
-                    ? "Expertenbereich"
-                    : step === "subjects"
-                      ? "Welche Fächer liegen dir?"
-                      : "Dein Nachweis"}
-            </h1>
+            <header className={styles.pageTitle}>
+                {step === "home" ? (
+                    <Link className={styles.back} href="/app-home/profile" aria-label="Zurück zum Profil">
+                        <ArrowLeft size={20} aria-hidden />
+                    </Link>
+                ) : (
+                    <button
+                        className={styles.back}
+                        disabled={loading}
+                        aria-label={step === "proof" ? "Fächer ändern" : "Zurück zum Expertenbereich"}
+                        onClick={() => go(step === "proof" ? "subjects" : "home")}
+                    >
+                        <ArrowLeft size={20} aria-hidden />
+                    </button>
+                )}
+                <h1 ref={activeStep} tabIndex={-1}>
+                    {
+                        {
+                            home: "Expertenbereich",
+                            archive: "Abgeschlossene Anträge",
+                            subjects: "Welche Fächer liegen dir?",
+                            proof: "Dein Nachweis",
+                        }[step]
+                    }
+                </h1>
+            </header>
             {notice && (
                 <p className={styles.notice} role="status">
                     {notice}
@@ -371,9 +359,6 @@ export function ExpertHub({
                 <>
                     <section className={styles.award}>
                         <div>
-                            <small className={styles.available}>
-                                {earned.length ? "JobBridge · Expertenprogramm" : "Jetzt verfügbar"}
-                            </small>
                             <h2>{earned.length ? "Auszeichnung für Nachhilfe" : "Nachhilfe"}</h2>
                             {earned.length ? (
                                 <ul className={styles.credentials}>
@@ -397,7 +382,10 @@ export function ExpertHub({
                                 </p>
                             )}
                             {data.canSubmit ? (
-                                <button className={styles.primary} onClick={() => start()}>
+                                <button
+                                    className={earned.length ? styles.addSubject : styles.primary}
+                                    onClick={() => start()}
+                                >
                                     {earned.length ? "Fach oder Klasse ergänzen" : "Fächer auswählen"}
                                     <ArrowRight size={17} />
                                 </button>
@@ -423,18 +411,20 @@ export function ExpertHub({
                         </section>
                     )}
                     {past.length > 0 && (
-                        <details className={styles.archive}>
-                            <summary>
-                                Abgeschlossene Anträge ({past.length}) <ChevronRight size={17} aria-hidden />
-                            </summary>
-                            {past.map(requestRow)}
-                        </details>
+                        <button className={styles.archive} onClick={() => go("archive")}>
+                            Abgeschlossene Anträge ({past.length}) <ChevronRight size={17} aria-hidden />
+                        </button>
                     )}
                     <p className={styles.outlook}>
-                        Bald kannst du dich auch in weiteren Bereichen auszeichnen lassen und dich auf mehr
-                        Jobs bewerben.
+                        Bald kannst du dich auch in anderen Fachbereichen auszeichnen lassen und weitere Jobs
+                        annehmen.
                     </p>
                 </>
+            )}
+            {step === "archive" && !data.error && (
+                <section>
+                    {past.length ? past.map(requestRow) : <p>Keine abgeschlossenen Anträge.</p>}
+                </section>
             )}
             {step === "subjects" && (
                 <>

@@ -75,15 +75,14 @@ assert.equal(requests.length, 2)
 assert.ok(!JSON.stringify(requests).includes(image))
 const evidenceCount = () =>
   sql(`select count(*) from ops_private.expert_evidence where applicant='${who.id}'`)
-const claim = async (id) => {
+const inspect = async (id) => {
   const base = { kind: 'experts', id }
   assert.ok(!(await staff.rpc('detail', base)).image)
-  await staff.rpc('claim', { ...base, revision: 0, status: 'open' })
-  const r = await staff.rpc('detail', base)
+  const r = await staff.rpc('inspect', base)
   if (r.method === 'certificate') assert.equal(r.image, image)
-  return { ...base, revision: 1, status: 'reviewing', note: 'Nur intern sichtbar', checked: true }
+  return { ...base, revision: r.revision, status: r.status, note: 'Nur intern sichtbar', checked: true }
 }
-const math = await claim(requests.find((x) => x.subject === 'math').id)
+const math = await inspect(requests.find((x) => x.subject === 'math').id)
 await staff.rpc('approved', {
   ...math,
   note: '',
@@ -93,7 +92,7 @@ await staff.rpc('approved', {
   proofDate: sql('select current_date'),
 })
 assert.equal(evidenceCount(), '1')
-const physics = await claim(requests.find((x) => x.subject === 'physics').id)
+const physics = await inspect(requests.find((x) => x.subject === 'physics').id)
 await assert.rejects(
   staff.rpc('rejected', { ...physics, note: '', feedback: 'Bitte reiche ein neues Zeugnis ein.' }),
   /invalid/,
@@ -127,7 +126,7 @@ assert.throws(() => apply(tenth), /EXPERT_REQUIRED/)
 assert.throws(() => apply(offer('physics', 8)), /EXPERT_REQUIRED/)
 assert.throws(() => sql(`update public.jobs set tutor_level=12 where id='${ninth}'`), /TUTOR_SCOPE_LOCKED/)
 const call = await mine('submit', { subjects: ['math'], method: 'call', level: 11 })
-const task = await claim(call.requests.find((r) => r.method === 'call').id)
+const task = await inspect(call.requests.find((r) => r.method === 'call').id)
 assert.ok(call.requests.some((r) => r.active))
 const inBerlin = (time) => sql(`select ((current_date+2+time '${time}') at time zone 'Europe/Berlin')`)
 const slot = inBerlin('15:00')
@@ -162,7 +161,7 @@ const receipt = (await staff.rpc('list', { kind: 'experts' })).items.find(
 )
 assert.deepEqual(Object.keys(receipt).sort(), ['created_at', 'reason', 'receipt', 'status', 'target'])
 assert.equal(receipt.target, 'call')
-for (const action of ['claim', 'detail', 'host', 'schedule', 'approved'])
+for (const action of ['inspect', 'history', 'detail', 'host', 'schedule', 'approved'])
   await assert.rejects(staff.rpc(action, { ...task, id: ownId, revision: 0, status: 'open' }), /denied/)
 assert.ok((await client.rpc('expert_dispatch', { p_action: 'next' })).error)
 await assert.rejects(
@@ -170,36 +169,38 @@ await assert.rejects(
   /invalid/,
 )
 await staff.rpc('schedule', { ...task, callAt: slot })
+task.status = 'reviewing'
 assert.ok(
   (await staff.rpc('list', { kind: 'experts', filter: 'meetings' })).items.some((r) => r.id === task.id),
 )
 const firstBooking = (await read()).meetingId
 assert.ok(firstBooking)
 assert.equal(await view(client, firstBooking), null)
-await assert.rejects(staff.rpc('host', { ...task, revision: 2 }), /window/)
+await assert.rejects(staff.rpc('host', { ...task, revision: 1 }), /window/)
 const side = await mine('submit', { subjects: ['german'], method: 'call', level: 11 })
-const parallel = await claim(side.requests.find((r) => r.subject === 'german').id)
+const parallel = await inspect(side.requests.find((r) => r.subject === 'german').id)
 await assert.rejects(staff.rpc('schedule', { ...parallel, callAt: slot }), /overlap/)
 await staff.rpc('schedule', { ...parallel, callAt: inBerlin('15:30') })
+parallel.status = 'reviewing'
 const cancelId = (await mine()).requests.find((r) => r.id === parallel.id).meetingId
 await mine('cancel_meeting', { id: parallel.id, meetingId: cancelId })
 assert.equal((await staff.rpc('detail', parallel)).booking, 'cancelled')
 await mine('propose', { id: parallel.id, proposalAt: slot })
-await staff.rpc('schedule', { ...parallel, revision: 4, startNow: true })
-await staff.rpc('missed', { ...parallel, revision: 5 })
+await staff.rpc('schedule', { ...parallel, revision: 3, startNow: true })
+await staff.rpc('missed', { ...parallel, revision: 4 })
 assert.equal((await staff.rpc('detail', parallel)).booking, 'missed')
 await mine('withdraw', { id: parallel.id })
 assert.equal((await staff.rpc('detail', parallel)).status, 'withdrawn')
-await assert.rejects(staff.rpc('reopen', { ...parallel, revision: 7, status: 'rejected' }), /changed/)
+await assert.rejects(staff.rpc('reopen', { ...parallel, revision: 6, status: 'rejected' }), /changed/)
 await mine('confirm', { id: task.id, meetingId: firstBooking })
 assert.equal((await staff.rpc('detail', task)).booking, 'confirmed')
-await assert.rejects(staff.rpc('schedule', { ...task, revision: 2, startNow: true }), /changed/)
+await assert.rejects(staff.rpc('schedule', { ...task, revision: 1, startNow: true }), /changed/)
 const proposalAt = inBerlin('23:30')
 await mine('reschedule', { id: task.id, meetingId: firstBooking, proposalAt })
 assert.equal((await read()).meetingId, null)
 assert.equal(Date.parse((await staff.rpc('detail', task)).proposalAt), Date.parse(proposalAt))
 await assert.rejects(
-  staff.rpc('schedule', { ...task, revision: 4, callAt: slot, acceptProposal: true }),
+  staff.rpc('schedule', { ...task, revision: 3, callAt: slot, acceptProposal: true }),
   /changed/,
 )
 assert.ok(
@@ -209,7 +210,7 @@ assert.ok(
 )
 await staff.rpc('schedule', {
   ...task,
-  revision: 4,
+  revision: 3,
   acceptProposal: true,
   callAt: proposalAt,
   feedback: 'Bis bald!',
@@ -228,7 +229,7 @@ assert.equal(
   ),
   '1',
 )
-await staff.rpc('schedule', { ...task, revision: 5, startNow: true })
+await staff.rpc('schedule', { ...task, revision: 4, startNow: true })
 const current = (await read()).meetingId
 assert.notEqual(firstBooking, current)
 assert.equal((await mine('cancel_meeting', { id: task.id, meetingId: firstBooking })).error, 'changed')
@@ -243,9 +244,25 @@ assert.equal(
   ),
   't',
 )
-const decision = { ...task, revision: 6, level: 11 }
-assert.equal((await staff.rpc('host', decision)).meetingId, current)
-assert.equal((await view(adminApp, current)).generation, applicantRoom.generation)
+const decision = { ...task, revision: 5, level: 11 }
+const second = await person('Mara Stern', 'admin')
+const cover = newAccount()
+await cover.login(second.email, second.password)
+await cover.verify(otp((await cover.enroll()).secret))
+const previous = await cover.rpc('inspect', task)
+assert.equal(previous.callAt, (await staff.rpc('detail', task)).callAt)
+const hosted = await cover.rpc('host', decision)
+assert.equal(hosted.meetingId, current)
+assert.equal(hosted.revision, decision.revision + 1)
+decision.revision = hosted.revision
+await assert.rejects(staff.rpc('host', decision), /changed/)
+assert.equal(await view(adminApp, current), null)
+const coverApp = createClient(process.env.API_URL, process.env.ANON_KEY, { auth: { persistSession: false } })
+assert.ifError(
+  (await coverApp.auth.signInWithPassword({ email: second.email, password: second.password })).error,
+)
+assert.equal((await cover.rpc('detail', task)).history[0].staff_id, second.id)
+assert.equal((await view(coverApp, current)).generation, applicantRoom.generation)
 await assert.rejects(staff.rpc('approved', decision), /invalid/)
 const service = createClient(process.env.API_URL, process.env.SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
@@ -259,6 +276,22 @@ assert.equal(await dispatch('met', current, randomUUID()), false)
 assert.equal(await dispatch('met', current, applicantRoom.generation), true)
 await assert.rejects(staff.rpc('approved', { ...decision, level: 12 }), /invalid/)
 await staff.rpc('approved', decision)
+const trace = (await cover.rpc('detail', task)).history
+assert.equal(trace[0].staff_id, admin.id)
+assert.equal(trace[1].event, 'met')
+assert.equal(trace[1].staff_id, second.id)
+assert.equal(trace.at(-1).event, 'submit')
+assert.equal(trace.at(-1).staff_id, null)
+assert.equal(
+  Date.parse(trace.find((h) => h.event === 'accept_proposal').appointment_at),
+  Date.parse(proposalAt),
+)
+assert.equal(
+  sql(`select assigned is null from ops_private.work where kind='experts' and item='${task.id}'`),
+  't',
+)
+await cover.close()
+await coverApp.auth.signOut()
 assert.equal(await view(client, current), null)
 assert.ok((await dispatch('rooms')).some((r) => r.id === current && r.expired))
 const sent = []
@@ -308,7 +341,7 @@ assert.equal(recorded.method, 'call')
 assert.equal(recorded.history[0].note, math.note)
 assert.ok(!JSON.stringify(await mine()).includes(math.note))
 const question = 'In welchem Jahr hast du die Klasse abgeschlossen?'
-const record = await claim(intake.id)
+const record = await inspect(intake.id)
 await staff.rpc('needs_info', { ...record, feedback: question, note: '' })
 const reply = { id: record.id, question, message: 'Im Juli 2026.' }
 assert.equal((await mine('reply', { ...reply, question: 'Alt' })).error, 'changed')
@@ -325,7 +358,7 @@ apply(tenth)
 const extra = (await mine('submit', { ...request, subjects: ['english'] })).requests.find(
   (r) => r.subject === 'english',
 )
-await staff.rpc('needs_info', { ...(await claim(extra.id)), feedback: 'Das Bild ist unscharf.' })
+await staff.rpc('needs_info', { ...(await inspect(extra.id)), feedback: 'Das Bild ist unscharf.' })
 assert.equal(
   (await mine('submit', { subjects: ['english'], method: 'call', level: 8 })).requests.find(
     (r) => r.id === extra.id,
