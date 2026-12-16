@@ -33,9 +33,9 @@
 .page {
     max-width: 760px;
     margin: 0 auto;
-    padding: clamp(4px, 1vw, 12px) 22px 110px;
+    padding: 0 22px 72px;
     display: grid;
-    gap: 24px;
+    gap: 20px;
     line-height: 1.55;
 }
 .page :is(h1, h2, p),
@@ -43,14 +43,14 @@
     margin: 0;
 }
 .page h1 {
-    font-size: clamp(29px, 4vw, 40px);
+    font-size: clamp(23px, 3.3vw, 31px);
     font-weight: 600;
     letter-spacing: -0.047em;
     line-height: 1.15;
     outline: none;
 }
 .page h2 {
-    font-size: clamp(20px, 3vw, 25px);
+    font-size: clamp(18px, 2.4vw, 21px);
     font-weight: 600;
     letter-spacing: -0.032em;
     line-height: 1.24;
@@ -63,8 +63,8 @@
     line-height: 1.55;
     font-weight: 400;
 }
-.page h1 + p {
-    margin-top: -14px;
+.pageTitle + p {
+    margin-top: -6px;
 }
 .page small,
 .entry span span {
@@ -174,8 +174,7 @@
 .text,
 .back,
 .upload,
-.choices button,
-.soon span {
+.choices button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -215,40 +214,10 @@
 .error button:hover {
     text-decoration: underline;
 }
-.row,
-.soon {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    border-bottom: 1px solid var(--line);
-    padding: 18px 0;
-}
-.row strong,
 .credentials strong {
     font-weight: 580;
     font-size: 16px;
     letter-spacing: -0.018em;
-}
-.soon {
-    color: var(--gray);
-}
-.options {
-    display: grid;
-    justify-items: end;
-    gap: 3px;
-    flex-shrink: 0;
-    color: var(--gray);
-    font-size: 14px;
-}
-.options button {
-    min-height: 36px;
-}
-.row .reply {
-    font-size: 14px;
-    color: inherit;
-    margin-top: 5px;
-    overflow-wrap: anywhere;
 }
 .page .notice,
 .error {
@@ -358,16 +327,7 @@
     .list button span {
         overflow-wrap: anywhere;
     }
-    .row {
-        align-items: start;
-        gap: 7px;
-        flex-direction: column;
-    }
-    .options {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
+
     .entry {
         padding: 16px;
         gap: 10px;
@@ -444,28 +404,12 @@
     padding: 12px 18px;
     border-radius: 24px;
 }
-.row > div:first-child {
-    min-width: 0;
-}
-@media (max-width: 600px) {
-    .row:has(.interview) {
-        align-items: stretch;
-        flex-direction: column;
-        gap: 4px;
-    }
-    .row:has(.interview) .options {
-        justify-items: start;
-    }
-}
+
 .mark .requirement {
     color: var(--blue);
     font-weight: 550;
 }
-.page .available {
-    color: var(--blue);
-    margin-bottom: 5px;
-    font-weight: 550;
-}
+
 .answer {
     display: grid;
     gap: 5px;
@@ -487,13 +431,7 @@
     gap: 16px;
     flex-wrap: wrap;
 }
-.row:has(.answer) > div:first-child {
-    flex: 1;
-    width: 100%;
-}
-.options[hidden] {
-    display: none;
-}
+
 .answer {
     margin-top: 12px;
 }
@@ -595,11 +533,11 @@
 }
 .credentials {
     list-style: none;
-    margin: 15px 0 0;
+    margin: 12px 0 0;
     padding: 0;
 }
 .credentials li {
-    padding: 12px 0;
+    padding: 10px 0;
     border-top: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
 }
 .credentials li:last-child {
@@ -609,113 +547,158 @@
     margin-top: 3px;
     font-variant-numeric: tabular-nums;
 }
-.request {
-    border-bottom: 1px solid var(--line);
+/* Keep the fixed JobBridge navigation clear while grouping the title and back link. */
+:global(.app-shell-main) .page {
+    margin-top: -18px;
 }
-.request summary,
-.archive > summary {
+@media (min-width: 1025px) {
+    :global(.app-shell-main) .page {
+        margin-top: -32px;
+    }
+}
+.pageTitle {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 14px;
-    color: var(--gray);
-    list-style: none;
-    cursor: pointer;
-    padding: 16px 0;
-}
-.request summary::-webkit-details-marker,
-.archive > summary::-webkit-details-marker {
-    display: none;
-}
-.request summary span:first-child {
-    flex: 1;
+    gap: 8px;
     min-width: 0;
 }
-.request summary strong {
-    color: var(--app-ink, CanvasText);
+.pageTitle .back {
+    flex: none;
+    min-height: 44px;
+    width: 42px;
+    margin-left: -11px;
+    color: inherit;
+    border-radius: 50%;
+}
+.pageTitle .back:hover {
+    background: var(--line);
+}
+.award {
+    padding: clamp(18px, 3vw, 26px);
+    border-radius: 20px;
+    grid-template-columns: minmax(0, 1fr) clamp(82px, 14vw, 132px);
+}
+.award .addSubject {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin-top: 8px;
+    margin-bottom: -6px;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 550;
+}
+.addSubject:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.request {
+    padding: 16px 0 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.request header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+}
+.request h3 {
+    margin: 0;
     font-size: 16px;
-    font-weight: 580;
+    font-weight: 590;
     letter-spacing: -0.02em;
 }
-.request summary svg,
-.archive > summary svg {
-    flex: none;
-    transition: transform 150ms ease;
+.request header span {
+    font-size: 13px;
+    color: var(--gray);
 }
-.request[open] > summary svg,
-.archive[open] > summary svg {
-    transform: rotate(90deg);
-}
-.request .row {
-    padding: 0 0 16px;
-    align-items: start;
-    border-bottom: 0;
-}
-.request .row > div:first-child {
-    flex: 1;
-    width: 100%;
-}
-.page .attention {
+.request header .attention {
     color: var(--blue);
     font-weight: 550;
 }
-.page .archive > summary {
-    justify-content: space-between;
+.request .interview {
+    margin-top: 5px;
+}
+.request .reply {
     color: inherit;
+    font-size: 15px;
+    margin-top: 9px;
+    white-space: pre-wrap;
+}
+.options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    font-size: 14px;
+    color: var(--gray);
+    margin-top: 4px;
+}
+.request:has(.interview .interview) .options,
+.options:empty {
+    display: none;
+}
+.options button,
+.request .answer button {
+    min-height: 40px;
+}
+.options span {
+    color: var(--app-ink, CanvasText);
+    flex-basis: 100%;
+}
+.archive {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    font-size: 15px;
     font-weight: 540;
-    font-size: 16px;
-    padding: 10px 0;
+    text-align: left;
+}
+.archive:hover {
+    color: var(--blue);
 }
 .page .outlook {
     font-size: 14px;
-    max-width: 58ch;
+    max-width: 57ch;
 }
 @media (max-width: 600px) {
+    .page {
+        gap: 16px;
+    }
+    .pageTitle {
+        gap: 5px;
+    }
     .award:has(.credentials) img {
         width: 53px;
-        top: 18px;
+        top: 14px;
     }
-    .request summary {
-        gap: 6px;
-        font-size: 13px;
+    .award:has(.credentials) h2 {
+        padding-right: 46px;
     }
-    .request summary span:nth-child(2) {
-        max-width: 38%;
-        text-align: right;
-    }
-    .request summary strong {
+    .credentials strong {
         font-size: 15px;
     }
+    .options {
+        column-gap: 14px;
+    }
+    .options button {
+        font-size: 13.5px;
+    }
 }
-.more summary {
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 40px;
-    cursor: pointer;
-}
-.more summary::-webkit-details-marker {
-    display: none;
-}
-.more[open] svg {
-    transform: rotate(90deg);
-}
-.more button {
-    display: flex;
-    width: 100%;
-    text-align: left;
-    align-items: center;
-    justify-content: start;
-}
-.row:has(.more) {
-    align-items: stretch;
-}
-.request .row:has(.interview) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-}
-.request .row:has(.interview) .options {
-    justify-items: start;
+
+@media (max-width: 370px) {
+    .request .options {
+        column-gap: 10px;
+    }
+    .page .request .options button {
+        font-size: 13px;
+        letter-spacing: -0.02em;
+    }
 }

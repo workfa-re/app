@@ -62,10 +62,8 @@ for (const receipt of personal) {
 assert.ok(personal.some((item) => item.target === 'user' && item.reason === 'fraud'))
 assert.ok(personal.some((item) => item.target === 'message'))
 assert.ok(personal.some((item) => item.target === 'conversation'))
-assert.equal(
-  (await a.rpc('list', { ...r, filter: 'mine' })).items.some((item) => item.receipt),
-  false,
-)
+await assert.rejects(a.rpc('list', { ...r, filter: 'mine' }), /invalid/)
+assert.ok((await a.rpc('list', r)).items.every((row) => !('mine' in row) && !('owner' in row)))
 assert.equal(
   (await a.rpc('list', r)).items.some((item) => item.id === againstAdmin),
   false,
@@ -75,7 +73,7 @@ assert.equal(
   false,
 )
 assert.equal((await b.rpc('detail', { ...r, id: againstAdmin })).target, 'message')
-for (const action of ['detail', 'claim', 'takeover', 'resolved', 'dismissed', 'reopen']) {
+for (const action of ['detail', 'inspect', 'history', 'resolved', 'dismissed', 'reopen']) {
   for (const [client, id] of [
     [a, betweenStaff],
     [b, betweenStaff],
@@ -87,12 +85,11 @@ for (const action of ['detail', 'claim', 'takeover', 'resolved', 'dismissed', 'r
     )
   }
 }
-await b.rpc('claim', { ...r, id: other, revision: 0, status: 'open' })
 await b.rpc('dismissed', {
   ...r,
   id: other,
-  revision: 1,
-  status: 'reviewing',
+  revision: 0,
+  status: 'open',
   note: 'Nur für die Moderation',
 })
 const archived = (await a.rpc('list', { ...r, filter: 'closed' })).items.find((item) => item.receipt)
@@ -107,31 +104,49 @@ assert.match((await b.rpc('detail', r)).content, /Treffpunkt/)
 assert.equal((await a.rpc('detail', { ...r, id: thread })).total, 1)
 console.log('PASS GoTrue TOTP, PostgREST, scoped platform report, own case and moderator isolation')
 const cmd = { ...r, revision: 0, status: 'open' }
-const race = await Promise.allSettled([a.rpc('claim', cmd), b.rpc('claim', cmd)])
+const reads = await Promise.all([a.rpc('inspect', r), b.rpc('inspect', r)])
+assert.ok(reads.every((t) => t.revision === 0 && t.status === 'open' && !('owner' in t)))
+await assert.rejects(a.rpc('resolved', { ...cmd, note: ' ' }), /invalid/)
+const decision = { ...cmd, note: 'Fall wurde geprüft.' }
+const race = await Promise.allSettled([a.rpc('resolved', decision), b.rpc('resolved', decision)])
 assert.equal(race.filter((x) => x.status === 'fulfilled').length, 1)
 assert.equal(race.find((x) => x.status === 'rejected').reason.message, 'changed')
-const [winner, otherWorker] = race[0].status === 'fulfilled' ? [a, b] : [b, a]
-const decision = { ...r, revision: 1, status: 'reviewing', note: 'Fall wurde geprüft.' }
-await assert.rejects(otherWorker.rpc('resolved', decision), /changed/)
-await assert.rejects(winner.rpc('resolved', { ...decision, note: ' ' }), /invalid/)
-assert.equal((await winner.rpc('resolved', decision)).status, 'resolved')
-assert.equal((await a.rpc('detail', r)).history.length, 2)
+const log = (await a.rpc('detail', r)).history
+assert.equal(log.length, 3)
+assert.equal(log[0].staff_id, race[0].status === 'fulfilled' ? admin.id : moderator.id)
+assert.equal(log[0].previous_state, 'open')
+assert.equal(log[0].next_state, 'resolved')
 assert.equal(sql(`select status from public.reports where id='${ticket}'`), 'resolved')
-assert.equal((await a.rpc('reopen', { ...decision, revision: 2, status: 'resolved' })).status, 'reviewing')
-assert.equal((await a.rpc('release', { ...decision, revision: 3 })).status, 'open')
-console.log('PASS One winner, stale revision, required note, close and reopen')
+assert.equal((await a.rpc('reopen', { ...decision, revision: 1, status: 'resolved' })).status, 'reviewing')
+assert.equal(
+  (await b.rpc('dismissed', { ...decision, revision: 2, status: 'reviewing' })).status,
+  'dismissed',
+)
+sql(`update public.profiles set full_name='Neuer Name' where id='${moderator.id}';
+ insert into ops_private.history(kind,item,actor,event,next_state,note)
+ select 'reports','${ticket}','${admin.id}','inspect','dismissed',i::text from generate_series(1,51) i`)
+const firstPage = await a.rpc('detail', r)
+assert.equal(firstPage.history.length, 50)
+await a.rpc('inspect', r)
+const secondPage = await a.rpc('history', { ...r, before: firstPage.before })
+assert.equal(secondPage.history.length, 6)
+assert.equal(secondPage.history[1].actor, 'Max Stern')
+assert.equal(secondPage.history[1].staff_id, moderator.id)
+assert.equal(secondPage.before, null)
+assert.equal(secondPage.history[0].note, '1')
+console.log('PASS Shared queue, one decision per revision, audit before rename, stable history pagination')
 const req = { ...e, email: normal.email, subject: 'math' }
 for (const who of [job, child, admin])
   await assert.rejects(a.rpc('register', { ...req, email: who.email }), /ineligible/)
 const { id } = await a.rpc('register', req)
 await assert.rejects(a.rpc('register', req), /duplicate/)
 await a.rpc('register', { ...req, subject: 'english' })
-await a.rpc('claim', { ...e, id, revision: 0, status: 'open' })
+await a.rpc('inspect', { ...e, id })
 const approval = {
   ...e,
   id,
-  revision: 1,
-  status: 'reviewing',
+  revision: 0,
+  status: 'open',
   grade: 2,
   proofDate: sql('select current_date'),
   checked: true,
@@ -142,18 +157,18 @@ for (const patch of [{ grade: 3 }, { checked: false }, { proofDate: '2020-05-01'
   await assert.rejects(a.rpc('approved', { ...approval, ...patch }), /invalid/)
 await assert.rejects(a.rpc('needs_info', approval), /invalid/)
 await a.rpc('needs_info', { ...approval, feedback: 'Wurde das Zeugnis dieses Jahr ausgestellt?', note: '' })
-await a.rpc('claim', { ...e, id, revision: 2, status: 'needs_info' })
-await a.rpc('approved', { ...approval, revision: 3 })
+await a.rpc('resume', { ...e, id, revision: 1, status: 'needs_info' })
+await a.rpc('approved', { ...approval, status: 'reviewing', revision: 2 })
 assert.equal((await a.rpc('detail', { ...e, id })).level, 9)
-await a.rpc('reopen', { ...approval, revision: 4, status: 'approved' })
+await a.rpc('reopen', { ...approval, revision: 3, status: 'approved' })
 const reopened = await a.rpc('detail', { ...e, id })
 assert.equal(reopened.history[1].highest_class, 9)
 assert.equal(reopened.level, null)
 await assert.rejects(
-  a.rpc('rejected', { ...approval, revision: 5, feedback: 'Nachweis fehlt.', note: '' }),
+  a.rpc('rejected', { ...approval, status: 'reviewing', revision: 4, feedback: 'Nachweis fehlt.', note: '' }),
   /invalid/,
 )
-await a.rpc('rejected', { ...approval, revision: 5, feedback: 'Nachweis fehlt.' })
+await a.rpc('rejected', { ...approval, status: 'reviewing', revision: 4, feedback: 'Nachweis fehlt.' })
 sql(`update public.profiles set account_type='job_provider' where id='${normal.id}'`)
 await assert.rejects(a.rpc('register', { ...req, subject: 'german' }), /ineligible/)
 console.log('PASS Age, proof, duplicate, different subjects, follow-up, grade / year limits')
