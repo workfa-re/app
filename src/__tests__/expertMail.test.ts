@@ -95,4 +95,23 @@ describe("Expert notifications", () => {
         });
         warning.mockRestore();
     });
+    it("retries acknowledgement on the same lease without sending twice or logging addresses", async () => {
+        const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+        try {
+            rpc.mockClear()
+                .mockResolvedValueOnce({ data: mail })
+                .mockRejectedValueOnce(Error(mail.email))
+                .mockResolvedValueOnce({ data: true })
+                .mockResolvedValueOnce({ error: { message: mail.email } });
+            deliver.mockClear().mockResolvedValueOnce(undefined);
+            await sendExpertMail();
+            expect(deliver).toHaveBeenCalledTimes(1);
+            expect(rpc.mock.calls[2]).toEqual(rpc.mock.calls[1]);
+            expect(rpc.mock.calls[1][1]).toEqual({ p_action: "sent", p_id: mail.id, p_lease: mail.lease });
+            expect(warning).toHaveBeenCalledWith("Expert mail queue unavailable");
+            expect(JSON.stringify(warning.mock.calls)).not.toContain(mail.email);
+        } finally {
+            warning.mockRestore();
+        }
+    });
 });

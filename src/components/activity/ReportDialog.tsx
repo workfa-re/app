@@ -105,7 +105,7 @@ export function ReportDialog(props: ReportDialogProps) {
             </div> : <form onSubmit={event => void submit(event)} className={styles.form}>
                 <header className={styles.header}>
                     <button type="button" className={styles.back} onClick={close} disabled={pending} aria-label="Zurück zu den Details"><ArrowLeft aria-hidden="true" /></button>
-                    <div><h2 id={`${id}-title`}>Melden</h2><p id={`${id}-intro`}>{props.personName} · {props.jobTitle}</p></div>
+                    <div><h2 id={`${id}-title`}>Melden</h2><p id={`${id}-intro`}>{props.personName}, {props.jobTitle}</p></div>
                 </header>
                 <div className={styles.body}>
                     <fieldset disabled={pending} className={styles.fields}>
@@ -143,7 +143,7 @@ export function ReportDialog(props: ReportDialogProps) {
                     {error && <p className={styles.error} role="alert">{error}</p>}
                 </div>
                 <footer className={styles.footer}>
-                    <p>Die gemeldete Person wird nicht benachrichtigt.</p>
+                    <p>Unser Team kann zur Prüfung diesen gesamten Chat einschließlich Fotos einsehen. Die gemeldete Person wird nicht benachrichtigt.</p>
                     <button type="submit" className={cn(styles.button, styles.primary)} disabled={!valid || pending}>{pending ? <Loader2 className={styles.spinner} aria-hidden="true" /> : <Flag aria-hidden="true" />}{pending ? "Wird gesendet …" : "Meldung senden"}</button>
                 </footer>
             </form>}

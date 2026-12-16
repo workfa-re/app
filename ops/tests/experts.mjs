@@ -65,7 +65,7 @@ const image = Buffer.concat([
   Buffer.alloc(256),
   Buffer.from('ffd9', 'hex'),
 ]).toString('base64')
-const request = { method: 'certificate', subjects: ['math', 'physics'], image }
+const request = { method: 'certificate', level: 8, subjects: ['math', 'physics'], image }
 assert.equal((await mine('submit', { ...request, subjects: ['unknown'] })).error, 'invalid')
 assert.equal((await mine('submit', { ...request, image: 'anything' })).error, 'invalid')
 const first = await Promise.all([mine('submit', request), mine('submit', request)])
@@ -83,8 +83,20 @@ const inspect = async (id) => {
   return { ...base, revision: r.revision, status: r.status, note: 'Nur intern sichtbar', checked: true }
 }
 const math = await inspect(requests.find((x) => x.subject === 'math').id)
+assert.equal((await staff.rpc('detail', math)).requested, 8)
+await assert.rejects(
+  staff.rpc('approved', {
+    ...math,
+    level: 10,
+    schoolYear: 10,
+    grade: 2,
+    proofDate: sql('select current_date'),
+  }),
+  /invalid/,
+)
 await staff.rpc('approved', {
   ...math,
+  level: 9,
   note: '',
   feedback: 'Deine Freigabe ist da.',
   schoolYear: 10,
@@ -245,6 +257,40 @@ assert.equal(
   ),
   '1',
 )
+const booked = { ...task, revision: 4 }
+const lastMail = async () => (await staff.rpc('detail', booked)).mailEvents[0]
+assert.equal((await lastMail()).event, 'confirm')
+assert.equal((await lastMail()).state, 'pending')
+await assert.rejects(staff.rpc('resend_confirmation', booked), /changed/)
+sql(
+  `update ops_private.expert_mail set attempts=6,available_at=now() where request_id='${task.id}' and event='confirm'`,
+)
+assert.equal((await lastMail()).state, 'failed')
+await staff.rpc('retry_mail', booked)
+assert.equal((await lastMail()).state, 'pending')
+await assert.rejects(staff.rpc('retry_mail', booked), /changed/)
+sql(`update ops_private.expert_mail set sent_at=now() where request_id='${task.id}' and event='confirm'`)
+assert.equal((await lastMail()).state, 'sent')
+await assert.rejects(staff.rpc('resend_confirmation', booked), /changed/)
+sql(
+  `update ops_private.expert_mail set sent_at=now()-interval '3 minutes' where request_id='${task.id}' and event='confirm'`,
+)
+assert.ok((await lastMail()).can_resend)
+await staff.rpc('resend_confirmation', booked)
+assert.equal((await lastMail()).state, 'pending')
+await assert.rejects(staff.rpc('resend_confirmation', booked), /changed/)
+assert.equal(
+  sql(
+    `select count(*) from ops_private.expert_mail where request_id='${task.id}' and event='reminder' and not obsolete`,
+  ),
+  '1',
+)
+assert.equal(
+  sql(
+    `select count(*) from public.notifications where user_id='${who.id}' and title='Gesprächstermin bestätigt'`,
+  ),
+  '1',
+)
 await staff.rpc('schedule', { ...task, revision: 4, startNow: true })
 const current = (await read()).meetingId
 assert.notEqual(firstBooking, current)
@@ -260,7 +306,7 @@ assert.equal(
   ),
   't',
 )
-const decision = { ...task, revision: 5, level: 11 }
+const decision = { ...task, revision: 5, level: 12 }
 const second = await person('Mara Stern', 'admin')
 const cover = newAccount()
 await cover.login(second.email, second.password)
@@ -290,8 +336,10 @@ async function dispatch(p_action, p_id, p_lease) {
 }
 assert.equal(await dispatch('met', current, randomUUID()), false)
 assert.equal(await dispatch('met', current, applicantRoom.generation), true)
-await assert.rejects(staff.rpc('approved', { ...decision, level: 12 }), /invalid/)
+await assert.rejects(staff.rpc('approved', { ...decision, level: 14 }), /invalid/)
 await staff.rpc('approved', decision)
+assert.equal((await read()).level, 12)
+assert.equal((await read()).requested, 11)
 const trace = (await cover.rpc('detail', task)).history
 assert.equal(trace[0].staff_id, admin.id)
 assert.equal(trace[1].event, 'met')
@@ -316,7 +364,7 @@ for (let n = 0; n < 300; n++) {
   if (!mail) break
   if (mail.skipped) continue
   assert.ok(!JSON.stringify(mail).includes(math.note))
-  if (mail.email === who.email && mail.event === 'approved' && mail.level === 11 && !sent.includes('retry')) {
+  if (mail.email === who.email && mail.event === 'approved' && mail.level === 12 && !sent.includes('retry')) {
     assert.equal(await dispatch('sent', mail.id, randomUUID()), false)
     assert.equal(await dispatch('failed', mail.id, mail.lease), true)
     sql(`update ops_private.expert_mail set available_at=now() where id='${mail.id}'`)
@@ -337,7 +385,7 @@ assert.equal(sent.includes('schedule'), false)
 assert.equal((await staff.rpc('detail', task)).mail, 'sent')
 assert.equal(
   sql(
-    `select count(*) from public.notifications where user_id='${who.id}' and body='Mathematik · bis Klasse 11' and data->>'route'='/app-home/profile/experts'`,
+    `select count(*) from public.notifications where user_id='${who.id}' and body='Mathematik · bis Klasse 12' and data->>'route'='/app-home/profile/experts'`,
   ),
   '1',
 )

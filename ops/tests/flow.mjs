@@ -101,8 +101,50 @@ console.log(
 )
 assert.ok((await a.rpc('list', r)).items.some((t) => t.id === ticket))
 assert.match((await b.rpc('detail', r)).content, /Treffpunkt/)
-assert.equal((await a.rpc('detail', { ...r, id: thread })).total, 1)
+assert.equal((await a.rpc('detail', { ...r, id: thread })).total, 2)
 console.log('PASS GoTrue TOTP, PostgREST, scoped platform report, own case and moderator isolation')
+const messageCase = await b.rpc('detail', r)
+assert.equal(messageCase.reporterName, 'Leo Blum')
+assert.equal(messageCase.reportedName, 'Ali Schwarz')
+assert.equal(messageCase.linked, true)
+assert.equal(messageCase.messages.filter((x) => x.targeted).length, 1)
+assert.ok(messageCase.messages.some((x) => x.kind === 'application' && x.body === 'Hallo!'))
+const conversation = { ...r, id: thread }
+const chat = (await a.rpc('detail', conversation)).application
+const photo = sql(`update public.messages set has_photo=true where application_id='${chat}' returning id`)
+sql(`insert into public.chat_photo_files values ('${photo}',decode('ffd8ffd9','hex'));
+  update public.messages set content='Bearbeitet',edited_at=now() where id='${messageCase.targetId}';
+  insert into public.messages(id,application_id,sender_id,kind,content)
+  select gen_random_uuid(),'${chat}','${normal.id}','chat','Beitrag '||i from generate_series(1,27) i;
+  insert into public.conversation_reopen_requests(id,application_id,requested_by,recipient_id,message,created_at,status,response_reason)
+  values(gen_random_uuid(),'${chat}','${job.id}','${normal.id}','Noch eine Frage',now(),'declined','Keine Zeit');
+  insert into public.chat_audio_calls(id,application_id,caller,callee,status,rtc_kind,created_at)
+  values(gen_random_uuid(),'${chat}','${job.id}','${normal.id}','ended','video',now());`)
+const original = (await a.rpc('detail', r)).messages.find((x) => x.targeted)
+assert.equal(original.body, 'Bearbeitet')
+assert.match(original.saved.content, /Treffpunkt/)
+const fresh = await b.rpc('detail', conversation)
+assert.equal(fresh.total, 31)
+assert.equal(fresh.messages.length, 25)
+sql(`insert into public.messages(id,application_id,sender_id,kind,content)
+  values(gen_random_uuid(),'${chat}','${normal.id}','chat','Nach dem Öffnen')`)
+const older = await b.rpc('detail', { ...conversation, contextPage: 1, cutoff: fresh.cutoff })
+const all = [...fresh.messages, ...older.messages]
+assert.equal(new Set(all.map((x) => x.id)).size, 31)
+assert.ok(all.some((x) => x.source === 'call'))
+assert.ok(all.some((x) => x.response === 'Keine Zeit'))
+assert.ok(all.some((x) => x.id === photo && x.photo))
+assert.equal((await b.rpc('photo', { ...conversation, messageId: photo })).jpeg, '/9j/2Q==')
+await assert.rejects(a.rpc('photo', { ...r, messageId: photo }), /denied/)
+await assert.rejects(a.rpc('photo', { ...r, id: other, messageId: photo }), /denied/)
+sql(`update public.messages set deleted_at=now() where id='${photo}'`)
+await assert.rejects(b.rpc('photo', { ...conversation, messageId: photo }), /denied/)
+assert.ok(
+  (await a.rpc('detail', { ...conversation, contextPage: 1 })).messages.some(
+    (x) => x.deleted && x.saved.content,
+  ),
+)
+console.log('PASS Full conversation, frozen pagination, original message, call, reply and scoped photos')
 const cmd = { ...r, revision: 0, status: 'open' }
 const reads = await Promise.all([a.rpc('inspect', r), b.rpc('inspect', r)])
 assert.ok(reads.every((t) => t.revision === 0 && t.status === 'open' && !('owner' in t)))

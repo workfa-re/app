@@ -14,6 +14,7 @@ export async function saveExpertise(input: {
 }): Promise<Expertise> {
     if (
         !Array.isArray(input?.subjects) ||
+        !levels.includes(input.level) ||
         !input.subjects.length ||
         input.subjects.length > subjectIds.length ||
         !input.subjects.every(isSubject)
@@ -38,7 +39,7 @@ export async function saveExpertise(input: {
             return { error: "image" };
         }
     } else {
-        if (input.method !== "call" || !levels.includes(input.level)) return { error: "invalid" };
+        if (input.method !== "call") return { error: "invalid" };
         if (typeof input.proposalAt !== "string" || !available(input.proposalAt, Date.now()))
             return { error: "date" };
     }
