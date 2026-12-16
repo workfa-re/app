@@ -44,6 +44,17 @@ await assert.rejects(b.rpc('list', e), /denied/)
 await assert.rejects(a.rpc('detail', { ...r, id: other }), /denied/)
 const personal = (await a.rpc('list', r)).items.filter((item) => item.receipt)
 assert.equal(personal.length, 4)
+assert.equal((await a.rpc('list', { ...r, view: 'receipt', query: 'Einkaufshilfe' })).active, 0)
+assert.equal(
+  (await a.rpc('list', { ...r, view: 'receipt', query: 'Sicherheit', matches: ['safety'] })).active,
+  1,
+)
+assert.ok(
+  (await a.rpc('list', { ...r, view: 'message', query: 'Einkaufshilfe' })).items.every(
+    (i) => !i.receipt && i.target === 'message',
+  ),
+)
+await assert.rejects(a.rpc('list', { ...r, query: 'a'.repeat(101) }), /invalid/)
 for (const receipt of personal) {
   assert.deepEqual(Object.keys(receipt).sort(), ['created_at', 'reason', 'receipt', 'status', 'target'])
   assert.equal(receipt.status, 'received')

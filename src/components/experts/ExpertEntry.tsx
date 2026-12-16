@@ -11,7 +11,7 @@ export function ExpertEntry({ data, className }: { data: Expertise; className?: 
     const meeting = data.requests
         ?.filter((r) => r.callAt && !r.expired && !r.attended && r.status === "reviewing")
         .sort((a, b) => Date.parse(a.callAt!) - Date.parse(b.callAt!))[0];
-    const review = data.requests?.some((r) => r.status === "needs_info" || r.callAt);
+    const question = data.requests?.find((r) => r.status === "needs_info");
     const pending = data.requests?.some((r) => r.status === "reviewing" || r.status === "open");
     return (
         <Link href={expertPath()} className={className ?? styles.entry}>
@@ -21,8 +21,8 @@ export function ExpertEntry({ data, className }: { data: Expertise; className?: 
                 <span>
                     {meeting?.callAt
                         ? `${subjects[meeting.subject]} · ${new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" }).format(new Date(meeting.callAt))} Uhr (Berlin)`
-                        : review
-                          ? "Es gibt eine Rückmeldung"
+                        : question
+                          ? `Rückfrage zu ${subjects[question.subject]}`
                           : pending
                             ? "Dein Antrag wird geprüft"
                             : earned.length

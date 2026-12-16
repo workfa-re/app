@@ -1,3 +1,4 @@
+import { available, berlinDay, dateRange, sessionLength, shiftDay, timesOn } from './slots.mjs'
 const root = document.querySelector('#app')
 const sheet = document.querySelector('dialog')
 const notice = document.querySelector('#notice')
@@ -54,7 +55,7 @@ const states = {
 const events = {
   ...states,
   claim: 'Prüfung begonnen',
-  release: 'Freigegeben',
+  release: 'Bearbeitung abgegeben',
   takeover: 'Übernommen',
   reopen: 'Erneut geöffnet',
   register: 'Antrag erfasst',
@@ -70,6 +71,7 @@ const events = {
   reply: 'Antwort auf Rückfrage',
 }
 const errors = {
+  date: 'Wähle einen anderen Termin ab 15 Uhr innerhalb der nächsten 90 Tage.',
   expired: 'Deine Sitzung ist abgelaufen. Melde dich erneut an.',
   login: 'Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten und deine Teamfreigabe.',
   denied: 'Für diesen Vorgang fehlt die Berechtigung. Melde dich erneut an.',
@@ -89,6 +91,24 @@ const errors = {
   purpose: 'Beschreibe deine Aufgabe in 5 bis 240 Zeichen.',
 }
 const paths = {
+  calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18m-14 4h2m4 0h3m-9 3h2',
+  history: 'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+  video: 'M5 5h9q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm11 5 6-4v12l-6-4',
+  file: 'M14 2H6Q4 2 4 4v16q0 2 2 2h12q2 0 2-2V8Zm0 0v6h6M8 12h8m-8 4h6',
+  eye: 'M2 12Q12-4 22 12 12 28 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  filter: 'M3 7h3m4 0h11m-18 10h11m4 0h3M10 7a2 2 0 1 0-4 0 2 2 0 0 0 4 0Zm8 10a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z',
+  down: 'm6 9 6 6 6-6',
+  desc: 'M12 4v16m-6-6 6 6 6-6',
+  asc: 'M12 20V4m-6 6 6-6 6 6',
+  sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
+  external: 'M6 18 18 6M8 6h10v10',
+  users:
+    'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-4q6 4 0 8m1 3q5 1 4 7',
+  work: 'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM8 7V4q0-1 1-1h6q1 0 1 1v3m-14 5q10 3 20 0m-10 1v2',
+  pay: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 10h20M6 15h3',
+  help: 'M4 13v-2a8 8 0 1 1 16 0v5q0 5-7 5M7 12H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2Zm10 0h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2Z',
+
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   close: 'M6 6l12 12M6 18 18 6',
   logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
@@ -181,18 +201,27 @@ const brand = () =>
     el('span', {}, 'Team'),
   )
 function bookingLabel(item) {
+  if (item.receipt) return item.status === 'open' ? 'Eingegangen' : states[item.status]
+  if (item.status === 'needs_info' || !['open', 'reviewing'].includes(item.status)) return
+  if (item.proposalAt) return available(item.proposalAt, Date.now()) ? 'Terminwunsch' : 'Neue Zeit nötig'
+  if ((item.target === 'call' || item.method === 'call') && !item.callAt && !item.booking)
+    return 'Termin offen'
   if (item.attended) return 'Gespräch geführt'
   if (item.callAt && Date.parse(item.callAt) + 1800000 <= Date.now()) return 'Termin vorbei'
   return {
     confirmed: 'Bestätigt',
-    scheduled: 'Geplant',
+    scheduled: 'Eingeladen',
     reschedule: 'Neuer Wunsch',
     cancelled: 'Abgesagt',
     missed: 'Verpasst',
   }[item.booking]
 }
 const badge = (item) =>
-  el('span', { class: 'status ' + item.status }, bookingLabel(item) || states[item.status] || item.status)
+  el(
+    'span',
+    { class: 'status ' + item.status + (item.booking === 'confirmed' ? ' confirmed' : '') },
+    bookingLabel(item) || states[item.status] || item.status,
+  )
 const form = (onSubmit, ...children) =>
   el(
     'form',
@@ -288,11 +317,15 @@ async function logout() {
 function welcome(title, intro, ...content) {
   document.title = title + ' · JobBridge Team'
   root.replaceChildren(
-    el('header', { class: 'entry' }, brand()),
-    el('main', { class: 'login' }, el('h1', {}, title), p(intro, 'intro'), ...content),
+    el(
+      'main',
+      { class: 'entry' },
+      box('login', brand(), el('h1', {}, title), intro && p(intro, 'intro'), ...content),
+    ),
   )
 }
 function login(error) {
+  clearTimeout(searchTimer)
   user = undefined
   clearTimeout(timeout)
   if (sheet.open) sheet.close()
@@ -314,7 +347,7 @@ function login(error) {
   alert.textContent = errors[error] || ''
   welcome(
     'Teamzugang',
-    'Melde dich mit deinem JobBridge-Konto an.',
+    '',
     form(
       async (data) => route(await api('login', data)),
       field(
@@ -322,7 +355,6 @@ function login(error) {
         input('email', {
           type: 'email',
           autocomplete: 'username',
-          placeholder: 'name@beispiel.de',
           maxlength: 254,
         }),
       ),
@@ -331,14 +363,12 @@ function login(error) {
         input('password', {
           type: 'password',
           autocomplete: 'current-password',
-          placeholder: 'Dein Passwort',
           maxlength: 1024,
         }),
       ),
       alert,
       submit('Weiter', true),
     ),
-    box('security', icon('shield'), 'Nur für freigeschaltete Teammitglieder'),
   )
 }
 async function route(state) {
@@ -417,182 +447,398 @@ async function route(state) {
     back,
   )
 }
-async function show(next) {
-  kind = next
-  filter = 'active'
-  page = 0
-  const title = reports() ? 'Meldungen' : 'Expertenanträge'
-  document.title = title + ' · JobBridge Team'
+let roomTimer
+let view = 'all',
+  sort = 'default',
+  query = '',
+  searchTimer
+const filterOptions = () =>
+  reports()
+    ? {
+        all: 'Alle Meldungen',
+        unassigned: 'Nicht zugewiesen',
+        safety: 'Sicherheit',
+        user: 'Person',
+        message: 'Nachricht',
+        conversation: 'Gespräch',
+        job: 'Job',
+        reopen_request: 'Öffnungsanfrage',
+        receipt: 'Von dir gemeldet',
+      }
+    : {
+        all: 'Alle Anträge',
+        unassigned: 'Nicht zugewiesen',
+        proposed: 'Mit Terminwunsch',
+        call: 'Videogespräch',
+        certificate: 'Zeugnis',
+        manual: 'Manuell erfasst',
+        receipt: 'Dein Antrag',
+      }
+const initials = (name) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((s) => s.slice(0, 1))
+    .join('')
+    .toLocaleUpperCase('de')
+function navigation() {
   const tab = (v, name) =>
     el(
       'button',
-      { 'aria-current': kind === v ? 'page' : null, onclick: () => run(() => show(v)) },
+      {
+        type: 'button',
+        'aria-current': kind === v ? 'page' : null,
+        onclick: () => kind !== v && run(() => show(v)),
+      },
       icon(v),
       name,
     )
-  root.replaceChildren(
+  const future = [
+    ['help', 'Support'],
+    ['users', 'Konten'],
+    ['work', 'Jobangebote'],
+    ['pay', 'JobBridge Pay'],
+  ]
+  return el(
+    'aside',
+    { class: 'sidebar' },
+    brand(),
     el(
-      'header',
-      {},
-      brand(),
-      isAdmin() &&
-        el(
-          'nav',
-          { 'aria-label': 'Teambereich' },
-          tab('reports', 'Meldungen'),
-          tab('experts', 'Expertenanträge'),
-        ),
-      box(
-        'account',
-        box(
-          'identity',
-          el('strong', {}, user.name),
-          el('small', {}, isAdmin() ? 'Administration' : 'Moderation'),
-        ),
-        button('circle', 'Abmelden', logout, icon('logout')),
-      ),
+      'nav',
+      { 'aria-label': 'Teambereich' },
+      tab('reports', 'Meldungen'),
+      isAdmin() && tab('experts', 'Expertenanträge'),
     ),
-    el(
-      'main',
-      { class: 'queue' },
+    isAdmin() &&
       box(
-        'title',
-        el('h1', {}, title),
-        !reports() &&
-          button('primary add', 'Antrag erfassen', register, icon('plus'), el('span', {}, 'Antrag erfassen')),
+        'future',
+        el('h2', {}, 'In Planung'),
+        future.map(([id, text]) => box('later', icon(id), text)),
       ),
-      errorArea(),
-      el('section', { id: 'entries', 'aria-label': title }, p('Eingang wird geladen …', 'loading')),
+    box(
+      'account',
+      box('avatar', initials(user.name)),
+      box(
+        'identity',
+        el('strong', {}, user.name),
+        el('small', {}, isAdmin() ? 'Administration' : 'Moderation'),
+      ),
+      button('circle', 'Abmelden', logout, icon('logout')),
+    ),
+  )
+}
+function resetTools() {
+  clearTimeout(searchTimer)
+  page = 0
+  sort = 'default'
+  query = ''
+  view = 'all'
+  const search = document.querySelector('#find')
+  if (search) search.value = ''
+  const select = document.querySelector('#view')
+  if (select) select.value = view
+}
+async function show(next) {
+  resetTools()
+  kind = next
+  filter = 'active'
+  const title = reports() ? 'Meldungen' : 'Expertenanträge'
+  document.title = title + ' · JobBridge Team'
+  const search = input('find', {
+    type: 'search',
+    id: 'find',
+    autocomplete: 'off',
+    required: false,
+    maxlength: 100,
+    'aria-label': reports() ? 'Meldungen durchsuchen' : 'Expertenanträge durchsuchen',
+    placeholder: reports() ? 'Job oder Meldegrund' : 'Name oder Schulfach',
+    oninput: () => {
+      clearTimeout(searchTimer)
+      const apply = () => {
+        if (!search.isConnected || sheet.open) return
+        if (busy) {
+          searchTimer = setTimeout(apply, 100)
+          return
+        }
+        query = search.value.trim()
+        page = 0
+        run(list)
+      }
+      searchTimer = setTimeout(apply, 220)
+    },
+  })
+  const category = choose('view', filterOptions())
+  category.id = 'view'
+  category.setAttribute('aria-label', 'Filtern')
+  category.onchange = () => {
+    if (busy) {
+      category.value = view
+      return
+    }
+    view = category.value
+    page = 0
+    run(list)
+  }
+  const reload = button('circle', 'Aktualisieren', list, icon('refresh'))
+  root.replaceChildren(
+    box(
+      'shell',
+      navigation(),
+      el(
+        'main',
+        { class: 'queue' },
+        box(
+          'title',
+          el('h1', {}, title),
+          !reports() &&
+            button(
+              'primary add',
+              'Antrag erfassen',
+              register,
+              icon('plus'),
+              el('span', {}, 'Antrag erfassen'),
+            ),
+        ),
+        box('filters'),
+        box(
+          'tools',
+          box('search', icon('search'), search),
+          box('select', icon('filter'), category, icon('down')),
+          box('reload', el('time', { class: 'updated' }), reload),
+        ),
+        errorArea(),
+        el('section', { id: 'entries', 'aria-label': title }, p('Eingang wird geladen …', 'loading')),
+      ),
     ),
   )
   await list()
 }
 const filters = { active: 'Offen', mine: 'Mir zugeteilt', closed: 'Archiv' }
+const shortDate = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+const shortTime = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const fullSlot = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+function moment(at) {
+  const instant = new Date(at)
+  const d = berlinDay(+instant),
+    today = berlinDay(Date.now())
+  const label =
+    d === today
+      ? 'Heute'
+      : d === shiftDay(today, -1)
+        ? 'Gestern'
+        : d === shiftDay(today, 1)
+          ? 'Morgen'
+          : shortDate.format(instant)
+  return el(
+    'time',
+    { datetime: at, title: date(at) + ' Uhr (Berlin)' },
+    label,
+    el('small', {}, shortTime.format(instant) + ' Uhr'),
+  )
+}
 function row(item) {
   const reason = reasons[item.reason] || targets[item.target] || 'Meldung'
-  const description = item.receipt
-    ? [reports() ? 'Von dir gemeldet' : 'Dein Antrag', targets[item.target]].filter(Boolean).join(' · ')
-    : [
-        targets[item.target],
-        item.requested && 'bis Kl. ' + item.requested,
-        item.label,
-        item.callAt
-          ? filter !== 'meetings' && date(item.callAt)
-          : item.proposalAt && 'Wunsch ' + date(item.proposalAt),
-      ]
-        .filter(Boolean)
-        .join(' · ')
-  return button(
-    'row',
-    [reason, description, states[item.status]].filter(Boolean).join(' · '),
-    () => (item.receipt ? receipt(item) : openCase(item.id)),
-    box('subject', el('strong', {}, reason), el('small', {}, description)),
-    badge(item),
-    el('span', { class: 'owner' }, item.receipt ? 'Nur Ansicht' : item.mine ? 'Du' : item.owner || '–'),
-    el('time', {}, filter === 'meetings' ? date(item.callAt) : date(item.created_at)),
-    icon('next'),
+  const label = item.receipt ? (reports() ? 'Von dir gemeldet' : 'Dein Antrag') : item.label
+  const type = targets[item.target] || 'Weitere'
+  const marker = reports()
+    ? item.reason === 'safety'
+      ? 'shield'
+      : 'reports'
+    : item.target === 'call'
+      ? 'video'
+      : 'file'
+  const action = () => {
+    document.querySelector('.open-row[data-last]')?.removeAttribute('data-last')
+    open.dataset.last = ''
+    return item.receipt ? receipt(item) : openCase(item.id)
+  }
+  const target = filter === 'meetings' ? item.callAt || item.proposalAt : item.created_at
+  const name = [reason, label, type, bookingLabel(item) || states[item.status], date(target)]
+    .filter(Boolean)
+    .join(' · ')
+  const open = button(
+    'open-row',
+    name,
+    action,
+    box('symbol ' + marker, icon(marker)),
+    box('subject', el('strong', {}, reason), label && el('small', {}, label)),
+  )
+  const extra = !reports() && filter !== 'meetings' && (item.callAt || item.proposalAt)
+  return el(
+    'tr',
+    {
+      class: 'row',
+      onclick: (e) => {
+        if (!e.target.closest('button')) open.click()
+      },
+    },
+    el('th', { scope: 'row' }, open),
+    el('td', { class: 'type' }, type, item.requested && el('small', {}, 'bis Klasse ' + item.requested)),
+    el('td', { class: 'state' }, badge(item), extra && el('small', {}, date(extra) + ' Uhr')),
+    el(
+      'td',
+      { class: 'owner' },
+      item.receipt
+        ? el('span', { class: 'faint' }, icon('eye'), 'Nur Ansicht')
+        : item.mine
+          ? 'Du'
+          : item.owner || el('span', { class: 'faint' }, 'Nicht zugeteilt'),
+    ),
+    el('td', { class: 'time' }, moment(target)),
+    el('td', { class: 'go', 'aria-hidden': 'true' }, icon('next')),
+  )
+}
+function table(items) {
+  const label = filter === 'meetings' ? 'Termin (Berlin)' : 'Eingang'
+  const order = sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : 'none'
+  const changeSort = () => {
+    sort = sort === 'default' ? 'desc' : sort === 'desc' ? 'asc' : 'default'
+    page = 0
+    return list()
+  }
+  return el(
+    'table',
+    { 'aria-label': reports() ? 'Meldungen' : 'Expertenanträge' },
+    el(
+      'thead',
+      {},
+      el(
+        'tr',
+        {},
+        ...[
+          reports() ? 'Meldegrund' : 'Fach & Person',
+          reports() ? 'Bezug' : 'Nachweis',
+          'Status',
+          'Zuständig',
+        ].map((x) => el('th', { scope: 'col' }, x)),
+        el(
+          'th',
+          { scope: 'col', 'aria-sort': order },
+          button(
+            'sort',
+            label + ' sortieren',
+            changeSort,
+            el('span', {}, label),
+            icon(sort === 'default' ? 'sort' : sort === 'desc' ? 'desc' : 'asc'),
+          ),
+        ),
+        el('th', { scope: 'col', 'aria-label': 'Öffnen' }),
+      ),
+    ),
+    el('tbody', {}, items.map(row)),
   )
 }
 function receipt(item) {
-  if (!reports())
-    return panel(
-      'Dein Antrag',
-      box(
-        'summary',
-        badge(item),
-        el('time', {}, date(item.created_at)),
-        el('h3', {}, reasons[item.reason]),
-        p('Nachhilfe · ' + targets[item.target]),
-      ),
-      box(
-        'block',
-        heading(
-          ['open', 'reviewing'].includes(item.status) ? 'Dein Antrag ist eingegangen' : states[item.status],
-        ),
-        p(
-          'Für die Prüfung ist ein anderes Teammitglied zuständig. Deinen Nachweis und Termine verwaltest du in deinem Profil.',
-        ),
-        el(
-          'a',
-          {
-            href: 'https://my.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts',
-            rel: 'noopener noreferrer',
-            target: '_blank',
-          },
-          'Zum Expertenbereich ↗',
-        ),
-      ),
-    )
-
-  const closed = item.status === 'completed'
+  const own = reports()
+  const done = own ? item.status === 'completed' : !['open', 'reviewing', 'needs_info'].includes(item.status)
+  const expl = own
+    ? done
+      ? 'Das Team hat deine Meldung bearbeitet. Die Entscheidung bleibt intern.'
+      : 'Ein anderes Teammitglied prüft deine Meldung. Du musst nichts weiter tun.'
+    : item.status === 'needs_info'
+      ? 'Im Expertenbereich wartet eine Frage auf dich. Dort kannst du direkt antworten.'
+      : done
+        ? 'Den Stand und die Rückmeldung findest du in deinem Profil.'
+        : 'Ein anderes Teammitglied prüft deinen Antrag. Deinen Termin und Nachweis verwaltest du im Profil.'
   panel(
-    'Deine Meldung',
+    own ? 'Deine Meldung' : 'Dein Antrag',
     box(
-      'summary',
-      badge(item),
-      el('time', { datetime: item.created_at }, date(item.created_at)),
-      el('h3', {}, reasons[item.reason] || 'Meldung'),
-      p(targets[item.target] || 'Meldung'),
+      'receipt',
+      box('receipt-head', el('h3', {}, reasons[item.reason] || 'Meldung'), badge(item)),
+      facts([
+        [own ? 'Bezug' : 'Nachweis', targets[item.target]],
+        ['Eingang', date(item.created_at) + ' Uhr'],
+      ]),
+      p(expl),
     ),
-    box(
-      'block',
-      heading(closed ? 'Prüfung abgeschlossen' : 'Wie geht es weiter?'),
-      p(
-        closed
-          ? 'Das Team hat deine Meldung bearbeitet. Die Entscheidung bleibt intern.'
-          : 'Deine Meldung liegt dem Team vor. Nur unbeteiligte Teammitglieder können sie prüfen und abschließen.',
+    !own &&
+      el(
+        'a',
+        {
+          class: 'link-out',
+          href: 'https://my.jobbridge.app/?authMode=signin&redirectTo=%2Fapp-home%2Fprofile%2Fexperts',
+          rel: 'noopener noreferrer',
+          target: '_blank',
+        },
+        'Zum Expertenbereich',
+        icon('external'),
       ),
-    ),
   )
 }
 async function list(background = false) {
-  const result = await api('list', { kind, filter, page, background })
+  const keys = Object.entries({ ...targets, ...reasons })
+    .filter(([, label]) => query && label.toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de')))
+    .map(([v]) => v)
+  const result = await api('list', { kind, filter, page, background, query, view, sort, matches: keys })
   if (page && !result.items.length) {
-    page--
+    page = Math.max(0, Math.ceil(result[filter] / 25) - 1)
     return list(background)
   }
   const entries = document.querySelector('#entries')
+  entries.dataset.count = result[filter] === 1 ? '1 Eintrag' : result[filter] + ' Einträge'
   updated = Date.now()
-  const time = () => new Date(updated).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-  const signature = JSON.stringify([kind, filter, page, result])
-  if (background && entries.signature === signature) {
-    entries.querySelector('time.updated').textContent = 'Stand ' + time()
-    return
-  }
+  const time = new Date(updated).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+  document.querySelector('.updated').textContent = 'Stand ' + time
+  const signature = JSON.stringify([
+    kind,
+    filter,
+    page,
+    view,
+    query,
+    sort,
+    result,
+    result.items.map(bookingLabel),
+    berlinDay(updated),
+  ])
+  if (entries.signature === signature) return
   entries.signature = signature
-  const filterBar = Object.entries(
-    reports()
-      ? filters
-      : { active: filters.active, mine: 'Meine', meetings: 'Termine', closed: filters.closed },
-  ).map(([id, text]) =>
-    el(
-      'button',
-      {
-        'aria-pressed': String(filter === id),
-        onclick: () =>
-          run(async () => {
-            filter = id
-            page = 0
-            await list()
-          }),
-      },
-      text,
-      el('span', {}, result[id]),
+  const focusKey = document.activeElement?.dataset.scope
+  const focusSort = document.activeElement?.classList.contains('sort')
+  const tabs = reports()
+    ? filters
+    : { active: filters.active, mine: 'Meine', meetings: 'Termine', closed: filters.closed }
+  document.querySelector('.filters').replaceChildren(
+    ...Object.entries(tabs).map(([id, text]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          'data-scope': id,
+          'aria-pressed': String(filter === id),
+          onclick: () =>
+            run(async () => {
+              filter = id
+              page = 0
+              sort = 'default'
+              await list()
+            }),
+        },
+        text,
+        el('span', {}, result[id]),
+      ),
     ),
   )
-  const reload = button(
-    'circle',
-    'Aktualisieren',
-    async () => {
-      await list()
-      toast(reports() ? 'Meldungen aktualisiert' : 'Anträge aktualisiert')
-    },
-    icon('refresh'),
-  )
+  if (focusKey) document.querySelector('[data-scope="' + focusKey + '"]')?.focus({ preventScroll: true })
   const total = result[filter]
-  const empty =
-    filter === 'meetings'
-      ? 'Keine geplanten Gespräche'
+  const constrained = query || view !== 'all'
+  const empty = constrained
+    ? 'Keine Treffer'
+    : filter === 'meetings'
+      ? 'Keine anstehenden Gespräche'
       : filter === 'mine'
         ? 'Dir ist gerade nichts zugewiesen'
         : filter === 'closed'
@@ -602,30 +848,17 @@ async function list(background = false) {
             : 'Keine offenen Anträge'
   const description =
     filter === 'mine'
-      ? 'Übernimm einen offenen Vorgang, um ihn hier zu bearbeiten.'
+      ? 'Beginne eine Prüfung im offenen Eingang.'
       : filter === 'closed'
-        ? 'Abgeschlossene Fälle findest du hier.'
-        : reports()
-          ? 'Neue Meldungen aus der Plattform erscheinen hier automatisch.'
-          : 'Hier prüfst du die Nachweise für jedes Schulfach einzeln.'
+        ? 'Hier findest du abgeschlossene Fälle.'
+        : filter === 'meetings'
+          ? 'Hier erscheinen Terminwünsche und vereinbarte Gespräche.'
+          : reports()
+            ? 'Neue Meldungen erscheinen automatisch.'
+            : 'Neue Anträge erscheinen automatisch.'
   entries.replaceChildren(
-    box(
-      'toolbar',
-      box('filters', filterBar),
-      box('reload', el('time', { class: 'updated' }, 'Stand ' + time()), reload),
-    ),
     total
-      ? box(
-          'table',
-          box(
-            'labels',
-            reports() ? 'Grund' : 'Schulfach',
-            el('span', {}, 'Status'),
-            el('span', {}, 'Bearbeitung'),
-            el('span', {}, filter === 'meetings' ? 'Termin (Berlin)' : 'Eingang'),
-          ),
-          result.items.map(row),
-        )
+      ? table(result.items)
       : box(
           'empty',
           el('img', {
@@ -633,9 +866,20 @@ async function list(background = false) {
             alt: '',
           }),
           heading(empty),
-          p(description),
+          constrained
+            ? button(
+                'plain',
+                'Filter zurücksetzen',
+                () => {
+                  resetTools()
+                  return list()
+                },
+                'Filter zurücksetzen',
+              )
+            : p(description),
         ),
   )
+  if (focusSort) entries.querySelector('.sort')?.focus({ preventScroll: true })
   if (total > 25) {
     const prev = button(
       'circle',
@@ -657,11 +901,14 @@ async function list(background = false) {
     )
     prev.disabled = !page
     next.disabled = (page + 1) * 25 >= total
-    entries.append(box('pages', prev, page + 1 + ' / ' + Math.ceil(total / 25), next))
+    entries.append(
+      box('pages', prev, page * 25 + 1 + '–' + Math.min(total, (page + 1) * 25) + ' von ' + total, next),
+    )
   }
 }
 function panel(title, ...content) {
-  sheet.classList.toggle('review', title === 'Expertenantrag')
+  sheet.className = 'compact'
+  sheet.resumeMeeting = null
   sheet.replaceChildren(
     box(
       'panel-head',
@@ -670,8 +917,23 @@ function panel(title, ...content) {
     ),
     box('panel-body', content),
   )
+  reveal()
+}
+function reveal() {
+  notice.replaceChildren()
+  clearTimeout(roomTimer)
   if (!sheet.open) sheet.showModal()
   sheet.scrollTop = 0
+  const title = sheet.querySelector('#case-title')
+  title.tabIndex = -1
+  title.focus({ preventScroll: true })
+}
+function facts(pairs) {
+  return el(
+    'dl',
+    { class: 'facts' },
+    pairs.filter(([, v]) => v).map(([k, v]) => box('fact', el('dt', {}, k), el('dd', {}, v))),
+  )
 }
 function register() {
   const method = choose('method', { manual: 'Nachweis liegt dem Team vor', call: 'Videogespräch angefragt' })
@@ -690,7 +952,7 @@ function register() {
       async (data) => {
         const result = await api('register', { kind, ...data })
         filter = 'active'
-        page = 0
+        resetTools()
         sheet.close()
         await list()
         await openCase(result.id)
@@ -718,11 +980,17 @@ function register() {
   )
 }
 function reportInfo(item, contextPage) {
-  const context = box('context')
+  const context = el('details', { class: 'context' })
   function populate(data, n) {
     context.replaceChildren(
-      heading(data.complete ? 'Gespräch zum Meldezeitpunkt' : 'Gespeicherter Ausschnitt'),
-      p('Neueste zuerst · ' + data.total + ' Beiträge'),
+      el(
+        'summary',
+        {},
+        data.complete ? 'Gespräch zum Meldezeitpunkt' : 'Gespeicherter Ausschnitt',
+        el('small', {}, data.total),
+        icon('down'),
+      ),
+      p('Neueste Beiträge zuerst'),
       ...data.messages.map((m) =>
         box(
           'message',
@@ -767,7 +1035,7 @@ function reportInfo(item, contextPage) {
     el(
       'details',
       {},
-      el('summary', {}, 'Referenzen'),
+      el('summary', {}, 'Referenzen', icon('down')),
       p('Vorgang · ' + item.id),
       p('Ziel · ' + item.targetId),
       item.application && p('Bewerbung · ' + item.application),
@@ -778,8 +1046,25 @@ function reportInfo(item, contextPage) {
 }
 function appointmentInfo(item) {
   const starts = Date.parse(item.callAt)
-  const open = starts - 600000 <= Date.now() && starts + 1800000 > Date.now()
-  const enter = async () => {
+  const open = starts - 600000 <= Date.now() && starts + sessionLength > Date.now()
+  const at = item.callAt || item.proposalAt
+  const proposed = !item.callAt && item.proposalAt
+  const valid = available(proposed, Date.now())
+  const headingText = item.attended
+    ? 'Gespräch geführt'
+    : proposed
+      ? valid
+        ? 'Vorgeschlagener Termin'
+        : 'Bitte neuen Termin wählen'
+      : item.callAt
+        ? open
+          ? 'Der Raum ist geöffnet'
+          : item.booking === 'confirmed'
+            ? 'Termin bestätigt'
+            : 'Einladung versendet'
+        : 'Noch kein Termin'
+  const controls = box('meeting-actions')
+  async function enter() {
     const { meetingId } = await api('host', {
       kind,
       id: item.id,
@@ -794,115 +1079,109 @@ function appointmentInfo(item) {
         target: '_blank',
         rel: 'noopener noreferrer',
       },
-      'Im Browser teilnehmen ↗',
+      'Im Browser teilnehmen',
+      icon('external'),
     )
     controls.replaceChildren(
       join,
-      p(
-        'Öffne den Raum innerhalb von fünf Minuten mit demselben JobBridge-Konto. Danach kannst du hier erneut starten.',
-      ),
-      button('plain', 'Status aktualisieren', () => openCase(item.id), 'Status aktualisieren'),
+      p('Der Zugang gilt fünf Minuten. Melde dich mit demselben JobBridge-Konto an.'),
+      refreshButton(),
     )
     join.focus()
     join.click()
   }
-  const controls = box(
-    'meeting-actions',
-    item.mine && open && button('primary', 'Gespräch öffnen', enter, 'Gespräch öffnen', icon('arrow')),
-    item.mine &&
-      item.callAt &&
-      !item.attended &&
-      button('plain', 'Status aktualisieren', () => openCase(item.id), 'Status aktualisieren'),
-  )
+  const refreshButton = () =>
+    button('plain', 'Status aktualisieren', () => openCase(item.id), icon('refresh'), 'Status aktualisieren')
+  if (item.mine && open)
+    controls.append(button('primary', 'Gespräch öffnen', enter, icon('video'), 'Gespräch öffnen'))
+  if (item.mine && item.callAt && !item.attended) controls.append(refreshButton())
+  const info = item.attended
+    ? 'Beide haben teilgenommen. Jetzt kannst du das Fach beurteilen.'
+    : proposed
+      ? valid
+        ? 'Der Termin ist noch nicht gebucht.'
+        : 'Der Wunsch liegt außerhalb der verfügbaren Zeiten.'
+      : !item.callAt
+        ? 'Plane 30 Minuten im JobBridge-Videoraum ein.'
+        : open
+          ? 'Nach gemeinsamer Teilnahme kannst du das Fach freigeben.'
+          : starts > Date.now()
+            ? 'Der Raum öffnet zehn Minuten vor Beginn.'
+            : 'Keine gemeinsame Teilnahme erfasst. Plane einen neuen Termin oder vermerke den Ausfall.'
   return box(
     'meeting-plan',
-    el('strong', {}, 'Videogespräch · bis Klasse ' + item.requested),
-    item.proposalAt && p('Wunschtermin · ' + date(item.proposalAt) + ' Uhr'),
-    item.callAt ? p(date(item.callAt) + ' Uhr · 30 Minuten') : p(bookingLabel(item) || 'Noch kein Termin'),
-    item.callAt &&
-      p(
-        item.attended
-          ? 'Beide haben teilgenommen. Du kannst jetzt die fachliche Entscheidung eintragen.'
-          : open
-            ? 'Der Raum ist geöffnet. Nach gemeinsamer Teilnahme kannst du die Freigabe prüfen.'
-            : starts > Date.now()
-              ? 'Der Raum öffnet zehn Minuten vor Beginn.'
-              : 'Keine gemeinsame Teilnahme erfasst. Plane einen neuen Termin oder vermerke den Ausfall.',
+    box('caption', icon('calendar'), headingText),
+    at &&
+      el(
+        'strong',
+        {},
+        fullSlot.format(new Date(at)),
+        el('br'),
+        shortTime.format(new Date(at)) +
+          ' – ' +
+          shortTime.format(new Date(Date.parse(at) + sessionLength)) +
+          ' Uhr',
       ),
+    at && el('small', {}, 'Berliner Zeit · 30 Minuten'),
+    (item.mine || !at || (proposed && !valid)) && p(info),
     controls,
   )
 }
 function expertInfo(item) {
-  return box(
-    'block',
-    heading(item.label || 'Antragsteller'),
-    p(item.email, 'copy'),
-    item.mail &&
-      p(
-        {
-          sent: 'E-Mail versendet',
-          pending: 'E-Mail im Versand',
-          failed: 'E-Mail konnte nicht versendet werden. Bitte Kontakt prüfen.',
-        }[item.mail],
-        item.mail === 'failed' ? 'error' : 'muted',
-      ),
-    item.mail === 'failed' &&
-      button(
-        'plain',
-        'E-Mail erneut senden',
-        async () => {
-          await api('retry_mail', { kind, id: item.id, revision: item.revision, status: item.status })
-          await openCase(item.id)
-        },
-        'E-Mail erneut senden',
-      ),
-    item.method === 'call' &&
-      ['open', 'reviewing', 'needs_info'].includes(item.status) &&
-      appointmentInfo(item),
-    item.history.find((h) => h.event === 'register' && h.note) &&
-      box(
-        'team-note',
-        el('strong', {}, 'Übergabe ans Team'),
-        p(item.history.find((h) => h.event === 'register').note, 'copy'),
-      ),
-    item.history.find((h) => !['claim', 'release', 'takeover', 'retry_mail'].includes(h.event))?.event ===
-      'reply' &&
-      box(
-        'team-note',
-        el('strong', {}, 'Antwort auf die Rückfrage'),
-        p(item.history.find((h) => h.event === 'reply').response, 'copy'),
-      ),
+  const handover = item.history.find((h) => h.event === 'register' && h.note)
+  const last = item.history.find((h) => !['claim', 'release', 'takeover', 'retry_mail'].includes(h.event))
+  const active = ['open', 'reviewing', 'needs_info'].includes(item.status)
+  return [
+    item.method === 'call' && active && appointmentInfo(item),
+    handover && box('note', el('strong', {}, 'Übergabe ans Team'), p(handover.note, 'copy')),
+    last?.event === 'reply' &&
+      box('note', el('strong', {}, 'Antwort auf die Rückfrage'), p(last.response, 'copy')),
     item.method === 'certificate' &&
       !item.taken &&
       item.status === 'open' &&
-      p('Zeugnis nach Übernahme einsehbar.'),
+      p('Das Zeugnis wird sichtbar, sobald du die Prüfung beginnst.'),
     item.image &&
-      el(
-        'details',
-        { class: 'evidence', open: true },
-        el('summary', {}, 'Zeugnis ansehen'),
-        el('img', {
-          alt: 'Eingereichter Zeugnisausschnitt',
-          tabindex: 0,
-          role: 'button',
-          onclick: (e) => e.currentTarget.classList.toggle('enlarged'),
-          onkeydown: (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              e.currentTarget.click()
-            }
+      box(
+        'proof',
+        box('caption', icon('file'), 'Zeugnis', el('small', {}, 'Zum Vergrößern anklicken')),
+        el(
+          'button',
+          {
+            class: 'photo',
+            type: 'button',
+            'aria-label': 'Zeugnis vergrößern',
+            'aria-pressed': 'false',
+            onclick: (e) => {
+              const target = e.currentTarget
+              const large = target.getAttribute('aria-pressed') === 'false'
+              target.setAttribute('aria-pressed', String(large))
+              target.setAttribute('aria-label', large ? 'Zeugnis verkleinern' : 'Zeugnis vergrößern')
+              target.closest('.case-content').classList.toggle('zoom', large)
+            },
           },
-          src: 'data:image/jpeg;base64,' + item.image,
-        }),
+          el('img', { alt: 'Eingereichter Zeugnisausschnitt', src: 'data:image/jpeg;base64,' + item.image }),
+        ),
       ),
     item.method === 'certificate' &&
       item.mine &&
       item.status === 'reviewing' &&
       !item.image &&
-      p('Kein aktueller Nachweis. Bitte ein neues Zeugnis anfordern.'),
+      p('Kein aktueller Nachweis. Bitte ein neues Zeugnis anfordern.', 'warning'),
     item.feedback &&
-      !['withdrawn'].includes(item.status) &&
-      box('team-note', el('strong', {}, 'Rückmeldung im Profil'), p(item.feedback, 'copy')),
+      item.status !== 'withdrawn' &&
+      box(
+        'note',
+        el(
+          'strong',
+          {},
+          item.status === 'needs_info'
+            ? 'Offene Frage'
+            : item.status === 'approved'
+              ? 'Nachricht zur Freigabe'
+              : 'Nachricht an die Person',
+        ),
+        p(item.feedback, 'copy'),
+      ),
     item.until
       ? p(
           'Bis Klasse ' +
@@ -911,25 +1190,204 @@ function expertInfo(item) {
             day(item.issued) +
             ' · Gültig bis ' +
             day(item.until),
+          'copy',
         )
-      : !item.eligible
-        ? p('Das Konto erfüllt die Voraussetzungen nicht mehr.', 'error')
-        : null,
+      : !item.eligible && active && p('Das Konto erfüllt die Voraussetzungen nicht mehr.', 'warning'),
+    item.mail === 'failed' &&
+      box(
+        'note',
+        p('E-Mail konnte nicht versendet werden. Bitte Kontakt prüfen.', 'warning'),
+        button(
+          'plain',
+          'E-Mail erneut senden',
+          async () => {
+            await api('retry_mail', { kind, id: item.id, revision: item.revision, status: item.status })
+            await openCase(item.id)
+          },
+          'E-Mail erneut senden',
+        ),
+      ),
+  ]
+}
+function activity(item) {
+  const history = el('ol', { class: 'timeline' })
+  const event = (what, when, actor, ...rest) =>
+    history.append(
+      el(
+        'li',
+        {},
+        box('timeline-title', el('strong', {}, what), el('time', { datetime: when }, date(when))),
+        actor && el('small', {}, actor),
+        ...rest,
+      ),
+    )
+  for (const h of item.history) {
+    event(
+      events[h.event] || 'Bearbeitung aktualisiert',
+      h.happened_at,
+      h.actor || 'JobBridge-Team',
+      h.valid_until && p('Bis Klasse ' + h.highest_class + ' · Gültig bis ' + day(h.valid_until)),
+      h.response &&
+        box(
+          'response',
+          el('small', {}, h.event === 'reply' ? 'Antwort' : 'Nachricht an die Person'),
+          p(h.response, 'copy'),
+        ),
+      h.note &&
+        box(
+          'response',
+          el('small', {}, h.event === 'schedule' ? 'Termin' : 'Interne Notiz'),
+          p(h.note, 'copy'),
+        ),
+    )
+  }
+  if (!item.history.some((h) => h.event === 'register') && item.history.length < 50)
+    event(reports() ? 'Meldung eingegangen' : 'Antrag eingegangen', item.created_at)
+  return history
+}
+function caseHead(item) {
+  const video = item.method === 'call'
+  const topic = reports() ? reasons[item.reason] || 'Meldung' : subjects[item.reason]
+  const subtitle = reports()
+    ? [targets[item.target], item.label]
+    : [item.label, targets[item.method], video && 'bis Klasse ' + item.requested]
+  return box(
+    'case-heading',
+    box('caption', icon(reports() ? 'reports' : 'experts'), reports() ? 'Meldung' : 'Expertenantrag'),
+    box('topic', el('h2', { id: 'case-title' }, topic), badge(item)),
+    p(subtitle.filter(Boolean).join(' · '), 'subtitle'),
+  )
+}
+async function openCase(id) {
+  const item = await api('detail', { kind, id })
+  const owner = item.mine && item.status === 'reviewing'
+  const subject = reports() ? item.target : item.method
+  const meta = box(
+    'case-meta',
+    facts([
+      ['Eingang', date(item.created_at) + ' Uhr'],
+      ['Zuständig', item.mine ? 'Du' : item.owner || 'Nicht zugewiesen'],
+      ['E-Mail', item.email],
+      [
+        'Versand',
+        item.mail && { sent: 'Versendet', pending: 'In Bearbeitung', failed: 'Fehlgeschlagen' }[item.mail],
+      ],
+    ]),
+  )
+  const context = box(
+    'case-context',
+    !owner && reports() && meta,
+    reports() ? reportInfo(item, 0) : expertInfo(item),
+    subject === 'call'
+      ? el(
+          'details',
+          { class: 'contact', open: !owner },
+          el('summary', {}, 'Antragsdetails', icon('down')),
+          meta,
+        )
+      : (owner || !reports()) && meta,
+  )
+  const content = box('case-content', context, box('case-task', actions(item)))
+  const log = activity(item)
+  log.hidden = true
+  const tabs = box('case-tabs')
+  const toggle = (past) => {
+    log.hidden = !past
+    content.hidden = past
+    tabs.children[0].setAttribute('aria-pressed', String(!past))
+    tabs.children[1].setAttribute('aria-pressed', String(past))
+    sheet.scrollTop = 0
+  }
+  for (const [label, past] of [
+    ['Übersicht', false],
+    ['Verlauf', true],
+  ]) {
+    tabs.append(
+      el(
+        'button',
+        { type: 'button', onclick: () => toggle(past), 'aria-pressed': String(!past) },
+        past && icon('history'),
+        label,
+      ),
+    )
+  }
+  sheet.className = 'case' + (owner ? ' split assigned' : '') + (subject === 'call' ? ' video' : '')
+  sheet.replaceChildren(
+    box(
+      'case-top',
+      caseHead(item),
+      button('circle', 'Schließen', () => sheet.close(), icon('close')),
+      tabs,
+    ),
+    content,
+    log,
+  )
+  reveal()
+  sheet.resumeMeeting =
+    owner && item.callAt && !item.attended
+      ? async () => {
+          if (content.hidden || content.querySelector('.review-work form')) return
+          const update = await api('detail', { kind, id })
+          if (update.attended || update.revision !== item.revision) await openCase(id)
+          else context.querySelector('.meeting-plan')?.replaceWith(appointmentInfo(update))
+        }
+      : null
+  // Keep the room entrance current while leaving the operator's draft intact.
+  if (owner && item.callAt && !item.attended) {
+    const time = Date.parse(item.callAt),
+      phase = () => (Date.now() < time - 600000 ? 0 : Date.now() < time + sessionLength ? 1 : 2)
+    let current = phase()
+    const sync = () => {
+      if (!sheet.open || !context.isConnected || sheet.hidden) return
+      if (phase() !== current) {
+        current = phase()
+        context.querySelector('.meeting-plan')?.replaceWith(appointmentInfo(item))
+      }
+      if (current !== 2) roomTimer = setTimeout(sync, 5000)
+    }
+    sync()
+  }
+}
+function schedulePicker(item) {
+  const { min, max } = dateRange(Date.now())
+  const base = item.callAt || item.proposalAt
+  const initial = base && available(base, Date.now()) ? berlinDay(Date.parse(base)) : min
+  const dayField = input('date', { type: 'date', min, max, value: initial })
+  const times = choose('callAt', {}, 'Uhrzeit')
+  const updateTimes = () => {
+    times.replaceChildren(el('option', { value: '' }, 'Uhrzeit'))
+    for (const slot of timesOn(dayField.value, Date.now())) {
+      if (slot.start !== Date.parse(base))
+        times.append(el('option', { value: slot.value }, slot.label + ' Uhr'))
+    }
+    times.disabled = !dayField.value
+  }
+  dayField.onchange = updateTimes
+  updateTimes()
+  return box(
+    'picker',
+    box('review-fields', field('Datum', dayField), field('Beginn', times)),
+    p('Ab 15 Uhr · Berliner Zeit · 30 Minuten'),
   )
 }
 function actions(item) {
   const change = async (action, values = {}) => {
     const data = { kind, id: item.id, revision: item.revision, status: item.status, ...values }
     await api(action, data)
-    sheet.close()
+    const proceed = ['claim', 'takeover', 'reopen', 'schedule', 'cancel_meeting', 'missed'].includes(action)
+    if (!proceed) sheet.close()
     await list()
-    if (['claim', 'takeover', 'reopen', 'schedule', 'cancel_meeting', 'missed'].includes(action))
-      await openCase(item.id)
+    if (proceed) await openCase(item.id)
     else toast(events[action])
   }
   if (['open', 'needs_info', 'reviewing'].includes(item.status) && !item.taken)
     return box(
-      'block',
+      'start',
+      p(
+        item.status === 'needs_info'
+          ? 'Die Person kann noch auf die Frage antworten. Eine Übernahme beendet die Wartezeit.'
+          : 'Mit Beginn der Prüfung übernimmst du diesen Vorgang.',
+      ),
       errorArea(),
       button('primary', 'Prüfung beginnen', () => change('claim'), 'Prüfung beginnen', icon('arrow')),
     )
@@ -945,10 +1403,13 @@ function actions(item) {
     form(
       ({ decision, note }) => change(reopen ? 'reopen' : override ? 'takeover' : decision, { note }),
       owner &&
-        choose(
-          'decision',
-          { resolved: 'Als geklärt abschließen', dismissed: 'Als unbegründet schließen' },
-          'Entscheidung wählen',
+        field(
+          'Ergebnis',
+          choose(
+            'decision',
+            { resolved: 'Als geklärt abschließen', dismissed: 'Als unbegründet schließen' },
+            'Entscheidung wählen',
+          ),
         ),
       field(
         'Interne Begründung',
@@ -1006,13 +1467,14 @@ function expertActions(item, change, owner, override, reopen) {
   }
   const video = item.method === 'call'
   const planning = video && !item.attended
-  const canApprove = item.eligible && !planning && (item.method !== 'certificate' || item.image)
-  const buttons = box('review-tabs')
+  const proposed = !!item.proposalAt && available(item.proposalAt, Date.now())
+  const booked = planning && !!item.callAt
+  const missed = booked && Date.parse(item.callAt) + sessionLength <= Date.now()
+  const canApprove = item.eligible && !planning && (item.method !== 'certificate' || !!item.image)
+  const tabs = box('review-tabs')
   const workspace = box('review-work')
-  const title = heading(planning ? (item.callAt ? 'Termin verwalten' : 'Gespräch planen') : 'Fach prüfen')
-  const feedback = el('textarea', { name: 'feedback', maxlength: 400, rows: 3 })
-  const notes = new Map()
-  const labels = {
+  const title = heading('')
+  const fields = {
     approved: [
       'Freigeben',
       'Freigabe erteilen',
@@ -1029,11 +1491,17 @@ function expertActions(item, change, owner, override, reopen) {
       'Ablehnen',
       'Ablehnung senden',
       'Grund für die Ablehnung',
-      'Erkläre, was fehlt oder wie es beim nächsten Mal klappt.',
+      'Was fehlt und wie kann es beim nächsten Mal klappen?',
+    ],
+    accept: [
+      'Annehmen',
+      'Termin annehmen',
+      'Hinweis zum Termin (optional)',
+      'Was soll die Person vorbereiten?',
     ],
     schedule: [
-      item.callAt ? 'Verschieben' : 'Termin wählen',
-      'Termin speichern und einladen',
+      booked ? 'Verschieben' : proposed ? 'Andere Zeit' : 'Termin wählen',
+      proposed || booked ? 'Neue Zeit vorschlagen' : 'Termin speichern und einladen',
       'Hinweis zum Termin (optional)',
       'Was soll die Person vorbereiten?',
     ],
@@ -1051,205 +1519,199 @@ function expertActions(item, change, owner, override, reopen) {
     ],
     missed: ['Verpasst', 'Als verpasst markieren', 'Nachricht zum Termin (optional)', 'Wie geht es weiter?'],
   }
-  const slot = input('callAt', { type: 'datetime-local' })
-  if (Date.parse(item.proposalAt) > Date.now()) {
-    const preferred = new Date(item.proposalAt)
-    slot.value = new Date(preferred.getTime() - preferred.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16)
-  }
-  const level = input('level', { type: 'number', min: 1, max: item.requested })
-  const school = input('schoolYear', { type: 'number', min: 2, max: 13 })
-  const scope = p('Die Freigabe gilt bis zur vorherigen Klassenstufe.')
-  school.oninput = () => {
-    scope.textContent =
-      school.value && school.validity.valid
-        ? 'Freigabe bis Klasse ' + (Number(school.value) - 1)
-        : 'Die Freigabe gilt bis zur vorherigen Klassenstufe.'
-  }
-  const grade = choose('grade', { 1: '1', 2: '2' }, 'Note wählen')
-  const proofDate = input('proofDate', { type: 'date' })
-  const checked = input('checked', { type: 'checkbox' })
-  const options = planning
-    ? item.callAt
-      ? ['schedule', Date.parse(item.callAt) <= Date.now() ? 'missed' : 'cancel_meeting', 'needs_info']
-      : ['schedule', 'now', 'needs_info']
+  const main = planning
+    ? booked
+      ? ['schedule', missed ? 'missed' : 'cancel_meeting', 'needs_info']
+      : proposed
+        ? ['accept', 'schedule', 'needs_info']
+        : ['schedule', 'now', 'needs_info']
     : [...(canApprove ? ['approved'] : []), 'needs_info', 'rejected']
-  const extra = planning ? 'rejected' : video ? 'schedule' : null
-  const defaultTitle = title.textContent
-  const moreLabel = planning ? 'Antrag ablehnen' : 'Weiteres Gespräch planen'
-  const more = extra && button('plain', moreLabel, () => select(extra), moreLabel)
-  let current
-  function select(action) {
-    if (more) more.hidden = action === extra
-    title.textContent = action === extra ? moreLabel : defaultTitle
-    if (current === action) return
-    if (current) notes.set(current, feedback.value)
-    current = action
-    for (const entry of buttons.children)
-      entry.setAttribute('aria-pressed', String(entry.dataset.action === action))
-    const [, send, publicLabel, placeholder] = labels[action]
-    feedback.value = notes.get(action) || ''
-    feedback.placeholder = placeholder
-    feedback.required = ['needs_info', 'rejected'].includes(action)
-    const evidence = action === 'approved' && [
+  const extra = planning ? ['rejected', ...(proposed && !booked ? ['now'] : [])] : video ? ['schedule'] : []
+  const drafts = new Map()
+  const more = el(
+    'details',
+    { class: 'overflow-actions' },
+    el('summary', {}, 'Weitere Aktionen', icon('down')),
+  )
+  const option = (action, label) =>
+    el(
+      'button',
+      {
+        type: 'button',
+        'data-action': action,
+        onclick: () => {
+          select(action)
+          more.open = false
+        },
+      },
+      label,
+    )
+  const formFor = (action) => {
+    const [, send, publicLabel, placeholder] = fields[action]
+    const feedback = field(
+      publicLabel,
+      el('textarea', {
+        name: 'feedback',
+        maxlength: 400,
+        rows: 2,
+        placeholder,
+        required: ['needs_info', 'rejected'].includes(action),
+      }),
+    )
+    const school = input('schoolYear', { type: 'number', min: 2, max: 13 })
+    const grade = choose('grade', { 1: '1', 2: '2' }, 'Note wählen')
+    const scope = p('Die Freigabe gilt bis zur vorherigen Klassenstufe.')
+    school.oninput = () => {
+      scope.textContent =
+        school.value && school.validity.valid
+          ? 'Freigabe bis Klasse ' + (Number(school.value) - 1)
+          : 'Die Freigabe gilt bis zur vorherigen Klassenstufe.'
+    }
+    const approved = action === 'approved'
+    const appointment = ['accept', 'schedule', 'now'].includes(action)
+    const evidence = approved && [
       video
-        ? field('Freigabe bis Klasse ' + item.requested + ' möglich', level)
+        ? field(
+            'Freigabe bis Klasse (max. ' + item.requested + ')',
+            input('level', { type: 'number', min: 1, max: item.requested }),
+          )
         : [
             box('review-fields', field('Zeugnisklasse', school), field('Fachnote', grade)),
-            field('Ausstellungsdatum', proofDate),
+            field('Ausstellungsdatum', input('proofDate', { type: 'date', max: berlinDay(Date.now()) })),
             scope,
           ],
       el(
         'label',
         { class: 'checkbox' },
-        checked,
+        input('checked', { type: 'checkbox' }),
         video
           ? 'Ich habe Identität und Fachwissen im Gespräch geprüft.'
           : 'Ich habe Identität, Fach, Note und Datum geprüft.',
       ),
     ]
-    const time = action === 'schedule' && [
-      field('Beginn in deiner Ortszeit', slot),
-      p('30 Minuten im JobBridge-Videoraum. Die Person kann bestätigen, verschieben oder absagen.'),
-    ]
-    workspace.replaceChildren(
-      form(
-        (values) =>
-          change(action === 'now' ? 'schedule' : action, {
-            ...values,
-            startNow: action === 'now',
-            checked: values.checked === 'on',
-            ...(values.callAt && { callAt: new Date(values.callAt).toISOString() }),
-          }),
-        time,
-        evidence,
-        action === 'now' && p('Die Einladung geht sofort raus. Öffne anschließend hier den Videoraum.'),
-        item.callAt && !item.attended && p('Der bisherige Termin entfällt bei diesem Schritt.'),
-        ['cancel_meeting', 'missed'].includes(action) &&
-          p('Der Antrag bleibt offen. Ihr könnt einen neuen Termin wählen.'),
-        field(publicLabel, feedback),
-        p('Diese Nachricht erscheint im Profil und in der E-Mail vom JobBridge-Team.', 'recipient-note'),
-        internal(action === 'rejected'),
-        errorArea(),
-        submit(send),
+    const note = appointment
+      ? el(
+          'details',
+          { class: 'internal' },
+          el('summary', {}, 'Nachricht zur Einladung (optional)'),
+          feedback,
+        )
+      : feedback
+    const hint = approved
+      ? 'Deine Nachricht wird per E-Mail verschickt. Im Profil steht die Auszeichnung.'
+      : appointment
+        ? action === 'accept'
+          ? 'Wir bestätigen den Termin per E-Mail. Eine weitere Zusage ist nicht nötig.'
+          : action === 'now'
+            ? 'Die Person erhält sofort eine Einladung. Öffne anschließend den Videoraum.'
+            : 'Die Person kann per Einladung zusagen oder eine andere Zeit vorschlagen.'
+        : 'Die Person sieht diese Nachricht im Profil und erhält sie per E-Mail.'
+    const content = form(
+      ({ date, ...values }) => {
+        const payload = { ...values, checked: values.checked === 'on' }
+        if (action === 'accept') Object.assign(payload, { callAt: item.proposalAt, acceptProposal: true })
+        if (action === 'now') payload.startNow = true
+        return change(appointment ? 'schedule' : action, payload)
+      },
+      action === 'schedule' && schedulePicker(item),
+      evidence,
+      booked &&
+        action !== 'missed' &&
+        p(
+          action === 'schedule'
+            ? 'Beim Versand entfällt der bisherige Termin.'
+            : 'Der bisherige Termin entfällt.',
+          'warning',
+        ),
+      ['cancel_meeting', 'missed'].includes(action) &&
+        p('Der Antrag bleibt offen. Ihr könnt einen neuen Termin wählen.'),
+      note,
+      p(hint, 'recipient-note'),
+      internal(action === 'rejected'),
+      errorArea(),
+      submit(send),
+    )
+    if (action === 'rejected' || action === 'cancel_meeting') content.className = 'destructive'
+    return content
+  }
+  function select(action) {
+    for (const entry of tabs.children)
+      entry.setAttribute('aria-pressed', String(entry.dataset.action === action))
+    title.textContent =
+      action === 'rejected'
+        ? 'Antrag ablehnen'
+        : action === 'needs_info'
+          ? 'Rückfrage stellen'
+          : action === 'now'
+            ? 'Sofort einladen'
+            : action === 'accept'
+              ? 'Termin bestätigen'
+              : action === 'missed'
+                ? 'Ausfall vermerken'
+                : action === 'cancel_meeting'
+                  ? 'Termin absagen'
+                  : action === 'schedule'
+                    ? booked || proposed
+                      ? 'Andere Zeit vorschlagen'
+                      : 'Gespräch planen'
+                    : 'Fach prüfen'
+    if (!drafts.has(action)) drafts.set(action, formFor(action))
+    workspace.replaceChildren(drafts.get(action))
+  }
+  for (const action of main) tabs.append(option(action, fields[action][0]))
+  for (const action of extra)
+    more.append(
+      option(
+        action,
+        action === 'schedule'
+          ? 'Weiteres Gespräch planen'
+          : action === 'rejected'
+            ? 'Antrag ablehnen'
+            : fields[action][0],
       ),
     )
-  }
-  for (const action of options) {
-    buttons.append(
-      el(
-        'button',
-        { type: 'button', 'data-action': action, onclick: () => select(action) },
-        labels[action][0],
-      ),
-    )
-  }
-  select(options[0])
-  return box(
-    'review-step',
-    title,
-    buttons,
-    workspace,
-    box(
-      'review-more',
-      more,
-      button(
-        'plain',
-        'Bearbeitung abgeben',
-        () =>
-          (!item.callAt || window.confirm('Der Termin wird abgesagt. Bearbeitung abgeben?')) &&
-          change('release'),
-        'Bearbeitung abgeben',
-      ),
+  more.append(
+    button(
+      'plain',
+      'Bearbeitung abgeben',
+      () =>
+        (!item.callAt || window.confirm('Der Termin wird abgesagt. Bearbeitung abgeben?')) &&
+        change('release'),
+      'Bearbeitung abgeben',
     ),
   )
+  if (booked && !missed) {
+    title.textContent = item.booking === 'confirmed' ? 'Termin vereinbart' : 'Antwort ausstehend'
+    workspace.append(
+      p(
+        item.booking === 'confirmed'
+          ? 'Ihr habt beide zugesagt.'
+          : 'Die Person kann den Termin im Profil bestätigen oder verschieben.',
+      ),
+      errorArea(),
+    )
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', 'false')
+  } else select(main[0])
+  return box('review-step', title, tabs, workspace, more)
 }
 
-async function openCase(id) {
-  const item = await api('detail', { kind, id })
-  if (!reports()) {
-    const history =
-      item.history.length &&
-      el(
-        'details',
-        { class: 'case-history' },
-        el('summary', {}, 'Verlauf (' + item.history.length + ')'),
-        item.history.map((h) =>
-          box(
-            'message',
-            el('strong', {}, events[h.event]),
-            el('small', {}, (h.actor || 'Team') + ' · ' + date(h.happened_at)),
-            h.valid_until && p('Bis Klasse ' + h.highest_class + ' · Gültig bis ' + day(h.valid_until)),
-            h.response && p((h.event === 'reply' ? 'Antwort · ' : 'Im Profil · ') + h.response, 'copy'),
-            h.note && p('Intern · ' + h.note, 'copy'),
-          ),
-        ),
-      )
-    return panel(
-      'Expertenantrag',
-      box(
-        'review-context',
-        box(
-          'review-topic',
-          el('img', { src: './auszeichnung.svg', alt: '' }),
-          box(
-            'subject',
-            el('h3', {}, subjects[item.reason]),
-            el('small', {}, 'Nachhilfe · ' + targets[item.method]),
-          ),
-          badge(item),
-        ),
-        box(
-          'review-date',
-          el('time', {}, 'Eingang · ' + date(item.created_at)),
-          item.taken && el('span', {}, 'Prüfung · ' + (item.mine ? 'Du' : item.owner || 'Team')),
-        ),
-        expertInfo(item),
-        history || null,
-      ),
-      box('review-task', actions(item)),
-    )
-  }
-  panel(
-    'Meldung',
-    box(
-      'summary',
-      badge(item),
-      el('time', {}, date(item.created_at)),
-      el('h3', {}, reasons[item.reason] || targets[item.target]),
-      p([targets[item.target], reports() && item.label].filter(Boolean).join(' · ')),
-      item.taken && p('Bearbeitung · ' + (item.mine ? 'Du' : item.owner || 'Team')),
-    ),
-    reportInfo(item, 0),
-    actions(item),
-    item.history.length > 0 &&
-      box(
-        'block',
-        heading('Verlauf'),
-        item.history.map((h) =>
-          box(
-            'message',
-            el('strong', {}, events[h.event]),
-            el('small', {}, (h.actor || 'Team') + ' · ' + date(h.happened_at)),
-            h.valid_until && p('Bis Klasse ' + h.highest_class + ' · Gültig bis ' + day(h.valid_until)),
-            h.note && p(h.note, 'copy'),
-          ),
-        ),
-      ),
-  )
-}
 function refresh(returned = false) {
   if (!user || document.hidden || busy || (!returned && Date.now() - updated < 8000)) return
   if (!sheet.open) return run(() => list(true))
   run(async () => {
     const state = await api('state')
     if (state.step !== 'ready' || state.user.role !== user.role) login('expired')
+    else if (returned && sheet.open && sheet.resumeMeeting) await sheet.resumeMeeting()
     updated = Date.now()
   })
 }
 sheet.addEventListener('close', () => {
-  if (!sheet.open) sheet.replaceChildren()
+  if (!sheet.open) {
+    clearTimeout(roomTimer)
+    sheet.resumeMeeting = null
+    sheet.replaceChildren()
+    if (user) document.querySelector('.open-row[data-last]')?.focus({ preventScroll: true })
+  }
 })
 sheet.addEventListener('cancel', (e) => {
   if (busy) e.preventDefault()

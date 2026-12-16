@@ -129,7 +129,18 @@ assert.throws(() => sql(`update public.jobs set tutor_level=12 where id='${ninth
 const call = await mine('submit', { subjects: ['math'], method: 'call', level: 11 })
 const task = await claim(call.requests.find((r) => r.method === 'call').id)
 assert.ok(call.requests.some((r) => r.active))
-const slot = new Date(Date.now() + 7200000).toISOString()
+const inBerlin = (time) => sql(`select ((current_date+2+time '${time}') at time zone 'Europe/Berlin')`)
+const slot = inBerlin('15:00')
+for (const proposalAt of [inBerlin('14:30'), inBerlin('15:01'), inBerlin('16:30:01')]) {
+  assert.equal((await mine('propose', { id: task.id, proposalAt })).error, 'date')
+  assert.equal(
+    (await mine('submit', { subjects: ['biology'], method: 'call', level: 6, proposalAt })).error,
+    'date',
+  )
+  await assert.rejects(staff.rpc('schedule', { ...task, callAt: proposalAt }), /date/)
+}
+await assert.rejects(staff.rpc('schedule', { ...task, callAt: slot, acceptProposal: true }), /changed/)
+
 const read = async () => (await mine()).requests.find((r) => r.id === task.id)
 const view = (db, id) =>
   db.rpc('expert_interview', { p_meeting: id }).then(({ data, error }) => {
@@ -169,7 +180,7 @@ await assert.rejects(staff.rpc('host', { ...task, revision: 2 }), /window/)
 const side = await mine('submit', { subjects: ['german'], method: 'call', level: 11 })
 const parallel = await claim(side.requests.find((r) => r.subject === 'german').id)
 await assert.rejects(staff.rpc('schedule', { ...parallel, callAt: slot }), /overlap/)
-await staff.rpc('schedule', { ...parallel, callAt: new Date(Date.now() + 12000000).toISOString() })
+await staff.rpc('schedule', { ...parallel, callAt: inBerlin('15:30') })
 const cancelId = (await mine()).requests.find((r) => r.id === parallel.id).meetingId
 await mine('cancel_meeting', { id: parallel.id, meetingId: cancelId })
 assert.equal((await staff.rpc('detail', parallel)).booking, 'cancelled')
@@ -183,11 +194,41 @@ await assert.rejects(staff.rpc('reopen', { ...parallel, revision: 7, status: 're
 await mine('confirm', { id: task.id, meetingId: firstBooking })
 assert.equal((await staff.rpc('detail', task)).booking, 'confirmed')
 await assert.rejects(staff.rpc('schedule', { ...task, revision: 2, startNow: true }), /changed/)
-const proposalAt = new Date(Date.now() + 14400000).toISOString()
+const proposalAt = inBerlin('23:30')
 await mine('reschedule', { id: task.id, meetingId: firstBooking, proposalAt })
 assert.equal((await read()).meetingId, null)
 assert.equal(Date.parse((await staff.rpc('detail', task)).proposalAt), Date.parse(proposalAt))
-await staff.rpc('schedule', { ...task, revision: 4, startNow: true })
+await assert.rejects(
+  staff.rpc('schedule', { ...task, revision: 4, callAt: slot, acceptProposal: true }),
+  /changed/,
+)
+assert.ok(
+  (
+    await staff.rpc('list', { kind: 'experts', filter: 'meetings', view: 'proposed', query: 'Mia Sommer' })
+  ).items.some((x) => x.id === task.id),
+)
+await staff.rpc('schedule', {
+  ...task,
+  revision: 4,
+  acceptProposal: true,
+  callAt: proposalAt,
+  feedback: 'Bis bald!',
+})
+assert.equal((await read()).booking, 'confirmed')
+assert.equal((await read()).proposalAt, null)
+assert.equal(
+  sql(
+    `select count(*) from ops_private.expert_mail where request_id='${task.id}' and event='confirm' and not obsolete`,
+  ),
+  '1',
+)
+assert.equal(
+  sql(
+    `select count(*) from public.notifications where user_id='${who.id}' and title='Gesprächstermin bestätigt'`,
+  ),
+  '1',
+)
+await staff.rpc('schedule', { ...task, revision: 5, startNow: true })
 const current = (await read()).meetingId
 assert.notEqual(firstBooking, current)
 assert.equal((await mine('cancel_meeting', { id: task.id, meetingId: firstBooking })).error, 'changed')
@@ -202,7 +243,7 @@ assert.equal(
   ),
   't',
 )
-const decision = { ...task, revision: 5, level: 11 }
+const decision = { ...task, revision: 6, level: 11 }
 assert.equal((await staff.rpc('host', decision)).meetingId, current)
 assert.equal((await view(adminApp, current)).generation, applicantRoom.generation)
 await assert.rejects(staff.rpc('approved', decision), /invalid/)

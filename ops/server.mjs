@@ -10,6 +10,7 @@ const randomId = () => randomBytes(32).toString('base64url')
 const assets = new Map(
   Object.entries({
     'index.html': 'text/html; charset=utf-8',
+    'slots.mjs': 'text/javascript; charset=utf-8',
     'app.js': 'text/javascript; charset=utf-8',
     'app.css': 'text/css; charset=utf-8',
     'Geist-Latin.woff2': 'font/woff2',
@@ -49,6 +50,7 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",

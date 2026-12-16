@@ -30,6 +30,7 @@ export type ExpertRequest = {
     level: number | null;
     requested: number | null;
     until: string | null;
+    grantedOn?: string | null;
     active: boolean;
     callAt: string | null;
     booking?: "scheduled" | "confirmed" | "reschedule" | "cancelled" | "missed" | null;

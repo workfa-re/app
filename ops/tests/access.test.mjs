@@ -214,6 +214,7 @@ test('Origin, exact Host, JSON, signed edge, payload bounds and no caching', asy
   assert.equal((await post('state', '', { x: 'a'.repeat(14000) })).status, 413)
   const res = await post('state')
   assert.match(res.headers['cache-control'], /no-store/)
+  assert.equal(res.headers['cross-origin-embedder-policy'], 'require-corp')
   assert.match(res.headers['content-security-policy'], /frame-ancestors 'none'/)
 })
 
