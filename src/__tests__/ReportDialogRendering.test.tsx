@@ -23,7 +23,7 @@ describe("central report dialog rendering", () => {
         const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
         expect(labelledBy).toBeTruthy(); expect(describedBy).toBeTruthy();
         expect(html).toContain(`id="${labelledBy}">Melden</h2>`);
-        expect(html).toContain(`id="${describedBy}">Mara Beispiel · Hilfe im Garten</p>`);
+        expect(html).toContain(`id="${describedBy}">Mara Beispiel, Hilfe im Garten</p>`);
         expect(html).toContain("Was möchtest du melden?");
         const radios = [...html.matchAll(/<input\b[^>]*type="radio"[^>]*>/g)].map(match => match[0]);
         expect(radios).toHaveLength(3);
@@ -39,6 +39,7 @@ describe("central report dialog rendering", () => {
         expect(html.match(/<option\b/g)).toHaveLength(7);
         expect(html).toMatch(/<button\b[^>]*type="submit"[^>]*disabled=""/);
         expect(html).toContain("Meldung senden");
+        expect(html).toContain("diesen gesamten Chat einschließlich Fotos");
         expect(html).toContain("Die gemeldete Person wird nicht benachrichtigt.");
     });
 

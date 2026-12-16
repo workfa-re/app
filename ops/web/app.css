@@ -819,13 +819,6 @@ dialog h2 {
 .copy {
   white-space: pre-wrap;
 }
-.message {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.message p {
-  margin-top: 5px;
-}
 .meeting-plan {
   gap: 10px;
 }
@@ -1312,4 +1305,212 @@ dialog h2 {
   button {
     transition: none;
   }
+}
+
+/* Reports: keep the evidence adjacent to the people and the decision in view. */
+.planned span {
+  display: block;
+  padding: 7px 12px;
+  color: var(--sub);
+}
+.planned {
+  padding-bottom: 18px;
+}
+.participants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.participants dt,
+.chat-job span,
+.chat-by time,
+.chat-entry small,
+.chat-head small,
+.class-choice small {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 425;
+}
+.participants dd {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 570;
+  letter-spacing: -0.02em;
+}
+.chat-job,
+.chat-head,
+.chat-by {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.chat-job strong {
+  font-weight: 510;
+}
+.context {
+  scroll-margin-top: 114px;
+}
+.chat-head,
+.chat-by {
+  justify-content: space-between;
+}
+.chat-head h2 {
+  color: var(--ink);
+  font-weight: 590;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.thread,
+.mail-info ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.chat-entry {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.chat-entry strong {
+  font-weight: 565;
+}
+.chat-by time {
+  font-size: 12px;
+}
+.chat-entry img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin-block: 8px;
+}
+.chat-photo {
+  justify-self: start;
+}
+.chat-entry.is-target {
+  border-left: 3px solid var(--blue);
+  padding: 14px 16px;
+  margin-block: 0 10px;
+  background: var(--tint);
+  border-top: 0;
+}
+.chat-entry.is-target .entry-kind {
+  color: var(--blue);
+  font-weight: 560;
+}
+.original {
+  border-left: 2px solid var(--edge);
+  padding-left: 12px;
+  margin-top: 8px;
+}
+.slot-date {
+  display: grid;
+  gap: 2px;
+}
+.slot-date time {
+  font-size: 18px;
+  letter-spacing: -0.015em;
+}
+.meeting-plan h2 {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 540;
+}
+.meeting-plan h2:only-child {
+  font-size: 18px;
+}
+.meeting-actions:empty,
+.mail-alert:empty,
+.mail-info:empty {
+  display: none;
+}
+.class-choice {
+  display: grid;
+  gap: 5px;
+}
+.approval-summary h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  margin-bottom: 16px;
+}
+.approval-summary .facts {
+  border: 0;
+}
+.approval-summary .fact {
+  grid-template-columns: 1fr 1fr;
+}
+.approval-summary dt {
+  color: var(--sub);
+}
+.mail-info {
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.mail-info h2 {
+  margin-bottom: 8px;
+}
+.mail-info li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 13px;
+  padding: 7px 0;
+}
+.mail-info strong {
+  font-weight: 530;
+}
+.mail-info time,
+.mail-info small {
+  color: var(--sub);
+}
+.mail-info small {
+  grid-column: 2/-1;
+}
+@media (min-width: 701px) {
+  .report .case-content {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .report .case-task form {
+    position: sticky;
+    top: 125px;
+    max-height: calc(100dvh - 135px);
+    overflow-y: auto;
+    padding: 3px;
+  }
+}
+@media (max-width: 700px) {
+  .report .case-content:has(.context) .context {
+    order: 0;
+  }
+  .report .case-task {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  .participants {
+    gap: 12px;
+  }
+  .participants dd {
+    font-size: 15px;
+  }
+  .mail-info li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .mail-info small {
+    grid-column: 1;
+  }
+  .chat-by time {
+    font-size: 11.5px;
+  }
+}
+.chat-tools:empty {
+  display: none;
+}
+.chat-tools .plain {
+  min-height: 32px;
+  font-size: 13px;
+  padding: 0;
 }

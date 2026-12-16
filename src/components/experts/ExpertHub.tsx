@@ -130,7 +130,7 @@ export function ExpertHub({
         go(r ? "proof" : "subjects");
     };
     const submit = async (id?: string) => {
-        if (loading || (!id && method === "call" && (!preferred || !goal))) return;
+        if (loading || (!id && (!goal || (method === "call" && !preferred)))) return;
         setLoading(true);
         setError("");
         try {
@@ -497,12 +497,35 @@ export function ExpertHub({
                             Fachgespräch
                         </button>
                     </div>
-                    {method === "certificate" ? (
+                    <div className={styles.booking}>
+                        <label>
+                            Nachhilfe bis
+                            <select
+                                required
+                                disabled={loading}
+                                value={goal}
+                                onChange={(e) => setGoal(Number(e.target.value))}
+                            >
+                                <option value={0} disabled>
+                                    Klasse wählen
+                                </option>
+                                {levels.map((l) => (
+                                    <option key={l} value={l}>
+                                        Klasse {l}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {method === "call" && (
+                            <PreferredTime value={preferred} choose={choose} disabled={loading} />
+                        )}
+                    </div>
+                    {method === "certificate" && (
                         <section className={styles.proof}>
                             <h2>Eine 1 oder 2 im Fach</h2>
                             <p>
-                                Deine Freigabe reicht bis zur Klasse unter deiner. Mit einer 2 in Klasse 10
-                                kannst du bis Klasse 9 helfen. Sie gilt ein Jahr ab dem Zeugnisdatum.
+                                Mit einer 1 oder 2 in Klasse 10 kannst du bis Klasse 9 helfen. Das Zeugnis
+                                gilt als Nachweis für ein Jahr ab Ausstellungsdatum.
                             </p>
                             <p>
                                 Zeige nur Name, Schule, Datum, Klasse und die gewählten Fächer mit Note.
@@ -543,35 +566,13 @@ export function ExpertHub({
                                 />
                             </label>
                             <small>
-                                JPG, PNG oder WebP · bis 15 MB. Nur die zuständige Prüfstelle sieht dein Bild.
+                                JPG, PNG oder WebP bis 15 MB. Nur die zuständige Prüfstelle sieht dein Bild.
                                 Nach der letzten Entscheidung wird es gelöscht.
                             </small>
                         </section>
-                    ) : (
-                        <div className={styles.booking}>
-                            <label>
-                                Nachhilfe bis
-                                <select
-                                    required
-                                    disabled={loading}
-                                    value={goal}
-                                    onChange={(e) => setGoal(Number(e.target.value))}
-                                >
-                                    <option value={0} disabled>
-                                        Klasse wählen
-                                    </option>
-                                    {levels.map((l) => (
-                                        <option key={l} value={l}>
-                                            Klasse {l}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <PreferredTime value={preferred} choose={choose} disabled={loading} />
-                        </div>
                     )}
                     <button
-                        disabled={loading || (method === "call" ? !goal || !preferred : !image)}
+                        disabled={loading || !goal || (method === "call" ? !preferred : !image)}
                         className={styles.primary}
                         onClick={() => submit()}
                     >

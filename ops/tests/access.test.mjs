@@ -125,80 +125,52 @@ async function stub(t, age = 0) {
   }
 }
 
-async function explain(post, cookie) {
-  const reply = await post('purpose', cookie, { purpose: 'Offene Meldungen prüfen' })
+async function openTab(post, cookie) {
+  const reply = await post('state', cookie)
   assert.equal(reply.body.step, 'ready')
-  assert.doesNotMatch(JSON.stringify(reply), /Offene Meldungen/)
   assert.ok(reply.headers['x-team-page'])
   return { 'X-Team-Page': reply.headers['x-team-page'] }
 }
 
-test('Only the first document receives credit for a fresh Access session, and only after MFA', async (t) => {
-  const { post, login, advance, renew } = await stub(t)
+test('Each tab opens without a purpose after MFA and stays bound to its Access assertion', async (t) => {
+  const { post, login, advance, renew } = await stub(t, 60000)
   const entry = await post('state')
-  const proof = { 'X-Team-Page': entry.headers['x-team-page'] }
   assert.equal(entry.body.step, 'login')
-  assert.ok(proof['X-Team-Page'])
-  assert.equal((await post('state')).headers['x-team-page'], undefined)
-  assert.equal((await post('list', '', {}, proof)).status, 401)
+  assert.equal(entry.headers['x-team-page'], undefined)
   const first = await login()
-  const ready = await post('verify', first.cookie, { code: '000000' }, proof)
+  assert.equal((await post('state', first.cookie)).headers['x-team-page'], undefined)
+  const ready = await post('verify', first.cookie, { code: '000000' })
   assert.equal(ready.body.step, 'ready')
   const cookie = ready.cookie
   const page = { 'X-Team-Page': ready.headers['x-team-page'] }
-  assert.notEqual(page['X-Team-Page'], proof['X-Team-Page'])
-  assert.equal((await post('list', cookie, {}, page)).status, 200)
-  assert.equal((await post('state', cookie, {}, page)).body.step, 'ready')
-  for (const other of [{}, proof, { 'X-Team-Page': 'unknown' }]) {
-    assert.deepEqual((await post('state', cookie, {}, other)).body, { step: 'purpose' })
+  assert.ok(page['X-Team-Page'])
+  assert.equal((await post('state', cookie, {}, page)).headers['x-team-page'], undefined)
+  for (const other of [{}, { 'X-Team-Page': 'unknown' }]) {
     for (const cmd of ['list', 'detail', 'register', 'approved'])
       assert.equal((await post(cmd, cookie, {}, other)).status, 403)
   }
-  const another = await explain(post, cookie)
+  const another = await openTab(post, cookie)
   assert.notEqual(another['X-Team-Page'], page['X-Team-Page'])
   for (const tab of [page, another]) assert.equal((await post('list', cookie, {}, tab)).status, 200)
+  assert.equal((await post('purpose', cookie, {}, page)).status, 400)
   advance(1)
   renew()
   assert.equal((await post('list', cookie, {}, another)).status, 403)
-  assert.equal((await post('state', cookie)).body.step, 'ready')
-  assert.deepEqual((await post('state', cookie)).body, { step: 'purpose' })
+  assert.equal((await post('list', cookie, {}, await openTab(post, cookie))).status, 200)
 })
 
-test('An existing Access session needs a purpose for each opening, with no case data before admission', async (t) => {
-  const { post, login, complete } = await stub(t, 60000)
-  assert.equal((await post('state')).headers['x-team-page'], undefined)
-  assert.equal((await post('purpose', (await login()).cookie, { purpose: 'Prüfung' })).status, 403)
+test('Tab keys are session-specific and bounded', async (t) => {
+  const { post, complete } = await stub(t)
   const first = await complete()
-  assert.deepEqual(first.body, { step: 'purpose' })
-  for (const purpose of ['', '         ', 'ok', '.....', 'x'.repeat(241), ['Arbeit'], 'Test\u200btest']) {
-    assert.equal((await post('purpose', first.cookie, { purpose })).status, 422)
-  }
-  assert.equal((await post('list', first.cookie)).status, 403)
-  const tab = await explain(post, first.cookie)
-  assert.equal((await post('list', first.cookie, {}, tab)).status, 200)
+  const tab = await openTab(post, first.cookie)
   const other = await complete()
   assert.equal((await post('list', other.cookie, {}, tab)).status, 403)
   assert.equal((await post('list', '', {}, tab)).status, 401)
+  for (let i = 0; i < 16; i++) await openTab(post, first.cookie)
+  assert.equal((await post('list', first.cookie, {}, tab)).status, 403)
+  const latest = await openTab(post, first.cookie)
   await post('logout', first.cookie)
-  assert.equal((await post('list', first.cookie, {}, tab)).status, 401)
-})
-
-test('Old sessions and late completions never inherit a first-page admission', async (t) => {
-  const { post, login, advance } = await stub(t)
-  const page = (await post('state')).headers['x-team-page']
-  assert.ok(page)
-  advance(11)
-  const verification = await post(
-    'verify',
-    (await login()).cookie,
-    { code: '000000' },
-    { 'X-Team-Page': page },
-  )
-  assert.deepEqual(verification.body, { step: 'purpose' })
-  assert.equal((await post('state', verification.cookie)).headers['x-team-page'], undefined)
-  const late = await stub(t)
-  late.advance(3)
-  assert.equal((await late.post('state')).headers['x-team-page'], undefined)
+  assert.equal((await post('list', first.cookie, {}, latest)).status, 401)
 })
 
 test('Origin, exact Host, JSON, signed edge, payload bounds and no caching', async (t) => {
@@ -227,7 +199,7 @@ test('Isolated sessions, MFA, rotation, logout and idle deadline despite polling
   assert.notEqual(ready.cookie, pre.cookie)
   assert.equal((await post('list', pre.cookie)).status, 401)
   assert.equal((await post('list', ready.cookie, {}, { 'cf-access-jwt-assertion': 'bob' })).status, 401)
-  const open = await explain(post, ready.cookie)
+  const open = await openTab(post, ready.cookie)
   assert.equal((await post('list', ready.cookie, {}, open)).status, 200)
   advance(14)
   assert.equal((await post('list', ready.cookie, { background: true }, open)).status, 200)
@@ -237,7 +209,7 @@ test('Isolated sessions, MFA, rotation, logout and idle deadline despite polling
   await post('logout', active.cookie)
   assert.equal((await post('list', active.cookie)).status, 401)
   const bound = await complete()
-  const current = await explain(post, bound.cookie)
+  const current = await openTab(post, bound.cookie)
   for (let i = 0; i < 4; i++) {
     advance(10)
     assert.equal((await post('list', bound.cookie, {}, current)).status, 200)

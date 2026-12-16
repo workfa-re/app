@@ -29,6 +29,7 @@ const commands = new Set([
   'list',
   'detail',
   'inspect',
+  'photo',
   'history',
   'resume',
   'resolved',
@@ -39,6 +40,7 @@ const commands = new Set([
   'missed',
   'host',
   'retry_mail',
+  'resend_confirmation',
   'approved',
   'rejected',
   'needs_info',
@@ -85,10 +87,8 @@ async function bodyOf(req) {
 
 export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
   const host = new URL(origin).host
-  const startedAt = now()
   const sessions = new Map(),
-    buckets = new Map(),
-    firstPages = new Map()
+    buckets = new Map()
   function remove(id) {
     const s = sessions.get(id)
     sessions.delete(id)
@@ -105,7 +105,6 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
   const clean = setInterval(() => {
     for (const [id, s] of sessions) if (expired(s)) remove(id)
     for (const [k, b] of buckets) if (b.end <= now()) buckets.delete(k)
-    for (const [key, page] of firstPages) if (page.until <= now()) firstPages.delete(key)
   }, 30000).unref()
   const server = createServer({ requestTimeout: 15000, headersTimeout: 12000 }, async (req, res) => {
     for (const [k, v] of Object.entries(headers)) res.setHeader(k, v)
@@ -156,42 +155,18 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
       if (s) {
         s.busy = locked = true
       }
-      // Access asks once per application session. Its signed issuance time is not a
-      // claim about the text. Credit only the first page of a new Admin session.
-      // A restart, older assertion or unknown page requires an in-app purpose.
-      const accessKey = edge + ':' + issuedAt
-      let page = req.headers['x-team-page']
-      if (
-        action === 'state' &&
-        !page &&
-        issuedAt >= startedAt &&
-        issuedAt <= now() &&
-        now() - issuedAt < 2 * minute &&
-        !firstPages.has(accessKey)
-      ) {
-        page = randomId()
-        firstPages.set(accessKey, { page, until: now() + 10 * minute })
-        res.setHeader('X-Team-Page', page)
-      }
-      const authorizedPage = () => s.pages.has(page) && s.pages.get(page).issuedAt === issuedAt
-      function grantPage(user, purpose) {
-        if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
-        // Never log the text, put it in a cookie, or pass it to the case APIs.
-        if (s.pages.size >= 16) s.pages.delete(s.pages.keys().next().value)
-        const key = randomId()
-        s.pages.set(key, { issuedAt, purpose })
-        res.setHeader('X-Team-Page', key)
-        return json(200, { step: 'ready', user })
-      }
+      const page = req.headers['x-team-page']
+      const authorizedPage = () => s.pages.has(page) && s.pages.get(page) === issuedAt
+      // Only after MFA or a fresh access check. Keys never outlive either session.
       function enter(user) {
         if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
-        if (authorizedPage()) return json(200, { step: 'ready', user })
-        const first = firstPages.get(accessKey)
-        if (page && first?.page === page && now() < first.until) {
-          first.page = null
-          return grantPage(user, null)
+        if (!authorizedPage()) {
+          if (s.pages.size >= 16) s.pages.delete(s.pages.keys().next().value)
+          const key = randomId()
+          s.pages.set(key, issuedAt)
+          res.setHeader('X-Team-Page', key)
         }
-        return json(200, { step: 'purpose' })
+        return json(200, { step: 'ready', user })
       }
       if (action === 'logout') {
         remove(id)
@@ -259,18 +234,12 @@ export function teamServer({ origin, verifyEdge, newAccount, now = Date.now }) {
         return enter(user)
       }
       if (s.step !== 'ready') throw new Failure(403, 'denied')
-      if (action === 'purpose') {
-        const purpose = typeof data.purpose === 'string' ? data.purpose.trim().replace(/\s+/gu, ' ') : ''
-        if (purpose.length < 5 || purpose.length > 240 || !/\p{L}/u.test(purpose) || /\p{C}/u.test(purpose))
-          throw new Failure(422, 'purpose')
-        return grantPage(await s.api.rpc('access'), purpose)
-      }
       if (!authorizedPage()) throw new Failure(403, 'page')
       if (!commands.has(action)) throw new Failure(400, 'invalid')
       if (action === 'register') limit('intake:' + edge, 30, 10 * minute)
       const reply = await s.api.rpc(action, data)
       if (!sessions.has(id) || expired(s)) throw new Failure(401, 'expired')
-      if (action !== 'list' || data.background !== true) s.touched = now()
+      if (!['list', 'detail'].includes(action) || data.background !== true) s.touched = now()
       return json(200, reply)
     } catch (err) {
       const error = err instanceof Failure ? err : new Failure(503, 'unavailable')
