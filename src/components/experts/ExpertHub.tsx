@@ -1,40 +1,24 @@
 "use client";
 
-import { ExpertIcon } from "@/components/experts/ExpertIcon";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, FileUp, Video } from "lucide-react";
 import {
-    ArrowLeft,
-    ArrowRight,
-    Check,
-    ChevronRight,
-    Clapperboard,
-    CodeXml,
-    FileUp,
-    Video,
-    PenTool,
-    Camera,
-    Music2,
-    Languages,
-} from "lucide-react";
-import { levels, subjectIds, subjects, type Subject, type Expertise, type ExpertRequest } from "@/lib/experts";
+    levels,
+    subjectIds,
+    subjects,
+    type Subject,
+    type Expertise,
+    type ExpertRequest,
+} from "@/lib/experts";
 import { saveExpertise, withdrawExpertise, replyToReview } from "@/app/app-home/profile/experts/actions";
 import { Interview, PreferredTime } from "./Interview";
 import styles from "./Experts.module.css";
 
-const futureAreas = [
-    { label: "Videoschnitt", icon: Clapperboard },
-    { label: "Webentwicklung", icon: CodeXml },
-    { label: "Grafikdesign", icon: PenTool },
-    { label: "Fotografie", icon: Camera },
-    { label: "Musikunterricht", icon: Music2 },
-    { label: "Sprachtraining", icon: Languages },
-];
-
 const errors: Record<string, string> = {
-    date: "Wähle einen neuen Termin innerhalb der nächsten 90 Tage.",
+    date: "Wähle einen neuen Termin ab 15 Uhr innerhalb der nächsten 90 Tage.",
     guardian: "Für deinen Antrag fehlt noch die Elternfreigabe.",
     ineligible: "Das Programm ist für bestätigte Konten zur Jobsuche von 14 bis 20 Jahren verfügbar.",
     limit: "Heute hast du schon viele Anträge eingereicht. Versuche es morgen noch einmal.",
@@ -47,7 +31,8 @@ const pending = (r: ExpertRequest) => r.status === "reviewing" || r.status === "
 const until = (day: string) =>
     new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
 async function prepare(file: File) {
-    if (file.size > 15_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error();
+    if (file.size > 15_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
+        throw Error();
     const src = await createImageBitmap(file);
     try {
         const canvas = document.createElement("canvas");
@@ -70,7 +55,15 @@ async function prepare(file: File) {
 }
 
 type Step = "home" | "subjects" | "proof";
-export function ExpertHub({ initial, subject, level }: { initial: Expertise; subject?: Subject; level?: number }) {
+export function ExpertHub({
+    initial,
+    subject,
+    level,
+}: {
+    initial: Expertise;
+    subject?: Subject;
+    level?: number;
+}) {
     const router = useRouter();
     const activeStep = useRef<HTMLHeadingElement>(null);
     const [latest, setLatest] = useState<{ base: Expertise; value: Expertise }>();
@@ -92,7 +85,10 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
         .filter((r) => r.active)
         .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
         .filter((r, i, all) => all.findIndex((item) => item.subject === r.subject) === i);
-    const other = rows.filter((r) => !r.active);
+    const waiting = rows.filter((r) => pending(r) || r.status === "needs_info");
+    const past = rows.filter((r) => r.status === "rejected" || (r.status === "approved" && !r.active));
+    const priority = (r: ExpertRequest) => (r.status === "needs_info" ? 0 : r.callAt && !r.attended ? 1 : 2);
+    waiting.sort((a, b) => priority(a) - priority(b) || (a.callAt || "").localeCompare(b.callAt || ""));
     const go = (next: Step) => {
         setStep(next);
         setImage(undefined);
@@ -137,7 +133,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                       subjects: selected,
                       method,
                       level: goal,
-                      proposalAt: method === "call" && preferred ? new Date(preferred).toISOString() : undefined,
+                      proposalAt: method === "call" && preferred ? preferred : undefined,
                       image: method === "certificate" ? image : undefined,
                   });
             if (next.error) {
@@ -171,6 +167,158 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
             router.refresh();
         }
         activeStep.current?.focus();
+    };
+    const requestRow = (r: ExpertRequest) => {
+        const status =
+            r.status === "needs_info"
+                ? "Antwort nötig"
+                : r.status === "rejected"
+                  ? r.withdrawn
+                      ? "Zurückgezogen"
+                      : "Nicht freigegeben"
+                  : r.status === "approved"
+                    ? "Abgelaufen"
+                    : r.attended
+                      ? "Gespräch geführt"
+                      : r.callAt && !r.expired
+                        ? r.booking === "confirmed"
+                            ? "Termin bestätigt"
+                            : "Termin prüfen"
+                        : r.method === "call"
+                          ? r.proposalAt
+                              ? "Wunsch gesendet"
+                              : "Termin offen"
+                          : r.status === "reviewing"
+                            ? "In Prüfung"
+                            : "Eingegangen";
+        const options = (
+            <>
+                {data.canSubmit &&
+                    !busy(r.subject) &&
+                    !rows.some(
+                        (entry) =>
+                            entry.subject === r.subject && entry.status === "needs_info" && entry.id !== r.id,
+                    ) && (
+                        <>
+                            <button onClick={() => start(r)} className={styles.text}>
+                                Nachweis einreichen
+                            </button>
+                            <button onClick={() => start(r, true)} className={styles.text}>
+                                Gespräch anfragen
+                            </button>
+                        </>
+                    )}
+                {(pending(r) || r.status === "needs_info") &&
+                    (confirmId === r.id ? (
+                        <>
+                            <button disabled={loading} onClick={() => submit(r.id)}>
+                                Ja, zurückziehen
+                            </button>
+                            <button onClick={() => setConfirmId(undefined)}>Abbrechen</button>
+                        </>
+                    ) : (
+                        <button onClick={() => setConfirmId(r.id)}>Antrag zurückziehen</button>
+                    ))}
+            </>
+        );
+        const attention = r.status === "needs_info" || (!!r.callAt && !r.attended);
+        return (
+            <details className={styles.request} key={r.id + status} open={attention}>
+                <summary>
+                    <span>
+                        <strong>
+                            {subjects[r.subject]}
+                            {r.requested ? ` · bis Klasse ${r.requested}` : ""}
+                        </strong>
+                        <small>
+                            {r.method === "call"
+                                ? "Videogespräch"
+                                : r.method === "certificate"
+                                  ? "Zeugnis"
+                                  : "Nachweis"}
+                        </small>
+                    </span>
+                    <span className={attention ? styles.attention : undefined}>{status}</span>
+                    <ChevronRight size={17} aria-hidden />
+                </summary>
+                <div className={styles.row}>
+                    <div>
+                        {r.method === "call" && pending(r) ? (
+                            <Interview
+                                key={r.meetingId ?? "pending"}
+                                request={r}
+                                allowed={!!data.canSubmit}
+                                updated={update}
+                            />
+                        ) : null}
+                        {r.createdAt && <small>Eingereicht am {until(r.createdAt)}</small>}
+                        {r.feedback && r.status !== "approved" && !r.withdrawn && (
+                            <p className={styles.reply}>{r.feedback}</p>
+                        )}
+                        {r.status === "needs_info" &&
+                            data.canSubmit &&
+                            (answerId !== r.id ? (
+                                <button className={styles.text} onClick={() => setAnswerId(r.id)}>
+                                    Antworten
+                                </button>
+                            ) : (
+                                <form
+                                    className={styles.answer}
+                                    onSubmit={async (event) => {
+                                        event.preventDefault();
+                                        const message = String(
+                                            new FormData(event.currentTarget).get("message") ?? "",
+                                        );
+                                        if (!message.trim() || loading) return;
+                                        setLoading(true);
+                                        try {
+                                            update(
+                                                await replyToReview(r.id, r.feedback, message),
+                                                "Deine Antwort ist beim Team eingegangen.",
+                                            );
+                                        } catch {
+                                            setError("unavailable");
+                                        } finally {
+                                            setLoading(false);
+                                        }
+                                    }}
+                                >
+                                    <label>
+                                        Deine Antwort
+                                        <textarea
+                                            name="message"
+                                            rows={3}
+                                            maxLength={400}
+                                            required
+                                            placeholder="Schreib dem JobBridge-Team …"
+                                        />
+                                    </label>
+                                    <div>
+                                        <button className={styles.text} disabled={loading}>
+                                            Antwort senden
+                                        </button>
+                                        <button type="button" onClick={() => setAnswerId(undefined)}>
+                                            Abbrechen
+                                        </button>
+                                    </div>
+                                </form>
+                            ))}
+                    </div>
+                    <div className={styles.options} hidden={r.status === "needs_info" && answerId === r.id}>
+                        {pending(r) || r.status === "needs_info" ? (
+                            <details className={styles.more}>
+                                <summary>
+                                    Weitere Optionen <ChevronRight size={15} aria-hidden />
+                                </summary>
+                                {options}
+                            </details>
+                        ) : (
+                            options
+                        )}
+                    </div>
+                </div>
+            </details>
+        );
     };
     const problem = error || data.error;
     return (
@@ -223,30 +371,29 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                 <>
                     <section className={styles.award}>
                         <div>
-                            <small className={styles.available}>Jetzt verfügbar</small>
-                            <h2>Nachhilfe</h2>
+                            <small className={styles.available}>
+                                {earned.length ? "JobBridge · Expertenprogramm" : "Jetzt verfügbar"}
+                            </small>
+                            <h2>{earned.length ? "Auszeichnung für Nachhilfe" : "Nachhilfe"}</h2>
                             {earned.length ? (
-                                earned.map((r) => (
-                                    <div key={r.id} className={styles.earned}>
-                                        <ExpertIcon />
-                                        <span>
+                                <ul className={styles.credentials}>
+                                    {earned.map((r) => (
+                                        <li key={r.id}>
                                             <strong>
                                                 {subjects[r.subject]} · bis Klasse {r.level}
                                             </strong>
-                                            <small>Gültig bis {until(r.until!)}</small>
-                                            {r.feedback && (
-                                                <details className={styles.teamResponse}>
-                                                    <summary>Nachricht vom JobBridge-Team</summary>
-                                                    <span>{r.feedback}</span>
-                                                </details>
-                                            )}
-                                        </span>
-                                    </div>
-                                ))
+                                            <small>
+                                                {r.grantedOn
+                                                    ? `Gültig vom ${until(r.grantedOn)} bis ${until(r.until!)}`
+                                                    : `Gültig bis ${until(r.until!)}`}
+                                            </small>
+                                        </li>
+                                    ))}
+                                </ul>
                             ) : (
                                 <p>
-                                    Wähle aus {subjectIds.length} Schulfächern. Zeig uns mit einem Zeugnis oder im
-                                    Videogespräch, was du kannst.
+                                    Zeig uns per Zeugnis oder Videogespräch, was du kannst. Wähle aus{" "}
+                                    {subjectIds.length} Schulfächern.
                                 </p>
                             )}
                             {data.canSubmit ? (
@@ -261,146 +408,32 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                 </Link>
                             )}
                         </div>
-                        <Image src="/illustrations/auszeichnung.svg" unoptimized alt="" width="162" height="170" />
+                        <Image
+                            src="/illustrations/auszeichnung.svg"
+                            unoptimized
+                            alt=""
+                            width="162"
+                            height="170"
+                        />
                     </section>
-                    {other.length > 0 && (
+                    {waiting.length > 0 && (
                         <section>
-                            <h2>Deine Anträge</h2>
-                            {other.map((r) => (
-                                <article key={r.id} className={styles.row}>
-                                    <div>
-                                        <strong>
-                                            {subjects[r.subject]}
-                                            {r.requested ? ` · bis Klasse ${r.requested}` : ""}
-                                        </strong>
-                                        {r.method === "call" && pending(r) ? (
-                                            <Interview
-                                                key={r.meetingId ?? "pending"}
-                                                request={r}
-                                                allowed={!!data.canSubmit}
-                                                updated={update}
-                                            />
-                                        ) : (
-                                            <p>
-                                                {r.status === "needs_info"
-                                                    ? "Rückfrage"
-                                                    : r.status === "rejected"
-                                                      ? r.withdrawn
-                                                          ? "Zurückgezogen"
-                                                          : "Nicht freigegeben"
-                                                      : r.status === "approved"
-                                                        ? "Freigabe abgelaufen"
-                                                        : r.status === "reviewing"
-                                                          ? "In Prüfung"
-                                                          : "Antrag eingegangen"}
-                                            </p>
-                                        )}
-                                        {pending(r) && r.createdAt && (
-                                            <small>Eingereicht am {until(r.createdAt)}</small>
-                                        )}
-                                        {r.feedback && !r.withdrawn && (
-                                            <p className={styles.reply}>{r.feedback}</p>
-                                        )}
-                                        {r.status === "needs_info" &&
-                                            data.canSubmit &&
-                                            (answerId !== r.id ? (
-                                                <button className={styles.text} onClick={() => setAnswerId(r.id)}>
-                                                    Antworten
-                                                </button>
-                                            ) : (
-                                                <form
-                                                    className={styles.answer}
-                                                    onSubmit={async (event) => {
-                                                        event.preventDefault();
-                                                        const message = String(
-                                                            new FormData(event.currentTarget).get("message") ?? "",
-                                                        );
-                                                        if (!message.trim() || loading) return;
-                                                        setLoading(true);
-                                                        try {
-                                                            update(
-                                                                await replyToReview(r.id, r.feedback, message),
-                                                                "Deine Antwort ist beim Team eingegangen.",
-                                                            );
-                                                        } catch {
-                                                            setError("unavailable");
-                                                        } finally {
-                                                            setLoading(false);
-                                                        }
-                                                    }}
-                                                >
-                                                    <label>
-                                                        Deine Antwort
-                                                        <textarea
-                                                            name="message"
-                                                            rows={3}
-                                                            maxLength={400}
-                                                            required
-                                                            placeholder="Schreib dem JobBridge-Team …"
-                                                        />
-                                                    </label>
-                                                    <div>
-                                                        <button className={styles.text} disabled={loading}>
-                                                            Antwort senden
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setAnswerId(undefined)}
-                                                        >
-                                                            Abbrechen
-                                                        </button>
-                                                    </div>
-                                                </form>
-                                            ))}
-                                    </div>
-                                    <div
-                                        className={styles.options}
-                                        hidden={r.status === "needs_info" && answerId === r.id}
-                                    >
-                                        {data.canSubmit && !busy(r.subject) && (
-                                            <>
-                                                <button onClick={() => start(r)} className={styles.text}>
-                                                    Nachweis einreichen
-                                                </button>
-                                                <button onClick={() => start(r, true)} className={styles.text}>
-                                                    Gespräch anfragen
-                                                </button>
-                                            </>
-                                        )}
-                                        {(pending(r) || r.status === "needs_info") &&
-                                            (confirmId === r.id ? (
-                                                <>
-                                                    <button disabled={loading} onClick={() => submit(r.id)}>
-                                                        Ja, zurückziehen
-                                                    </button>
-                                                    <button onClick={() => setConfirmId(undefined)}>
-                                                        Abbrechen
-                                                    </button>
-                                                </>
-                                            ) : (
-                                                <button onClick={() => setConfirmId(r.id)}>
-                                                    Antrag zurückziehen
-                                                </button>
-                                            ))}
-                                    </div>
-                                </article>
-                            ))}
+                            <h2>Offene Anträge</h2>
+                            {waiting.map(requestRow)}
                         </section>
                     )}
-                    <section>
-                        <h2>Weitere Fachbereiche</h2>
-                        <ul className={styles.areas}>
-                            {futureAreas.map(({ label, icon: Icon }) => (
-                                <li key={label}>
-                                    <Icon size={22} strokeWidth={1.6} aria-hidden />
-                                    <span>
-                                        {label}
-                                        <small>In Planung</small>
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+                    {past.length > 0 && (
+                        <details className={styles.archive}>
+                            <summary>
+                                Abgeschlossene Anträge ({past.length}) <ChevronRight size={17} aria-hidden />
+                            </summary>
+                            {past.map(requestRow)}
+                        </details>
+                    )}
+                    <p className={styles.outlook}>
+                        Bald kannst du dich auch in weiteren Bereichen auszeichnen lassen und dich auf mehr
+                        Jobs bewerben.
+                    </p>
                 </>
             )}
             {step === "subjects" && (
@@ -417,7 +450,9 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                     disabled={busy(s)}
                                     aria-pressed={checked && !busy(s)}
                                     onClick={() =>
-                                        setSelected(checked ? selected.filter((a) => a !== s) : [...selected, s])
+                                        setSelected(
+                                            checked ? selected.filter((a) => a !== s) : [...selected, s],
+                                        )
                                     }
                                 >
                                     <span>
@@ -481,12 +516,12 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                         <section className={styles.proof}>
                             <h2>Eine 1 oder 2 im Fach</h2>
                             <p>
-                                Deine Freigabe reicht bis zur Klasse unter deiner. Mit einer 2 in Klasse 10 kannst
-                                du bis Klasse 9 helfen. Sie gilt ein Jahr ab dem Zeugnisdatum.
+                                Deine Freigabe reicht bis zur Klasse unter deiner. Mit einer 2 in Klasse 10
+                                kannst du bis Klasse 9 helfen. Sie gilt ein Jahr ab dem Zeugnisdatum.
                             </p>
                             <p>
-                                Zeige nur Name, Schule, Datum, Klasse und die gewählten Fächer mit Note. Schwärze
-                                alles andere vor dem Hochladen.
+                                Zeige nur Name, Schule, Datum, Klasse und die gewählten Fächer mit Note.
+                                Schwärze alles andere vor dem Hochladen.
                             </p>
                             {image && (
                                 <Image
@@ -523,16 +558,16 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                 />
                             </label>
                             <small>
-                                JPG, PNG oder WebP · bis 15 MB. Nur die zuständige Prüfstelle sieht dein Bild. Nach
-                                der letzten Entscheidung wird es gelöscht.
+                                JPG, PNG oder WebP · bis 15 MB. Nur die zuständige Prüfstelle sieht dein Bild.
+                                Nach der letzten Entscheidung wird es gelöscht.
                             </small>
                         </section>
                     ) : (
                         <section className={styles.proof}>
-                            <h2>Noten sind nicht alles. Zeig uns, was du kannst.</h2>
+                            <h2>Dein Videogespräch</h2>
                             <p>
-                                Du möchtest eine höhere Klasse unterrichten oder hast keine passende Note? Erkläre
-                                uns in einem kurzen Videogespräch, wie du eine Aufgabe lösen würdest.
+                                Noten sind nicht alles. Zeig uns im Gespräch, wie du eine Aufgabe erklären
+                                würdest.
                             </p>
                             <label>
                                 Bis zu welcher Klasse möchtest du helfen?
@@ -545,10 +580,10 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                     ))}
                                 </select>
                             </label>
-                            <PreferredTime value={preferred} choose={choose} />
+                            <PreferredTime value={preferred} choose={choose} optional />
                             <small>
-                                Wir planen pro Fach ein Gespräch von 30 Minuten. Du bekommst eine E-Mail und kannst
-                                hier in JobBridge beitreten, verschieben oder absagen.
+                                Wir bestätigen deinen Wunsch oder schlagen eine andere Zeit vor. Du bekommst
+                                eine E-Mail und findest ihn hier im Profil.
                             </small>
                         </section>
                     )}
@@ -574,7 +609,7 @@ export function ExpertHub({ initial, subject, level }: { initial: Expertise; sub
                                 setError("");
                             }}
                         >
-                            Noten sind nicht alles. Zeig uns, was du kannst.
+                            Dein Videogespräch
                             <ChevronRight size={16} />
                         </button>
                     )}

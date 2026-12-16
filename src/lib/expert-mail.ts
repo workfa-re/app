@@ -43,7 +43,7 @@ export function expertLetter(m: ExpertMessage, sample = false) {
     let heading: string, body: string;
     let award = "";
     let detail = "";
-    let notice = "Alle Anträge und Rückmeldungen findest du in deinem JobBridge-Profil.";
+    let notice = "Deine Anträge findest du im Expertenbereich deines JobBridge-Profils.";
     switch (m.event) {
         case "approved":
             if (!m.until || !m.level) throw Error("scope");

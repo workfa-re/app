@@ -117,8 +117,7 @@
     letter-spacing: -0.03em;
     font-weight: 600;
 }
-.entry svg,
-.earned svg {
+.entry svg {
     color: var(--blue);
 }
 .entry:hover,
@@ -170,15 +169,6 @@
     width: 100%;
     height: auto;
     transform: rotate(6deg);
-}
-.earned {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-top: 18px;
-}
-.earned svg {
-    margin-top: 2px;
 }
 .primary,
 .text,
@@ -235,7 +225,7 @@
     padding: 18px 0;
 }
 .row strong,
-.earned strong {
+.credentials strong {
     font-weight: 580;
     font-size: 16px;
     letter-spacing: -0.018em;
@@ -393,8 +383,7 @@
         width: 72px;
     }
     .award h2,
-    .award p,
-    .earned {
+    .award p {
         padding-right: 76px;
     }
     .fields {
@@ -425,22 +414,6 @@
     min-width: 0;
     gap: 6px;
     font-size: 14px;
-}
-.slot {
-    margin-block: 4px;
-    font-weight: 550;
-}
-.slot input {
-    background: var(--app-ground, Canvas);
-    color: inherit;
-    font: inherit;
-    width: 100%;
-    max-width: 330px;
-    min-width: 0;
-    padding: 10px 12px;
-    min-height: 46px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
 }
 .interview > strong,
 .join,
@@ -493,50 +466,6 @@
     margin-bottom: 5px;
     font-weight: 550;
 }
-.areas {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 25px;
-    padding: 0;
-    margin: 10px 0 0;
-    list-style: none;
-}
-.areas li {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 0;
-    color: var(--gray);
-    font-size: 15px;
-    font-weight: 550;
-    border-bottom: 1px solid var(--line);
-}
-.areas svg {
-    flex: none;
-}
-.areas span {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-.areas small {
-    color: var(--gray);
-    font-size: 13px;
-    font-weight: 400;
-}
-.teamResponse {
-    font-size: 14px;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-}
-.teamResponse summary {
-    cursor: pointer;
-    color: var(--blue);
-    padding-block: 6px;
-}
 .answer {
     display: grid;
     gap: 5px;
@@ -562,44 +491,231 @@
     flex: 1;
     width: 100%;
 }
-@media (max-width: 620px) {
-    .areas {
-        gap: 0 10px;
-    }
-    .areas li {
-        flex-direction: column;
-        align-items: start;
-        gap: 8px;
-        font-size: 14px;
-    }
-    .areas span {
-        display: block;
-    }
-    .award .earned {
-        padding-right: 0;
-    }
-    .award:has(.earned) img {
-        width: 52px;
-        top: 11px;
-    }
-}
-@media (max-width: 350px) {
-    .areas {
-        grid-template-columns: 1fr;
-    }
-    .areas li {
-        flex-direction: row;
-        align-items: center;
-        gap: 12px;
-    }
-    .areas span {
-        display: flex;
-    }
-}
-
 .options[hidden] {
     display: none;
 }
 .answer {
     margin-top: 12px;
+}
+.slot {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    gap: 12px;
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+}
+.slot legend {
+    padding: 0;
+    margin-bottom: 4px;
+    font-weight: 580;
+}
+.page .slot p {
+    font-size: 13px;
+}
+.days,
+.hours {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+.days {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 3px;
+}
+.days button,
+.hours button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-width: 0;
+    min-height: 42px;
+    font-size: 14px;
+    font-weight: 530;
+    letter-spacing: -0.015em;
+    border-radius: 12px;
+    color: inherit;
+    border: 1px solid var(--line);
+    padding: 4px 0;
+}
+.days button {
+    min-height: 53px;
+    border-color: transparent;
+    background: transparent;
+}
+.days button span {
+    font-size: 12px;
+    font-weight: 450;
+    color: var(--gray);
+}
+.slot button:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--tint);
+}
+.slot button[aria-pressed="true"]:not(:disabled) {
+    background: var(--blue);
+    color: var(--app-ground, white);
+}
+.slot button[aria-pressed="true"] span {
+    color: inherit;
+}
+:global(.dark) .slot button[aria-pressed="true"]:not(:disabled) {
+    color: #080808;
+}
+.dateCaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-height: 32px;
+}
+.slot .dateCaption button {
+    font-size: 13px;
+    padding: 4px;
+    min-height: 32px;
+}
+@container (max-width: 378px) {
+    .hours {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .days {
+        gap: 0;
+        grid-template-columns: 26px repeat(7, minmax(0, 1fr)) 26px;
+    }
+}
+@container (max-width: 270px) {
+    .hours {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .days button {
+        font-size: 12px;
+    }
+    .days button span {
+        font-size: 10px;
+    }
+}
+.credentials {
+    list-style: none;
+    margin: 15px 0 0;
+    padding: 0;
+}
+.credentials li {
+    padding: 12px 0;
+    border-top: 1px solid color-mix(in srgb, var(--blue) 16%, transparent);
+}
+.credentials li:last-child {
+    padding-bottom: 0;
+}
+.page .credentials small {
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+}
+.request {
+    border-bottom: 1px solid var(--line);
+}
+.request summary,
+.archive > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--gray);
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 0;
+}
+.request summary::-webkit-details-marker,
+.archive > summary::-webkit-details-marker {
+    display: none;
+}
+.request summary span:first-child {
+    flex: 1;
+    min-width: 0;
+}
+.request summary strong {
+    color: var(--app-ink, CanvasText);
+    font-size: 16px;
+    font-weight: 580;
+    letter-spacing: -0.02em;
+}
+.request summary svg,
+.archive > summary svg {
+    flex: none;
+    transition: transform 150ms ease;
+}
+.request[open] > summary svg,
+.archive[open] > summary svg {
+    transform: rotate(90deg);
+}
+.request .row {
+    padding: 0 0 16px;
+    align-items: start;
+    border-bottom: 0;
+}
+.request .row > div:first-child {
+    flex: 1;
+    width: 100%;
+}
+.page .attention {
+    color: var(--blue);
+    font-weight: 550;
+}
+.page .archive > summary {
+    justify-content: space-between;
+    color: inherit;
+    font-weight: 540;
+    font-size: 16px;
+    padding: 10px 0;
+}
+.page .outlook {
+    font-size: 14px;
+    max-width: 58ch;
+}
+@media (max-width: 600px) {
+    .award:has(.credentials) img {
+        width: 53px;
+        top: 18px;
+    }
+    .request summary {
+        gap: 6px;
+        font-size: 13px;
+    }
+    .request summary span:nth-child(2) {
+        max-width: 38%;
+        text-align: right;
+    }
+    .request summary strong {
+        font-size: 15px;
+    }
+}
+.more summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    cursor: pointer;
+}
+.more summary::-webkit-details-marker {
+    display: none;
+}
+.more[open] svg {
+    transform: rotate(90deg);
+}
+.more button {
+    display: flex;
+    width: 100%;
+    text-align: left;
+    align-items: center;
+    justify-content: start;
+}
+.row:has(.more) {
+    align-items: stretch;
+}
+.request .row:has(.interview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+.request .row:has(.interview) .options {
+    justify-items: start;
 }

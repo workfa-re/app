@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { teamServer } from '../server.mjs'
 import { fixtures, newAccount, sql, otp } from './local.mjs'
 const { PW, WK } = process.env
+const problems = []
 const playwright = createRequire(import.meta.url)(PW)
 let redirectOnce = false
 let issuedAt
@@ -36,16 +37,32 @@ const browser = await playwright[process.env.ENGINE || 'chromium'].launch({
   ...(process.env.ENGINE === 'webkit' ? {} : { channel: 'chrome' }),
 })
 const context = await browser.newContext({
+  reducedMotion: 'reduce',
   ignoreHTTPSErrors: true,
   locale: 'de-DE',
   viewport: { width: 1366, height: 862 },
 })
 const page = await context.newPage()
 page.setDefaultTimeout(7500)
-page.on('pageerror', (err) => console.error(err.message.slice(0, 120)))
+page.on('pageerror', (err) => problems.push(err.message.slice(0, 120)))
+page.on('console', (m) => {
+  if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text()))
+    problems.push(m.text().slice(0, 120))
+})
 const shot = async (label) => {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ animations: 'disabled', path: WK + '/' + label + '.png' })
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= window.innerWidth &&
+        [...document.querySelectorAll('dialog[open]')].every((d) => d.scrollWidth <= d.clientWidth + 1),
+    ),
+    label + ' overflow',
+  )
+  // WebKit's Playwright screenshot helper injects inline styles blocked by
+  // the team CSP. Always assert layout, save visual evidence in Chromium.
+  if (process.env.ENGINE !== 'webkit')
+    await page.screenshot({ caret: 'initial', path: WK + '/' + label + '.png' })
 }
 const btn = (name) => page.getByRole('button', { name, exact: true })
 const field = (name) => page.locator('[name="' + name + '"]')
@@ -85,6 +102,9 @@ try {
   )
   await page.goto('https://127.0.0.1:57330/')
   await wait('Teamzugang')
+  assert.equal(page.url(), 'https://127.0.0.1:57330/')
+  assert.equal(await page.title(), 'Teamzugang · JobBridge Team')
+  assert.equal(await page.getByText('Nur für freigeschaltete Teammitglieder').count(), 0)
   await shot('login')
   await signIn(admin)
   await wait('Keine offenen Meldungen')
@@ -123,6 +143,23 @@ try {
   assert.equal(await page.locator('.row').count(), 6)
   assert.equal(await page.getByText(/Vertraulicher Vorgang/).count(), 0)
   await shot('inbox')
+  await field('find').fill('Fahrrad')
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('.row').length === 1 &&
+      document.querySelector('.row').textContent.includes('Betrugsverdacht'),
+  )
+  await shot('search')
+  await field('find').fill('')
+  await page.locator('.row').nth(5).waitFor()
+  await field('view').selectOption('safety')
+  await page.locator('.row').nth(1).waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.row').count(), 1)
+  await field('view').selectOption('all')
+  await page.locator('.row').nth(5).waitFor()
+  await click('Eingang sortieren')
+  await page.locator('th[aria-sort="descending"]').waitFor()
+
   await page.reload()
   await wait('Zugriff begründen')
   assert.equal(await page.locator('.row').count(), 0)
@@ -174,6 +211,10 @@ try {
   await field('checked').check()
   await field('feedback').fill('Du hast den Rechenweg sehr verständlich erklärt.')
   await shot('expert-approval')
+  await click('Verlauf')
+  await shot('timeline')
+  await click('Übersicht')
+  assert.equal(await field('schoolYear').inputValue(), '10')
   await click('Freigabe erteilen')
   await page.locator('dialog').waitFor({ state: 'hidden' })
   await page.getByText('Keine offenen Anträge', { exact: true }).waitFor()
@@ -199,7 +240,10 @@ try {
   assert.equal(await btn('Freigabe erteilen').count(), 0)
   assert.equal(await btn('Entscheidung speichern').count(), 0)
   await shot('expert-schedule')
-  await field('callAt').fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16))
+  const next = sql('select current_date+2')
+  await field('date').fill(next)
+  assert.equal(await field('callAt').locator('option').nth(1).textContent(), '15:00 Uhr')
+  await field('callAt').selectOption({ label: '15:30 Uhr' })
   await click('Termin speichern und einladen')
   await page.getByText(/Der Raum öffnet zehn Minuten/).waitFor()
   await shot('expert-plan')
@@ -219,6 +263,66 @@ try {
   await click('Termin absagen')
   await page.getByText('Abgesagt', { exact: true }).last().waitFor()
   await click('Schließen')
+  await desktop()
+  await page.getByRole('button', { name: /Offen/ }).first().click()
+  sql(`begin; set local role authenticated; set local request.jwt.claims='{"sub":"${learner.id}","role":"authenticated"}';
+   select public.my_expertise('submit',jsonb_build_object('method','call','level',9,'subjects',jsonb_build_array('history'),'proposalAt',(current_date+2+time '15:00') at time zone 'Europe/Berlin'));commit;`)
+  await click('Aktualisieren')
+  await page.locator('.row').filter({ hasText: 'Geschichte' }).waitFor()
+  const sample = await context.newPage()
+  await sample.setViewportSize({ width: 540, height: 325 })
+  await sample.setContent(`<!doctype html><meta charset=utf-8><style>body{font:20px/1.65 Georgia;margin:34px;color:#303030}small{font:14px Arial;letter-spacing:2px}h2{font-weight:500;line-height:1.2;margin:16px 0 7px}b{float:right}p{border-top:1px solid #bbb;padding-top:12px}</style>
+    <small>BEISPIEL · FIKTIVE TESTDATEN</small><h2>Nora Winter</h2>Jahrgangsstufe 10<p>Englisch <b>gut (2)</b><br>Deutsch <b>gut (2)</b></p>${sql("select to_char(current_date-2,'DD.MM.YYYY')")}`)
+  const jpeg = (await sample.screenshot({ type: 'jpeg' })).toString('base64')
+  await sample.close()
+  sql(`begin; set local role authenticated; set local request.jwt.claims='{"sub":"${learner.id}","role":"authenticated"}';
+   select public.my_expertise('submit','{"method":"certificate","subjects":["english","german"],"image":"${jpeg}"}');commit;`)
+  await click('Aktualisieren')
+  await page.locator('.row').filter({ hasText: 'Englisch' }).waitFor()
+  await shot('expert-inbox')
+  await page.locator('.row').filter({ hasText: 'Englisch' }).click()
+  await btn('Prüfung beginnen').waitFor()
+  assert.equal(await page.locator('.photo').count(), 0)
+  await click('Prüfung beginnen')
+  await btn('Zeugnis vergrößern').waitFor()
+  await page.locator('.photo img').evaluate((img) => img.decode())
+  await shot('certificate')
+  await click('Zeugnis vergrößern')
+  await click('Zeugnis verkleinern')
+  await click('Rückfrage')
+  await field('feedback').fill('Kannst du noch die Seite mit dem Schuljahr ergänzen?')
+  await shot('question')
+  await click('Ablehnen')
+  assert.equal(await field('feedback').inputValue(), '')
+  assert.ok(await field('note').evaluate((node) => node.required))
+  await click('Rückfrage')
+  assert.match(await field('feedback').inputValue(), /Schuljahr/)
+  await click('Frage senden')
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await page.locator('.row').filter({ hasText: 'Geschichte' }).first().click()
+  await btn('Prüfung beginnen').waitFor()
+  await shot('expert-start')
+  await click('Prüfung beginnen')
+  await btn('Termin annehmen').waitFor()
+  await shot('proposal')
+  const acceptRect = await btn('Termin annehmen').boundingBox()
+  assert.ok(acceptRect.y + acceptRect.height < 862)
+  await mobile()
+  await shot('mobile-proposal')
+  await desktop()
+  await click('Andere Zeit')
+  await field('callAt').waitFor()
+  await click('Annehmen')
+  await click('Termin annehmen')
+  await wait('Termin vereinbart')
+  await shot('accepted')
+  await click('Verschieben')
+  await field('callAt').selectOption({ label: '16:00 Uhr' })
+  await click('Neue Zeit vorschlagen')
+  await wait('Antwort ausstehend')
+  await click('Schließen')
+  await mobile()
+  await shot('expert-mobile')
   await click('Abmelden')
   await wait('Teamzugang')
   await mobile()
@@ -239,6 +343,10 @@ try {
   console.log('PASS Access redirect clears the inbox and returns via the team entry point')
   await btn('Abmelden').click()
   await wait('Teamzugang')
+  assert.deepEqual(problems, [])
+  console.log(
+    'PASS Search, sort, filter, draft preserved on history, proposal accepted, counterproposal, console',
+  )
   console.log(
     'PASS Authenticator, cookie rotation, mobile, desktop, reports, decision, experts, archive, moderator, logout',
   )
