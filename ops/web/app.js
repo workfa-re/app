@@ -26,6 +26,11 @@ const subjects = {
 }
 const reasons = {
   safety: 'Sicherheit',
+  payment_amount: 'Betrag stimmt nicht',
+  payment_missing: 'Zahlung fehlt',
+  payment_status: 'Status unklar',
+  payment_unknown: 'Unbekannte Zahlung',
+  payment_other: 'Anderes Zahlungsproblem',
   fraud: 'Betrugsverdacht',
   harassment: 'Belästigung',
   inappropriate: 'Unangemessener Inhalt',
@@ -34,6 +39,7 @@ const reasons = {
   ...subjects,
 }
 const targets = {
+  payment: 'Zahlung',
   job: 'Job',
   conversation: 'Gesamter Chat',
   user: 'Person',
@@ -424,6 +430,7 @@ const filterOptions = () =>
     ? {
         all: 'Filtern',
         safety: 'Sicherheit',
+        payment: 'Zahlung',
         user: 'Person',
         message: 'Nachricht',
         conversation: 'Gesamter Chat',
@@ -901,7 +908,43 @@ function register() {
     ),
   )
 }
+function paymentInfo(item) {
+  const payment = item.payment || {}
+  const state = {
+    paid: 'Bezahlt',
+    canceled: 'Storniert',
+    failed: 'Fehlgeschlagen',
+    review_required: 'In Prüfung',
+    refunded: 'Erstattet',
+    refund_pending: 'Erstattung ausstehend',
+    cancel_pending: 'Stornierung ausstehend',
+    awaiting_confirmation: 'Bestätigung ausstehend',
+    authorized: 'Autorisiert',
+    ready: 'Zahlung bereit',
+    authorization_pending: 'Autorisierung läuft',
+    capture_pending: 'In Bearbeitung',
+  }[payment.state]
+  const earnings = payment.currency === 'eur' && Number.isSafeInteger(payment.earningsCents)
+    ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(payment.earningsCents / 100)
+    : null
+  return [
+    item.label && box('chat-job', el('span', {}, 'Job'), el('strong', {}, item.label)),
+    box('block', heading('Zahlung zum Meldezeitpunkt'), facts([
+      ['Gemeldet von', item.reporterName || 'Meldende Person'],
+      ['Status', state || 'Unbekannt'],
+      ['Jobvergütung', earnings],
+      ['Jobtermin', payment.startsAt && date(payment.startsAt) + ' Uhr'],
+      ['Letzte Änderung', payment.updatedAt && date(payment.updatedAt) + ' Uhr'],
+      ['Betrieb', payment.mode === 'live' ? 'Live' : 'Testbetrieb'],
+      ['Zahlungs-ID', item.targetId],
+    ])),
+    item.details && box('block', heading('Angaben zur Meldung'), p(item.details, 'copy')),
+    p('Die Bearbeitung dieser Meldung verändert die Zahlung nicht.'),
+  ]
+}
+
 function reportInfo(item, contextPage) {
+  if (item.target === 'payment') return paymentInfo(item)
   const reported = item.reportedName || 'Gemeldete Person'
   const reporter = item.reporterName || 'Meldende Person'
   const context = box('context')
@@ -1395,6 +1438,7 @@ async function openCase(id, action = 'inspect') {
         message: 'Nachricht gemeldet',
         conversation: 'Chat gemeldet',
         job: 'Job gemeldet',
+        payment: 'Zahlung gemeldet',
         reopen_request: 'Öffnungsanfrage gemeldet',
       }[item.target] || 'Meldung'
     : subjects[item.reason]

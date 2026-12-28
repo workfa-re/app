@@ -22,6 +22,13 @@ Bei Rollenentzug sperrt die Datenbank die nächste geschützte Anfrage. Für den
 
 **Meldungen** liest direkt aus `public.reports`. Die bestehende Plattformfunktion `report_activity_item_scoped` erfasst Nachricht, Person oder Gespräch. Die Liste aktualisiert sich im sichtbaren Tab ungefähr alle zehn Sekunden und beim Zurückkehren. Während der Detailansicht wird nur der Zugang erneut geprüft. Sicherheitsfälle stehen oben, danach die ältesten offenen Meldungen. Im Archiv steht der neueste Eingang zuerst. Je Seite werden 25 Einträge gezeigt.
 
+**Zahlungsmeldungen** erscheinen im selben Eingang unter „Zahlung“. Der Fall bezieht sich auf die Zahlungs-ID. Er enthält den Grund, die Beschreibung sowie Job, Vergütung, Termin und Status zum Zeitpunkt der Meldung. Das Team kann einen Fall bearbeiten und abschließen. Es löst dadurch keine Zahlung, Stornierung oder Erstattung aus. Beteiligte nehmen ihren eigenen Fall nicht an. Zahlungsfälle geben keine Chatnachrichten, Konto- oder Kartendaten an den Eingang weiter.
+
+Vor der ersten Freigabe [die Datenbankänderung](../infrastructure/database/migrations/20261228113523_jobbridge_pay_reports.sql) nach dem regulären Prüfverfahren einspielen. Sie setzt den unveränderten Team-Eingang vom 16.12.2026 voraus und bricht bei einer abweichenden Fassung ab. Anschließend den Admin-Bereich aktualisieren und die App freigeben. Solange die Schnittstelle fehlt, bestätigt die App keine Meldung.
+
+Für einen lokalen Test nach Schritt 1 der Testeinrichtung und vor der Änderung in einer isolierten Datenbank `psql -X -v ON_ERROR_STOP=1 -f ops/tests/payment-reports.sql` aus dem Projektverzeichnis ausführen. Der Test legt ausschließlich Testfälle an und rollt die gesamte Transaktion zurück.
+
+
 **Fallansicht** unterscheidet Person, ganzen Chat und einzelne Nachricht. Die beiden Namen, der Grund und der Job stehen über dem Verlauf. Die neuesten 25 Beiträge erscheinen zuerst. Ältere Seiten verwenden denselben zeitlichen Stand. Beim erneuten Öffnen kommen neue Beiträge dazu. Der Zeitpunkt der Meldung ist im Verlauf dokumentiert. Eine gemeldete Nachricht ist markiert. Ist der Text inzwischen geändert oder gelöscht, bleibt die gesicherte Fassung sichtbar. Bei fehlender Verbindung zur Bewerbung stehen nur die vorhandenen Belege zur Verfügung.
 
 Die Datenbank prüft die Beteiligten der verknüpften Bewerbung bei jedem Abruf. Fotos werden nur einzeln aus diesem Chat geladen und der Aufruf wird protokolliert. Gelöschte Fotos sind nicht abrufbar. Anrufe erscheinen mit den gespeicherten Zeiten und dem Status. Die Meldung gewährt keinen Zugriff auf andere Unterhaltungen.
